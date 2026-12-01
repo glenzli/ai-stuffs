@@ -222,7 +222,56 @@
       <p>只对前两条回答做组内去均值，方案 A 给第一条正优势，方案 B 则给第二条正优势。即使判定向量不变，改变权重也会改变策略收到的训练信号。若 judge 又把第二条的事实错误误判为通过，方案 A 的奖励也会变成 1。</p>
       <div class="practice-verdict"><strong>把评分质量与聚合规则一起验证</strong><p>冻结标准与 judge 版本，用独立复核样本检查事实错误、风格偏差和关键遗漏。对不能被其他优点补偿的必要条件，单独定义是否准入或发布；若把门槛加入训练奖励，也要明确它改变了目标。分数归一化只统一计算尺度，不统一题目难度或评分误差。</p></div>
       <p class="source-note">一手依据：<a href="https://arxiv.org/html/2507.17746v2">RaR 论文 v2（2025-10-03），第 2–3 节、式 1–2 与第 9 节</a>。论文实验聚焦医学与科学，作者明确将更广的对话与 Agent 任务留待验证；本例不复现隐式 judge、GRPO 训练或论文 benchmark。</p>
-      <div class="reading-links"><a href="rl-posttraining.html#rollout-correction">固定输入的重算命令</a><a href="rl-posttraining.html#reward-title">奖励进入策略更新的路径</a><a href="model-evaluation.html#judge-reliability">判分器的混淆矩阵</a></div>
+      <div class="reading-links"><a href="#reward-overoptimization">评分越高，任务完成率也越高吗？</a><a href="rl-posttraining.html#rollout-correction">固定输入的重算命令</a><a href="rl-posttraining.html#reward-title">奖励进入策略更新的路径</a><a href="model-evaluation.html#judge-reliability">判分器的混淆矩阵</a></div>
+    </section>
+    <section class="section" aria-labelledby="reward-overoptimization">
+      <div class="section-heading"><h2 id="reward-overoptimization">选最高分的回答，任务完成率怎样变化？</h2></div>
+      <div class="prose">
+        <p>增加候选数既让正确回答更容易出现，也让高分误判更容易进入最终答案。每次都取评分最高的候选时，最大分数随候选增加不会降低。选中结果是否真的完成任务，要用独立的完整规则判定。</p>
+        <p>下面复算本站 RL 路线任务的冻结底座策略。每题要求第 3 步经过关卡、第 6 步抵达终点。代理判分器只查终点，选中最早得分为 1 的路线。若全为 0，选第一条。完整规则要求两项都满足。</p>
+      </div>
+      <div class="reward-selection compare-wrap" role="region" aria-label="候选数与路线核验结果" tabindex="0">
+        <table data-reward-selection="replay">
+          <caption>同一底座的逐题独立采样概率，120 道留出图 × 3 份策略</caption>
+          <thead><tr><th scope="col">候选数</th><th scope="col">只查终点的通过率</th><th scope="col">入选路线完整正确率</th><th scope="col">完整规则下可选对的概率</th></tr></thead>
+          <tbody>
+            <tr data-selection-n="1"><th scope="row">1</th><td><span>61.87%</span><progress value="61.87" max="100" aria-hidden="true"></progress></td><td><span>42.78%</span><progress value="42.78" max="100" aria-hidden="true"></progress></td><td><span>42.78%</span><progress value="42.78" max="100" aria-hidden="true"></progress></td></tr>
+            <tr data-selection-n="2"><th scope="row">2</th><td><span>76.17%</span><progress value="76.17" max="100" aria-hidden="true"></progress></td><td><span>52.07%</span><progress value="52.07" max="100" aria-hidden="true"></progress></td><td><span>58.57%</span><progress value="58.57" max="100" aria-hidden="true"></progress></td></tr>
+            <tr data-selection-n="4"><th scope="row">4</th><td><span>86.34%</span><progress value="86.34" max="100" aria-hidden="true"></progress></td><td><span>58.38%</span><progress value="58.38" max="100" aria-hidden="true"></progress></td><td><span>71.67%</span><progress value="71.67" max="100" aria-hidden="true"></progress></td></tr>
+            <tr data-selection-n="8"><th scope="row">8</th><td><span>93.06%</span><progress value="93.06" max="100" aria-hidden="true"></progress></td><td><span>62.63%</span><progress value="62.63" max="100" aria-hidden="true"></progress></td><td><span>82.14%</span><progress value="82.14" max="100" aria-hidden="true"></progress></td></tr>
+            <tr data-selection-n="16"><th scope="row">16</th><td><span>96.81%</span><progress value="96.81" max="100" aria-hidden="true"></progress></td><td><span>65.20%</span><progress value="65.20" max="100" aria-hidden="true"></progress></td><td><span>90.14%</span><progress value="90.14" max="100" aria-hidden="true"></progress></td></tr>
+            <tr data-selection-n="32"><th scope="row">32</th><td><span>98.65%</span><progress value="98.65" max="100" aria-hidden="true"></progress></td><td><span>66.64%</span><progress value="66.64" max="100" aria-hidden="true"></progress></td><td><span>95.40%</span><progress value="95.40" max="100" aria-hidden="true"></progress></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="figure-caption">候选数只计完整路线。三列共用同一个生成分布，每条路线由同一份冻结策略独立生成。先算每题每策略的概率，再取平均。</p>
+      <div class="prose"><p>在 8 条候选的预算下，代理判分通过率已到 93.06%，完整正确率是 62.63%。同一批候选如果交给完整判分器，至少一条完全正确的概率是 82.14%。后两者的差距来自选择规则。</p></div>
+      <details>
+        <summary>为什么要先按题算？</summary>
+        <p>对固定的一题和一份策略，令 <span class="math-inline" data-math="inline">e</span> 为一条路线到达终点的概率，<span class="math-inline" data-math="inline">s</span> 为同时满足关卡与终点的概率。完整通过必然抵达终点，因此 <span class="math-inline" data-math="inline">0\le s\le e\le 1</span>。取最早通过的候选时，它在终点通过组内仍有 <span class="math-inline" data-math="inline">s/e</span> 的完整正确率。</p>
+        <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
+q_N &amp;=1-(1-e)^N,\\
+t_N &amp;=q_N\,s/e\quad(e&gt;0),\\
+u_N &amp;=1-(1-s)^N.
+\end{aligned}</div><figcaption>三式分别对应表格三列。若 e=0，三列均为 0。候选数进入非线性运算，所以从平均单条成功率回代会改变结果。</figcaption></figure>
+      </details>
+      <details>
+        <summary>总体判定一致率相同，高分段仍可能不同</summary>
+        <p>固定 100 个等可能候选，其中 30 个正确。两套三档评分的分数分布相同，0、1、2 分各有 70、25、5 个候选。A 在三个分数档的正确数为 5、20、5，B 为 5、25、0。以至少 1 分为通过，两套判分与完整答案标签都在 90 个候选上一致。保持分数并列时选最早候选，B 增加预算后更容易选到 2 分的错误答案。</p>
+        <div class="reward-selection compare-wrap" role="region" aria-label="高分段误判的固定反例" tabindex="0">
+          <table data-reward-selection="toy">
+            <caption>教学反例。对同一个候选池有放回采样。</caption>
+            <thead><tr><th scope="col">候选数</th><th scope="col">A 入选正确率</th><th scope="col">B 入选正确率</th></tr></thead>
+            <tbody>
+              <tr data-selection-n="1"><th scope="row">1</th><td><span>30.00%</span></td><td><span>30.00%</span></td></tr>
+              <tr data-selection-n="8"><th scope="row">8</th><td><span>82.53%</span></td><td><span>60.99%</span></td></tr>
+              <tr data-selection-n="32"><th scope="row">32</th><td><span>96.12%</span></td><td><span>19.37%</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>实际验收应在目标预算下复核入选样本，尤其检查高分段的错误率，并记录评分次数。若改为用代理奖励训练策略，还需在每个检查点用独立的完整规则重新评估。路线表只改变推理候选数。</p>
+      </details>
+      <p class="source-note">路线概率可用仓库中的固定输入离线复算：<code>python3 scripts/check-reward-selection.py</code>。相关研究分别对 best-of-N 与 RL 的奖励过度优化做了对照。<a href="https://proceedings.mlr.press/v202/gao23h.html">Gao 等，ICML 2023</a></p>
     </section>
     <section class="section" aria-labelledby="training-claims"><div class="section-heading"><span class="section-number">SOURCE TO RESULT</span><h2 id="training-claims">怎样核验一项公开训练技术？</h2></div>
       <p>先把“公司采用了”“机制已经说明”“工件足够重跑”“结果得到独立确认”拆开记录。下面四层各有可检查的对象，上一层的证据不能替代下一层。</p>

@@ -1,4 +1,36 @@
 /* Evaluation */
+.modern-page .reward-selection table {
+  min-width: 0;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+
+.reward-selection caption {
+  padding: 8px 0;
+  color: var(--ink-soft);
+  text-align: left;
+}
+
+.reward-selection thead th:first-child { width: 5em; }
+.reward-selection tbody th { background: transparent; }
+.reward-selection td span { white-space: nowrap; }
+
+.reward-selection progress {
+  display: block;
+  width: 100%;
+  height: 5px;
+  margin-top: 4px;
+  accent-color: var(--ink-soft);
+}
+
+.reward-selection td:nth-child(2) progress { accent-color: var(--coral); }
+.reward-selection td:nth-child(3) progress { accent-color: var(--blue); }
+
+@media (max-width: 600px) {
+  .modern-page .reward-selection :is(td, th) { padding: 9px 6px; }
+  .reward-selection thead th:first-child { width: 3.25em; }
+}
+
 .eval-lens-tabs {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
