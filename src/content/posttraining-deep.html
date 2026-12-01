@@ -178,6 +178,32 @@
       </details>
     </section>
 
+    <section class="section" aria-labelledby="dpo-likelihood">
+      <div class="section-heading">
+        <div><span class="section-number">CASE / LIKELIHOOD DISPLACEMENT</span><h2 id="dpo-likelihood">DPO 的 margin 上升时，chosen 概率为何还能下降？</h2></div>
+        <p class="section-note">偏好对只指定两个回答的相对顺序。整组 softmax 则把概率分给所有候选，其他候选也可能在更新中获得更多质量。</p>
+      </div>
+      <p>固定一个 prompt、三个单 token 候选与均匀 reference，取 β=1。初始 logits 全为零。共享参数的策略令三个 logits 为 (θ, 0, 3θ)，因此参考校正后的偏好差为 θ。一次学习率为 1 的梯度下降从 θ=0 走到 θ=0.5。对照组把三个 logits 当作独立参数，用学习率 0.5 获得同样的 margin 变化。</p>
+      <div class="compare-wrap" style="overflow-x: auto" role="region" aria-label="两种参数化在同一 DPO margin 的绝对概率" tabindex="0">
+        <table class="deep-table" style="min-width: 530px"><thead><tr><th scope="col">策略状态</th><th scope="col">chosen</th><th scope="col">rejected</th><th scope="col">第三个候选</th><th scope="col">margin</th><th scope="col">DPO loss</th></tr></thead><tbody>
+          <tr data-dpo-displacement="initial"><th scope="row">共同初始值</th><td>0.333333</td><td>0.333333</td><td>0.333333</td><td>0.000000</td><td>0.693147</td></tr>
+          <tr data-dpo-displacement="shared"><th scope="row">共享参数 · 一步后</th><td>0.231224</td><td>0.140244</td><td>0.628532</td><td>0.500000</td><td>0.474077</td></tr>
+          <tr data-dpo-displacement="independent"><th scope="row">独立参数 · 一步后</th><td>0.419229</td><td>0.254275</td><td>0.326496</td><td>0.500000</td><td>0.474077</td></tr>
+        </tbody></table>
+      </div>
+      <p>共享参数的更新提高了 chosen 相对 rejected 的几率，也更快抬高第三个候选的 logit。二者的绝对概率都下降了。独立参数这一步得到同样的 margin 和 loss，同时提高了 chosen 概率。</p>
+      <details>
+        <summary>用梯度内积判断瞬时位移</summary>
+        <p>只用这一个偏好对、保持 reference 固定。记 <i>g</i><sub>w</sub> 和 <i>g</i><sub>l</sub> 为 chosen 和 rejected 的 log-prob 参数梯度。普通梯度下降的瞬时方向是二者之差乘一个正系数。将该方向分别代入偏好差 Δ 与 chosen log-prob 的方向导数。</p>
+        <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
+c&amp;=\beta\sigma(-\beta\Delta),\qquad \dot\theta=c(g_w-g_l),\\
+\dot\Delta&amp;=c\,\|g_w-g_l\|_2^2,\\
+\frac{\mathrm d}{\mathrm dt}\log\pi_\theta(y_w\mid x)&amp;=c\,\langle g_w,g_w-g_l\rangle.
+\end{aligned}</div><figcaption>最后一项可为负。共享参数例在初值的两个 log-prob 导数分别为 −1/3 和 −4/3，偏好差的导数仍为正。公式描述单对样本的欧氏梯度方向，表中数字另外验证了给定步长的有限更新。</figcaption></figure>
+        <pre style="overflow-x: auto" role="region" aria-label="复算命令" tabindex="0"><code>python3 scripts/check-dpo-displacement.py</code></pre>
+      </details>
+      <p class="source-note">实际训练可同时跟踪偏好差、两个绝对 log-prob 和独立生成评估。上表为本站的三候选构造。DPO 目标和论文分析分别见 <a href="https://arxiv.org/abs/2305.18290v3">Rafailov 等，DPO v3</a> 与 <a href="https://arxiv.org/html/2410.08847v4">Razin 等，ICLR 2025，v4 §3–4</a>。</p>
+    </section>
     <section class="section" aria-labelledby="sft-title">
       <div class="section-heading">
         <div>

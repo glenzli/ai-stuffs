@@ -1,0 +1,10 @@
+{
+  "initial_logits": [0, 0, 0],
+  "reference_logits": [0, 0, 0],
+  "outcomes": ["chosen", "rejected", "other"],
+  "beta": 1,
+  "shared_logit_slopes": [1, 0, 3],
+  "shared_learning_rate": 1,
+  "independent_learning_rate": 0.5,
+  "finite_difference_step": 0.000001
+}
