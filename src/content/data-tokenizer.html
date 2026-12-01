@@ -222,6 +222,32 @@ D_i&amp;\approx w_iD,\\
       <div class="concept-pairs"><div><h3>计数与替换分别定义</h3><p>同一词中可有重叠相邻对，统计时按出现位置计数，替换时需要约定不重叠合并。已有 merge 的优先级决定推理切分。</p></div><div><h3>词边界与空格会改变规则</h3><p>预分词、大小写和 Unicode 规范化决定哪些符号相邻。字节级 BPE、SentencePiece 与本例的字符词尾约定不同。</p></div><div><h3>未知字符如何处理</h3><p>本例保留未知字符以展示路径；生产 tokenizer 可能使用 UNK、byte fallback 或完整字节表，必须按模型配置处理。</p></div><div><h3>往返还原也有条件</h3><p>本例剥离词尾标记后拼接，可还原输入词。若前处理改变大小写、空格或规范形式，解码未必恢复原始字节。</p></div></div>
       <div class="reading-links"><a href="finetuning-recipe.html#recipe-record">模板与 token 标签</a><a href="tensor-layout.html">ID 进入张量后的布局</a><a href="decoding-algorithms.html#constrained-decoding">Token 边界与语法约束</a></div>
     </section></div>
+    <div class="modern-page"><section class="section" aria-labelledby="streaming-resume">
+      <div class="section-heading">
+        <span class="section-number">CASE / STREAM CHECKPOINT</span>
+        <h2 id="streaming-resume">流式训练断点，哪些样本还没更新过？</h2>
+        <p>源游标记录读到了哪里。续训要从最后一次已经完成的参数更新接起，读过但留在洗牌缓冲或预取队列里的样本仍要交付。</p>
+      </div>
+      <p>固定三个 shard、24 条样本。读入顺序固定，洗牌器先填满四槽缓冲，每次按种子和随机计数从缓冲选一条，再从源补一条。三条样本组成一次更新。完成两次更新时，源已经读过 16 条，其中 6 条已用于更新、6 条在两个预取批次里、4 条仍在洗牌缓冲。</p>
+      <h3>从同一个参数保存点恢复</h3>
+      <div class="compare-wrap" style="overflow-x: auto" role="region" aria-label="四种流式数据恢复方式的偏差" tabindex="0">
+        <table style="min-width: 392px"><thead><tr><th scope="col">恢复方式</th><th scope="col">首个变化的后续批次</th><th scope="col">漏读</th><th scope="col">终点参数绝对差</th></tr></thead><tbody>
+          <tr data-stream-case="full"><th scope="row">完整恢复</th><td>—</td><td>0</td><td>0.000000</td></tr>
+          <tr data-stream-case="no-buffer"><th scope="row">漏存洗牌缓冲</th><td>3</td><td>4</td><td>0.259623</td></tr>
+          <tr data-stream-case="reset-draw"><th scope="row">随机计数从头开始</th><td>3</td><td>0</td><td>0.291667</td></tr>
+          <tr data-stream-case="no-prefetch"><th scope="row">漏存预取队列</th><td>1</td><td>6</td><td>0.351013</td></tr>
+        </tbody></table>
+      </div>
+      <p class="experiment-note">完整恢复保留了样本集合、顺序、组批和逐步参数。重置随机计数的分支仍消费每条样本一次，但第三批起顺序改变。参数用带固定学习率的标量平方损失更新，按精确有理数核对。</p>
+      <details>
+        <summary>保存边界与离线复算</summary>
+        <p>实验将源身份哈希与读指针、洗牌缓冲的有序记录、随机计数、未更新的预取批次和参数一起序列化。还验证了 24 种完整更新边界和可用预取量的组合，包含首批之前与数据耗尽之后。改换 shard 顺序会被源身份检查拒绝。</p>
+        <pre style="overflow-x: auto" role="region" aria-label="复算命令" tabindex="0"><code>python3 scripts/check-streaming-resume.py</code></pre>
+        <p>实现时可以保存缓冲和队列，也可以从可重复读取的位置把未提交的数据重放出来。后一种做法需要锁定样本身份、顺序、组批和随机决策，然后核对恢复后的首批与连续运行对照。本地实验只有一条逻辑流，多 worker 的交付次序、远程数据变更和累积途中恢复各需独立对照。</p>
+      </details>
+      <p class="source-note">Hugging Face Datasets 4.8.4 的流式文档说明，启用 <code>shuffle()</code> 时，文档所列恢复路径会重新填充缓冲。这里独立演示保存完整状态和遗漏其中一项的结果。<a href="https://huggingface.co/docs/datasets/v4.8.4/en/stream#save-a-dataset-checkpoint-and-resume-iteration">Datasets 4.8.4 恢复文档</a></p>
+      <div class="reading-links"><a href="training-systems-deep.html#elastic-checkpoint-resume">权重分片与不同进程数续训</a><a href="finetuning-recipe.html#sample-delivery">检查各 rank 的数据交付</a><a href="reproducibility-lab.html#rp-trace">定位首次数值差异</a></div>
+    </section></div>
     <section class="section next-lesson">
       <div>
         <p class="eyebrow">NEXT / KNOW IT WORKS</p>
