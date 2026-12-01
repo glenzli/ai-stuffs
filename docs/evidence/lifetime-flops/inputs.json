@@ -1,0 +1,11 @@
+{
+  "source": "Sardana et al., ICML 2024; arXiv:2401.00448v3, Eq. 3 and Table 2",
+  "url": "https://arxiv.org/pdf/2401.00448v3#page=14",
+  "training_factor": "6",
+  "inference_factor": "2",
+  "rows": [
+    {"id": "7b", "fit_loss": "2.13", "inference_tokens_b": "200", "base_n_d_b": ["7", "276"], "small_n_d_b": ["5.4", "367"], "paper_flops": ["1.44e22", "1.40e22"], "paper_reduction_percent": "2.6"},
+    {"id": "13b", "fit_loss": "2.05", "inference_tokens_b": "1000", "base_n_d_b": ["13", "577"], "small_n_d_b": ["8.32", "967"], "paper_flops": ["7.10e22", "6.49e22"], "paper_reduction_percent": "8.5"}
+  ],
+  "unresolved_source_row": {"inference_tokens_b": "50", "smaller_parameters_as_printed": "6.33M", "small_n_d_b": ["0.00633", "46.8"], "paper_flops": "2.41e20"}
+}

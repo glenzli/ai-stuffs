@@ -189,6 +189,33 @@ D_*&amp;\propto C^{\frac{\alpha}{\alpha+\beta}}.
       <div class="callout"><p><strong>工程上的用法：</strong>把 scaling fit 当预算假设。先在小规模扫描，检查残差与外推误差，再用中间规模确认。数据、架构、上下文、精度或训练目标改变后，要重新校准，并用新实验验证。</p></div>
       <div class="reading-links"><a href="model-evaluation.html#generalization">怎样验证泛化</a><a href="reasoning-compute.html#reasoning-budget">推理时预算</a><a href="data-tokenizer.html#cleaning-evidence">数据配方的消融证据</a></div>
     </section></div>
+    <div class="modern-page"><section class="section" aria-labelledby="lifetime-flops">
+      <div class="section-heading">
+        <span class="section-number">PUBLISHED ESTIMATES / LIFETIME COMPUTE</span>
+        <h2 id="lifetime-flops">推理多少 token 后，小模型多训练才省 FLOPs？</h2>
+        <p>固定两种已经选定、拟合预训练 loss 相同的配置，才有意义比较它们在不同服务量下的总计算。训练计算是起点，每个推理 token 的计算是斜率。</p>
+      </div>
+      <p>计参数数为 <i>N</i>、训练 token 数为 <i>D</i>、一生处理的输入与输出 token 总数为 <i>T</i>。沿用 Sardana 等式 3 的致密模型近似。若 A 参数更多，B 的训练项更大，两条直线在以下推理量相交。</p>
+      <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
+C(N,D,T)&amp;=6ND+2NT,\\
+T_*&amp;=\frac{3(N_BD_B-N_AD_A)}{N_A-N_B}.
+\end{aligned}</div><figcaption>将两条成本式相减即可。低于 T<sub>★</sub> 时 A 总 FLOPs 更低，高于 T<sub>★</sub> 时 B 更低。交叉点只在固定这两个配置时成立。</figcaption></figure>
+      <p>从论文 v3 表 2 选取 200B、1T 两行，按所列参数和训练量重算。斜线前后分别表示模型参数、训练 token，B 表示十亿。总 FLOPs 含训练和推理。</p>
+      <div class="compare-wrap" style="overflow-x: auto" role="region" aria-label="两个等拟合损失配置的成本交叉" tabindex="0">
+        <table class="deep-table" style="min-width: 570px"><thead><tr><th scope="col">原表配置 A → B</th><th scope="col">A 总 FLOPs / 10²²</th><th scope="col">B 总 FLOPs / 10²²</th><th scope="col">交叉点 / B token</th><th scope="col">复算下降</th><th scope="col">原表下降</th></tr></thead><tbody>
+          <tr data-lifetime-case="7b"><th scope="row">7B / 276B → 5.4B / 367B<br>推理 200B · 拟合 loss 2.13</th><td>1.4392</td><td>1.4051</td><td>93.4</td><td>2.37%</td><td>2.6%</td></tr>
+          <tr data-lifetime-case="13b"><th scope="row">13B / 577B → 8.32B / 967B<br>推理 1T · 拟合 loss 2.05</th><td>7.1006</td><td>6.4913</td><td>349.0</td><td>8.58%</td><td>8.5%</td></tr>
+        </tbody></table>
+      </div>
+      <p>第二对单看训练项，A 为 <code data-lifetime-readout="base-train">4.5006</code>、B 为 <code data-lifetime-readout="small-train">4.8273</code>，单位为 10²² FLOPs。B 的斜率较低，所以累计到约 349B 推理 token 后才抵消额外训练。此估算面向算力用量，实际选型还要对齐任务质量、输入输出结构、内存带宽和延迟约束。</p>
+      <details>
+        <summary>原表读数、单位核对与复算</summary>
+        <p>上表同时保留论文写出的节省比例和用显示值重算的比例。核对另一行时发现，v3 表 2 的 50B 推理行显示 6.33M 参数和 46.8B 训练 token，论文列出的 FLOPs 为 <code data-lifetime-readout="printed-cost">2.41e20</code>。将显示值直接代入式 3 得到 <code data-lifetime-readout="from-printed-inputs">2.410464e18</code>，相差约两个数量级。这一行的参数单位仍待澄清。</p>
+        <pre style="overflow-x: auto" role="region" aria-label="复算命令" tabindex="0"><code>python3 scripts/check-lifetime-flops.py</code></pre>
+      </details>
+      <p class="source-note">论文在指定预训练 loss 与推理量下做计算量估计。这里沿用其近似，复算固定配置的交叉点。<a href="https://proceedings.mlr.press/v235/sardana24a.html">Sardana 等，ICML 2024</a> · <a href="https://arxiv.org/pdf/2401.00448v3#page=14">论文 v3 附录 B.1 表 2</a></p>
+      <div class="reading-links"><a href="performance-analysis.html#distserve-attainment">公开服务数据的达标率复算</a></div>
+    </section></div>
     <section class="section next-lesson">
       <div>
         <p class="eyebrow">NEXT / BEHAVIOR SCALING</p>
