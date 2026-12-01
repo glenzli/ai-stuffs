@@ -7,17 +7,21 @@
   <section class="section" aria-labelledby="offline-checks">
     <div class="section-heading">
       <h2 id="offline-checks">按问题选择一个离线复算</h2>
-      <p>每项都随仓库保存输入与核验脚本，无需下载模型权重。涉及训练与张量重分片的两项需要本地 PyTorch 环境。</p>
+      <p>公式、公开表格和本地对照均随仓库保存输入与核验脚本。两项 CPU 实验需要本地 PyTorch 环境，其余使用标准库。</p>
     </div>
     <div class="compare-wrap" role="region" aria-label="离线复算项目与环境" tabindex="0">
       <table style="min-width: 460px"><thead><tr><th scope="col">要核对的问题</th><th scope="col">运行条件</th><th scope="col">核验的证据</th></tr></thead><tbody>
         <tr><th scope="row"><a href="data-tokenizer.html#streaming-resume">流式数据怎样接续</a></th><td>Python 标准库</td><td>样本顺序、预取缺失、逐步参数。</td></tr>
-        <tr><th scope="row"><a href="architecture-variants.html#qsa-indexer">QSA 选块漏掉多少</a></th><td>Python 标准库</td><td>两个 KL、因果尾块、保留的注意力权重。</td></tr>
+        <tr><th scope="row"><a href="architecture-variants.html#qsa-indexer">QSA 漏选会怎样改变输出</a></th><td>Python 标准库</td><td>两个 KL、因果尾块、权重覆盖与输出误差界。</td></tr>
         <tr><th scope="row"><a href="posttraining.html#deletion-tuning">只学习置零位置能做什么</a></th><td>PyTorch CPU</td><td>同置零数的误差，以及训练张量和导出字节。</td></tr>
+        <tr><th scope="row"><a href="posttraining-deep.html#dpo-likelihood">DPO 的 chosen 概率为何下降</a></th><td>Python 标准库</td><td>相同 margin 下的完整概率与梯度对照。</td></tr>
         <tr><th scope="row"><a href="model-evaluation.html#reward-overoptimization">多选候选时代理奖励是否可靠</a></th><td>Python 标准库</td><td>固定的候选概率与完整判分对照。</td></tr>
         <tr><th scope="row"><a href="model-evaluation.html#split-overlap">近重复是否穿过评测切分</a></th><td>Python 标准库</td><td>全量达标对、候选漏检、连通簇与包含率。</td></tr>
+        <tr><th scope="row"><a href="model-evaluation.html#zero-failure-bound">零失败需要多大的样本量</a></th><td>Python 标准库</td><td>精确二项上界、最小样本量与相关重复。</td></tr>
         <tr><th scope="row"><a href="training-systems-deep.html#elastic-checkpoint-resume">两个 rank 怎样恢复到一个</a></th><td>PyTorch CPU · 本机 Gloo</td><td>逐值恢复张量与后续三次实际更新。</td></tr>
+        <tr><th scope="row"><a href="scaling-laws.html#lifetime-flops">小模型多训练何时省算力</a></th><td>Python 标准库</td><td>公开表格的训练、推理 FLOPs 与交叉点。</td></tr>
         <tr><th scope="row"><a href="performance-analysis.html#serving-load">压测是否算进排队时间</a></th><td>Python 标准库</td><td>两种到达协议下的逐请求时间、P99 与达标吞吐。</td></tr>
+        <tr><th scope="row"><a href="performance-analysis.html#distserve-attainment">公开压测的达标吞吐怎样算</a></th><td>Python 标准库</td><td>DistServe 实测比例、最高过线点和模拟误差。</td></tr>
       </tbody></table>
     </div>
     <details>
@@ -26,10 +30,14 @@
       <pre style="overflow-x: auto" role="region" aria-label="离线复算命令" tabindex="0"><code>python3 -B scripts/check-streaming-resume.py
 python3 -B scripts/check-qsa-indexer.py
 .venv-framework/bin/python -B scripts/check-deletion-tuning.py
+python3 -B scripts/check-dpo-displacement.py
 python3 -B scripts/check-reward-selection.py
 python3 -B scripts/check-split-overlap.py
+python3 -B scripts/check-zero-failure.py
 .venv-framework/bin/python -B scripts/check-elastic-resume.py
-python3 -B scripts/check-serving-load.py</code></pre>
+python3 -B scripts/check-lifetime-flops.py
+python3 -B scripts/check-serving-load.py
+python3 -B scripts/check-distserve-slo.py</code></pre>
     </details>
     <div class="reading-links"><a href="deep-dive.html#verified-experiments">归档实测、工件与预检入口</a><a href="training-failures.html">真实训练故障的回放与修复</a></div>
   </section>
