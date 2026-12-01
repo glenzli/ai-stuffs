@@ -1,0 +1,7 @@
+{
+  "observation_ms": 4000,
+  "issue_interval_ms": 20,
+  "active_service_ms": 15,
+  "service_pause_ms": [1000, 1250],
+  "deadline_ms": 100
+}

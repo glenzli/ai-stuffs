@@ -33,6 +33,30 @@ t_{\mathrm{ideal}}&amp;\ge\max\!\left(\frac{F}{P_{\mathrm{peak}}},\frac{Q_{\min}
       <tr><td>TTFT / ITL / tail latency</td><td>请求长度、并发、排队、prefill/decode、p50/p95/p99 与服务目标。</td><td>大 batch 提高吞吐的同时，单请求等待可能变长。</td></tr>
     </tbody></table></div>
   </section>
+  <section class="section" aria-labelledby="serving-load">
+    <div class="section-heading">
+      <span class="section-number">CASE / LOAD TEST</span>
+      <h2 id="serving-load">压测客户端在等待时，排队时延去了哪里？</h2>
+      <p>开环按预定节奏发请求。闭环等待上一条响应，再生成下一条请求。服务暂停期间，前者继续累积排队，后者会压低实际请求量。</p>
+    </div>
+    <p>固定单 worker、先进先出，每条请求需要 15 ms 的有效服务。计划每 20 ms 发一条，观察窗口为 4 秒，服务在第 1 秒起暂停 250 ms，达标期限为 100 ms。闭环也限制最小发起间隔为 20 ms，并要求上一条已经结束。两种流量使用同一服务规则。</p>
+    <div class="compare-wrap" role="region" aria-label="相同服务的压测延迟和达标吞吐" tabindex="0">
+      <table style="min-width: 540px"><thead><tr><th scope="col">发出方式与计时</th><th scope="col">发起请求</th><th scope="col">P50 / ms</th><th scope="col">P99 / ms</th><th scope="col">超过期限</th><th scope="col">达标请求/秒</th></tr></thead><tbody>
+        <tr data-serving-load="open"><th scope="row">开环 · 端到端</th><td>200</td><td>15</td><td>255</td><td>33</td><td>41.75</td></tr>
+        <tr data-serving-load="closed"><th scope="row">闭环 · 端到端</th><td>188</td><td>15</td><td>15</td><td>1</td><td>46.75</td></tr>
+        <tr data-serving-load="service-only"><th scope="row">开环 · 只计有效服务</th><td>200</td><td>15</td><td>15</td><td>0</td><td>50.00</td></tr>
+      </tbody></table>
+    </div>
+    <p class="experiment-note">端到端从计划发出的时刻计到请求完成。P99 取从小到大第 ⌈0.99N⌉ 条。达标吞吐是所有在期限内完成的窗口内发起请求数除以 4 秒。只计有效服务一行用同一批开环请求演示统计遗漏，该行的达标数不用于服务验收。</p>
+    <details>
+      <summary>看最早两条积压请求与复算命令</summary>
+      <p>计划在 1,000 ms 发出的请求等到 1,250 ms 开始服务，1,265 ms 完成，端到端耗时 265 ms。开环在 1,020 ms 发出的下一条要再等第一个请求完成，端到端耗时 260 ms。闭环则直到 1,265 ms 才发第二条。两种流程的最长请求都是 265 ms，但闭环只有 1 条超过期限，未占满样本的 1%。撤掉停顿后，两条时间线完全相同。</p>
+      <pre style="overflow-x: auto" role="region" aria-label="复算命令" tabindex="0"><code>python3 scripts/check-serving-load.py</code></pre>
+      <p>实际验收可同时记录计划发起、客户端实际发送、首 token、最终响应及取消状态。固定到达率时，未发出、超时和丢弃的请求都要进入负载与达标账本。固定并发的闭环数据可说明固定并发下的表现，容量判断还要验证目标到达率和请求长度分布。</p>
+    </details>
+    <p class="source-note">本地是整数时间的队列对照。MLPerf Inference 的 Server 场景使用泊松到达，并从计划送达时刻计时。wrk2 解释了为什么延迟统计要考虑预定的发出节奏。<a href="https://github.com/mlcommons/inference_policies/blob/42db0915cbce7b185ff9aedc45fd2c22b541169d/inference_rules.adoc">MLPerf Inference Rules §3、§5</a> · <a href="https://github.com/giltene/wrk2#coordinated-omission">wrk2 作者说明</a></p>
+    <div class="reading-links"><a href="inference-engine.html#serving-schedule">批处理中的 token 调度</a><a href="inference-engine.html#phase-title">首 token 与后续 token 的不同成本</a></div>
+  </section>
   <section class="section" aria-labelledby="performance-experiment"><div class="section-heading"><span class="section-number">05 / CONTROLLED MEASUREMENT</span><h2 id="performance-experiment">从现象到一次能回答问题的实验</h2></div>
     <div class="mechanism-flow"><div><span>01 / FIX</span><h3>固定工作负载</h3><p>形状、有效 token、精度、模型、并行、数据来源、batch、请求分布。</p></div><div><span>02 / WARM UP</span><h3>区分稳态与启动</h3><p>编译、缓存、内存分配与初次加载单独报告；异步执行要用设备事件或正确同步计时。</p></div><div><span>03 / PROFILE</span><h3>识别关键路径</h3><p>算子、HBM、CPU 输入、collective、流水线空泡、最慢 rank 与 checkpoint。</p></div><div><span>04 / VERIFY</span><h3>单因素改变</h3><p>记录速度与质量/梯度一致性；多次测量并报告波动，保留完整配置。</p></div></div>
     <div class="prose"><p>融合可以减少中间张量的 HBM 往返与启动次数，但不一定减少数学 FLOPs。编译、静态 shape 和布局优化能减少调度/转换开销，却可能有编译成本与动态形状边界。固定某个 kernel 的加速和完整训练更快，应分开验证。</p></div>
