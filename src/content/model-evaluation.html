@@ -190,6 +190,38 @@
         <div><span>03</span><h3>邻近任务未越过回归线</h3><p>语言、长度、领域、检索、生成质量都在允许范围内。</p></div>
         <div><span>04</span><h3>系统成本可接受</h3><p>延迟、显存、索引更新、部署版本与回滚路径全部验证。</p></div>
       </div>
+      <div class="reading-links"><a href="#zero-failure-bound">根据目标失败率算所需样本量</a></div>
+    </section>
+
+    <section class="section" aria-labelledby="zero-failure-bound">
+      <div class="section-heading">
+        <div><span class="section-number">RARE FAILURES / SAMPLE SIZE</span><h2 id="zero-failure-bound">评测零失败，能排除多大的失败率？</h2></div>
+        <p class="section-note">先固定模型、采样分布、失败定义和样本量。只有测试单位与目标失败率的单位一致，置信上界才回答发布问题。</p>
+      </div>
+      <p>设 <i>n</i> 次试验相互独立，每次失败概率同为 <i>p</i>。观察到失败数 <i>X</i>=0 时，令零失败发生的概率等于显著性水平 α，即可反推单侧精确置信上界。</p>
+      <figure class="math-block"><div class="math-display" data-math>\begin{aligned}\Pr_p(X=0)&amp;=(1-p)^n,\\p_U&amp;=1-\alpha^{1/n}.\end{aligned}</div><figcaption>95% 单侧上界取 α=0.05。固定样本量的二项模型下，若候选失败率超过 p<sub>U</sub>，在该候选值下观察到零失败的概率低于 5%。</figcaption></figure>
+      <div class="compare-wrap" style="overflow-x: auto" role="region" aria-label="零失败样本数和单侧上界" tabindex="0">
+        <table class="deep-table"><thead><tr><th scope="col">独立样本数</th><th scope="col">零失败时的 95% 单侧上界</th></tr></thead><tbody>
+          <tr data-zero-n="100"><th scope="row">100</th><td>2.95130496%</td></tr>
+          <tr data-zero-n="1000"><th scope="row">1,000</th><td>0.29912495%</td></tr>
+          <tr data-zero-n="2995"><th scope="row">2,995</th><td>0.09997444%</td></tr>
+          <tr data-zero-n="29956"><th scope="row">29,956</th><td>0.00999994%</td></tr>
+        </tbody></table>
+      </div>
+      <p>要在评测前选择 <i>n</i>，设目标上限为 <i>p</i><sub>★</sub>。选最小整数 <i>n</i> 使 (1−<i>p</i><sub>★</sub>)<sup><i>n</i></sup> ≤ α。当样本来自 100 个独立提示，且每个提示的 10 次记录完全共用一个失败结果时，只有 100 个独立结果。日志里即使有 1,000 条，也应沿用 100 个结果的上界。</p>
+      <details>
+        <summary>预先设计样本量与多个切片</summary>
+        <div class="compare-wrap" style="overflow-x: auto" role="region" aria-label="样本量和切片要求" tabindex="0">
+          <table class="deep-table"><thead><tr><th scope="col">要报告的上界</th><th scope="col">每个切片最少的独立样本数</th></tr></thead><tbody>
+            <tr data-zero-design="one-thousandth"><th scope="row">单一切片 ≤ 0.1%</th><td>2,995</td></tr>
+            <tr data-zero-design="one-ten-thousandth"><th scope="row">单一切片 ≤ 0.01%</th><td>29,956</td></tr>
+            <tr data-zero-design="ten-slices"><th scope="row">10 个切片各 ≤ 0.1%，等分 α</th><td>5,296</td></tr>
+          </tbody></table>
+        </div>
+        <p>若要报告 10 条同时覆盖的 95% 置信上界，可以用 Bonferroni 将每条的 α 设为 0.005。联合覆盖由误差概率相加给出，切片之间可以相关。每个切片内部仍须满足所用抽样模型。最后确认用的样本应独立于模型选择过程。</p>
+        <pre style="overflow-x: auto" role="region" aria-label="复算命令" tabindex="0"><code>python3 scripts/check-zero-failure.py</code></pre>
+      </details>
+      <p class="source-note">固定回归集的零失败可以直接说明这些题都通过了。将结果解释为目标分布的失败率时，需要独立、具有代表性的抽样。<a href="https://jhanley.biostat.mcgill.ca/c607/ch08/zero_numerator.pdf#page=2">Hanley 与 Lippman-Hand 的零计数推导</a> · <a href="https://itl.nist.gov/div898/software/dataplot/refman2/auxillar/exacbici.htm">NIST 精确二项区间</a></p>
     </section>
 
     <div class="modern-page">

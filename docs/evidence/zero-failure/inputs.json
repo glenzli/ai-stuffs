@@ -1,0 +1,10 @@
+{
+  "alpha": "0.05",
+  "zero_failure_sample_sizes": [100, 1000, 2995, 29956],
+  "target_designs": [
+    {"id": "one-thousandth", "limit": "0.001", "slices": 1},
+    {"id": "one-ten-thousandth", "limit": "0.0001", "slices": 1},
+    {"id": "ten-slices", "limit": "0.001", "slices": 10}
+  ],
+  "shared_outcomes": {"independent_prompts": 100, "copies_per_prompt": 10}
+}
