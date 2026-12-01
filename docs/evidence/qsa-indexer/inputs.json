@@ -1,0 +1,18 @@
+{
+  "paper": "https://arxiv.org/html/2608.30320v1",
+  "block_size": 2,
+  "coverage_case": {
+    "query": 5,
+    "token_budget": 4,
+    "teacher_token_weights": [0.45, 0.45, 0.03, 0.03, 0.02, 0.02],
+    "indexer_exp_logits": [0.01, 0.6, 0.4],
+    "scalar_values": [1, 1, 0, 0, 0, 0]
+  },
+  "tail_case": {
+    "query": 6,
+    "token_budget": 4,
+    "indexer_scores": [0.01, 0.6, 0.4, 100.0]
+  },
+  "finite_difference_step": 0.00001,
+  "finite_difference_absolute_tolerance": 0.000000001
+}
