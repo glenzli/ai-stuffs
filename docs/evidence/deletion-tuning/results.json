@@ -1,0 +1,1014 @@
+{
+  "environment": {
+    "python": "3.12.13",
+    "torch": "2.9.0",
+    "numpy": "2.3.4",
+    "platform": "macOS-27.0.1-arm64-arm-64bit",
+    "machine": "arm64",
+    "device": "cpu",
+    "dtype": "float32",
+    "threads": 1,
+    "deterministic_algorithms": true,
+    "torch_build": "PyTorch built with:\n  - GCC 4.2\n  - C++ Version: 201703\n  - clang 15.0.0\n  - OpenMP 201811\n  - LAPACK is enabled (usually provided by MKL)\n  - NNPACK is enabled\n  - CPU capability usage: DEFAULT\n  - Build settings: BLAS_INFO=accelerate, BUILD_TYPE=Release, COMMIT_SHA=0fabc3ba44823f257e70ce397d989c8de5e362c1, CXX_COMPILER=/usr/bin/c++, CXX_FLAGS= -fvisibility-inlines-hidden -DUSE_PTHREADPOOL -DNDEBUG -DUSE_KINETO -DLIBKINETO_NOCUPTI -DLIBKINETO_NOROCTRACER -DLIBKINETO_NOXPUPTI=ON -DUSE_PYTORCH_QNNPACK -DAT_BUILD_ARM_VEC256_WITH_SLEEF -DUSE_XNNPACK -DUSE_PYTORCH_METAL_EXPORT -DSYMBOLICATE_MOBILE_DEBUG_HANDLE -DUSE_COREML_DELEGATE -O2 -fPIC -DC10_NODEPRECATED -Wall -Wextra -Werror=return-type -Werror=non-virtual-dtor -Werror=braced-scalar-init -Werror=range-loop-construct -Werror=bool-operation -Wnarrowing -Wno-missing-field-initializers -Wno-unknown-pragmas -Wno-unused-parameter -Wno-strict-overflow -Wno-strict-aliasing -Wvla-extension -Wsuggest-override -Wnewline-eof -Winconsistent-missing-override -Winconsistent-missing-destructor-override -Wno-pass-failed -Wno-error=old-style-cast -Wconstant-conversion -Qunused-arguments -faligned-new -fno-math-errno -fno-trapping-math -Werror=format -DUSE_MPS -Wno-missing-braces, LAPACK_INFO=accelerate, TORCH_VERSION=2.9.0, USE_CUDA=OFF, USE_CUDNN=OFF, USE_CUSPARSELT=OFF, USE_EIGEN_FOR_BLAS=ON, USE_GFLAGS=OFF, USE_GLOG=OFF, USE_GLOO=ON, USE_MKL=OFF, USE_MKLDNN=OFF, USE_MPI=OFF, USE_NCCL=OFF, USE_NNPACK=ON, USE_OPENMP=ON, USE_ROCM=OFF, USE_ROCM_KERNEL_ASSERT=OFF, USE_XCCL=OFF, USE_XPU=OFF, \n"
+  },
+  "inputs_sha256": "e7b58b67fbf95e35e64fa7a3e02b8bb953ca3f7c352176525310b7fa0f6767a3",
+  "means": {
+    "base": {
+      "task_mse": 0.043422598243189774,
+      "output_drift_mse": 0.0
+    },
+    "learned": {
+      "task_mse": 7.975344652206767e-05,
+      "output_drift_mse": 0.04353519658228046
+    },
+    "wanda": {
+      "task_mse": 0.0435855990690018,
+      "output_drift_mse": 0.00035874855190121585
+    },
+    "random": {
+      "task_mse": 0.11232729063209326,
+      "output_drift_mse": 0.0787229568956063
+    }
+  },
+  "seeds": [
+    {
+      "seed": 11,
+      "deleted": [
+        1,
+        29,
+        30,
+        32,
+        69,
+        73,
+        74,
+        81,
+        85
+      ],
+      "teacher_deleted": [
+        1,
+        30,
+        32,
+        69,
+        73,
+        74,
+        81,
+        85
+      ],
+      "wanda_deleted": [
+        10,
+        17,
+        23,
+        24,
+        29,
+        34,
+        44,
+        61,
+        89
+      ],
+      "methods": {
+        "base": {
+          "task_mse": 0.08135243579408784,
+          "output_drift_mse": 0.0
+        },
+        "learned": {
+          "task_mse": 7.965830897851251e-07,
+          "output_drift_mse": 0.08147443498407506
+        },
+        "wanda": {
+          "task_mse": 0.08186240269327333,
+          "output_drift_mse": 0.00017079724682783767
+        },
+        "random": {
+          "task_mse": 0.1299050944465811,
+          "output_drift_mse": 0.05863906599080615
+        }
+      },
+      "random_trials": [
+        {
+          "task_mse": 0.14641425347176157,
+          "output_drift_mse": 0.0535928546862114
+        },
+        {
+          "task_mse": 0.07891933379608361,
+          "output_drift_mse": 0.01244980870684793
+        },
+        {
+          "task_mse": 0.10169522268598612,
+          "output_drift_mse": 0.018647056449093515
+        },
+        {
+          "task_mse": 0.10069353692198968,
+          "output_drift_mse": 0.022391998713596022
+        },
+        {
+          "task_mse": 0.11350716551197196,
+          "output_drift_mse": 0.04279586874347647
+        },
+        {
+          "task_mse": 0.15077337233659222,
+          "output_drift_mse": 0.06387520147351622
+        },
+        {
+          "task_mse": 0.09782024430981491,
+          "output_drift_mse": 0.013090853991267729
+        },
+        {
+          "task_mse": 0.10806530567281869,
+          "output_drift_mse": 0.029612687920340983
+        },
+        {
+          "task_mse": 0.14009495254655852,
+          "output_drift_mse": 0.04730752464614574
+        },
+        {
+          "task_mse": 0.23758741711603665,
+          "output_drift_mse": 0.1623080537336767
+        },
+        {
+          "task_mse": 0.1558030453687793,
+          "output_drift_mse": 0.07482421874090765
+        },
+        {
+          "task_mse": 0.21398084444406312,
+          "output_drift_mse": 0.1308646725353904
+        },
+        {
+          "task_mse": 0.03991727573635189,
+          "output_drift_mse": 0.09976880917549168
+        },
+        {
+          "task_mse": 0.10377871924309753,
+          "output_drift_mse": 0.031110545121299453
+        },
+        {
+          "task_mse": 0.12719668546179705,
+          "output_drift_mse": 0.038644170555747405
+        },
+        {
+          "task_mse": 0.10034512111456145,
+          "output_drift_mse": 0.022771056607444808
+        },
+        {
+          "task_mse": 0.10510889030733216,
+          "output_drift_mse": 0.02732092142515605
+        },
+        {
+          "task_mse": 0.10126613955552766,
+          "output_drift_mse": 0.022323376127261867
+        },
+        {
+          "task_mse": 0.11833553419785338,
+          "output_drift_mse": 0.04045438466834578
+        },
+        {
+          "task_mse": 0.21695161835643573,
+          "output_drift_mse": 0.1345282206733027
+        },
+        {
+          "task_mse": 0.12804314517836965,
+          "output_drift_mse": 0.02490752588503626
+        },
+        {
+          "task_mse": 0.12730985518417057,
+          "output_drift_mse": 0.04193760563067571
+        },
+        {
+          "task_mse": 0.24135157856997747,
+          "output_drift_mse": 0.15917007626611016
+        },
+        {
+          "task_mse": 0.11389031718876577,
+          "output_drift_mse": 0.044581234234904954
+        },
+        {
+          "task_mse": 0.11908079003523032,
+          "output_drift_mse": 0.06631739007255147
+        },
+        {
+          "task_mse": 0.09136792426169216,
+          "output_drift_mse": 0.006279462202180567
+        },
+        {
+          "task_mse": 0.08410985244892863,
+          "output_drift_mse": 0.1441469972528695
+        },
+        {
+          "task_mse": 0.1165183908005607,
+          "output_drift_mse": 0.05416430209597062
+        },
+        {
+          "task_mse": 0.2690507570066594,
+          "output_drift_mse": 0.17519520849587533
+        },
+        {
+          "task_mse": 0.10119504440601318,
+          "output_drift_mse": 0.022813112817275213
+        },
+        {
+          "task_mse": 0.0990548125714286,
+          "output_drift_mse": 0.02178580877673278
+        },
+        {
+          "task_mse": 0.10773587648338538,
+          "output_drift_mse": 0.026469103281093666
+        }
+      ],
+      "soft_hard_output_mse": 1.7999523265275158e-10,
+      "gradient_check_error": 8.82960371484387e-13,
+      "training_bytes": {
+        "logits": 768,
+        "gradient": 768,
+        "adam_moments": 1536,
+        "adam_step": 4
+      },
+      "hard_mask_bytes": 12,
+      "unreachable_mse_at_zero": 0.07500000000000001
+    },
+    {
+      "seed": 29,
+      "deleted": [
+        4,
+        12,
+        23,
+        26,
+        52,
+        56,
+        57,
+        60,
+        61,
+        76,
+        78,
+        88,
+        91
+      ],
+      "teacher_deleted": [
+        12,
+        23,
+        26,
+        52,
+        56,
+        61,
+        78,
+        91
+      ],
+      "wanda_deleted": [
+        11,
+        16,
+        27,
+        32,
+        47,
+        57,
+        60,
+        61,
+        63,
+        80,
+        88,
+        89,
+        90
+      ],
+      "methods": {
+        "base": {
+          "task_mse": 0.009496545612623704,
+          "output_drift_mse": 0.0
+        },
+        "learned": {
+          "task_mse": 9.44681645542046e-05,
+          "output_drift_mse": 0.009872262292348607
+        },
+        "wanda": {
+          "task_mse": 0.009668434146457057,
+          "output_drift_mse": 0.0003453018112171233
+        },
+        "random": {
+          "task_mse": 0.07832001321768307,
+          "output_drift_mse": 0.07233873621512692
+        }
+      },
+      "random_trials": [
+        {
+          "task_mse": 0.023770968422400007,
+          "output_drift_mse": 0.030776482035953394
+        },
+        {
+          "task_mse": 0.07505672992602866,
+          "output_drift_mse": 0.06692361325303532
+        },
+        {
+          "task_mse": 0.04581293568755175,
+          "output_drift_mse": 0.032613037478607616
+        },
+        {
+          "task_mse": 0.051030295041922746,
+          "output_drift_mse": 0.04899291132726029
+        },
+        {
+          "task_mse": 0.1559978479056039,
+          "output_drift_mse": 0.1558204687666993
+        },
+        {
+          "task_mse": 0.02129019881222407,
+          "output_drift_mse": 0.01646535454502562
+        },
+        {
+          "task_mse": 0.04856233234077837,
+          "output_drift_mse": 0.03786645578827268
+        },
+        {
+          "task_mse": 0.06416127446156365,
+          "output_drift_mse": 0.06378230785337036
+        },
+        {
+          "task_mse": 0.11333582634610337,
+          "output_drift_mse": 0.107471545059169
+        },
+        {
+          "task_mse": 0.06847625219624705,
+          "output_drift_mse": 0.05004110544567141
+        },
+        {
+          "task_mse": 0.016181203195906664,
+          "output_drift_mse": 0.0110929651742248
+        },
+        {
+          "task_mse": 0.038963224675224284,
+          "output_drift_mse": 0.027186627773768582
+        },
+        {
+          "task_mse": 0.07611973403192208,
+          "output_drift_mse": 0.07268077722140653
+        },
+        {
+          "task_mse": 0.03355518147490358,
+          "output_drift_mse": 0.029200639592272027
+        },
+        {
+          "task_mse": 0.08030689954503809,
+          "output_drift_mse": 0.06836632669591794
+        },
+        {
+          "task_mse": 0.08752689229601761,
+          "output_drift_mse": 0.08652851362644742
+        },
+        {
+          "task_mse": 0.24337007530040597,
+          "output_drift_mse": 0.22596518995547918
+        },
+        {
+          "task_mse": 0.028432583240229077,
+          "output_drift_mse": 0.030946598184860525
+        },
+        {
+          "task_mse": 0.12513646149931432,
+          "output_drift_mse": 0.11889429722254025
+        },
+        {
+          "task_mse": 0.06905031641548237,
+          "output_drift_mse": 0.06657451977646996
+        },
+        {
+          "task_mse": 0.04640200205314679,
+          "output_drift_mse": 0.043046797647477805
+        },
+        {
+          "task_mse": 0.05424163936225211,
+          "output_drift_mse": 0.04132842550771959
+        },
+        {
+          "task_mse": 0.06297063277615185,
+          "output_drift_mse": 0.057544949141324866
+        },
+        {
+          "task_mse": 0.059527025009982706,
+          "output_drift_mse": 0.050228302444188196
+        },
+        {
+          "task_mse": 0.08638292285136162,
+          "output_drift_mse": 0.08470481158261886
+        },
+        {
+          "task_mse": 0.23844369289228637,
+          "output_drift_mse": 0.22650740209526857
+        },
+        {
+          "task_mse": 0.07017505677156262,
+          "output_drift_mse": 0.05448646606500049
+        },
+        {
+          "task_mse": 0.01812574284235137,
+          "output_drift_mse": 0.018722682092055853
+        },
+        {
+          "task_mse": 0.0695652347436347,
+          "output_drift_mse": 0.06704552191493182
+        },
+        {
+          "task_mse": 0.11104627079671164,
+          "output_drift_mse": 0.09859348779977356
+        },
+        {
+          "task_mse": 0.1583344703776519,
+          "output_drift_mse": 0.16473444970754375
+        },
+        {
+          "task_mse": 0.06488849967389695,
+          "output_drift_mse": 0.05970652610970564
+        }
+      ],
+      "soft_hard_output_mse": 1.5127148834836937e-06,
+      "gradient_check_error": 9.277239566840567e-12,
+      "training_bytes": {
+        "logits": 768,
+        "gradient": 768,
+        "adam_moments": 1536,
+        "adam_step": 4
+      },
+      "hard_mask_bytes": 12,
+      "unreachable_mse_at_zero": 0.07500000000000001
+    },
+    {
+      "seed": 47,
+      "deleted": [
+        11,
+        12,
+        16,
+        29,
+        34,
+        41,
+        68,
+        72,
+        83,
+        86
+      ],
+      "teacher_deleted": [
+        11,
+        12,
+        34,
+        41,
+        68,
+        72,
+        83,
+        86
+      ],
+      "wanda_deleted": [
+        5,
+        16,
+        24,
+        29,
+        30,
+        64,
+        70,
+        76,
+        81,
+        94
+      ],
+      "methods": {
+        "base": {
+          "task_mse": 0.03679193123656218,
+          "output_drift_mse": 0.0
+        },
+        "learned": {
+          "task_mse": 4.550858685214883e-05,
+          "output_drift_mse": 0.03696460909701967
+        },
+        "wanda": {
+          "task_mse": 0.03818469555459497,
+          "output_drift_mse": 0.0009832118049803965
+        },
+        "random": {
+          "task_mse": 0.114817562141835,
+          "output_drift_mse": 0.08545485424169541
+        }
+      },
+      "random_trials": [
+        {
+          "task_mse": 0.1355337256071626,
+          "output_drift_mse": 0.08630427407400414
+        },
+        {
+          "task_mse": 0.17552795563932452,
+          "output_drift_mse": 0.16619025547624877
+        },
+        {
+          "task_mse": 0.09663420886433606,
+          "output_drift_mse": 0.08637423986393938
+        },
+        {
+          "task_mse": 0.08752630832906885,
+          "output_drift_mse": 0.07705709575186329
+        },
+        {
+          "task_mse": 0.15518178398776966,
+          "output_drift_mse": 0.14996638763164072
+        },
+        {
+          "task_mse": 0.09181103075380993,
+          "output_drift_mse": 0.07151226965061147
+        },
+        {
+          "task_mse": 0.06943393838517885,
+          "output_drift_mse": 0.028269377244550788
+        },
+        {
+          "task_mse": 0.11227139385181825,
+          "output_drift_mse": 0.09377940244779918
+        },
+        {
+          "task_mse": 0.1315307464379672,
+          "output_drift_mse": 0.10163514752375732
+        },
+        {
+          "task_mse": 0.09614333367900935,
+          "output_drift_mse": 0.07005548797226976
+        },
+        {
+          "task_mse": 0.07683695224325149,
+          "output_drift_mse": 0.056906260676484466
+        },
+        {
+          "task_mse": 0.3429687837331242,
+          "output_drift_mse": 0.2646826446428261
+        },
+        {
+          "task_mse": 0.07840101224584256,
+          "output_drift_mse": 0.046318830710895466
+        },
+        {
+          "task_mse": 0.1784803707271865,
+          "output_drift_mse": 0.1317261828718325
+        },
+        {
+          "task_mse": 0.04880152142975258,
+          "output_drift_mse": 0.014560509820496594
+        },
+        {
+          "task_mse": 0.11418793137707511,
+          "output_drift_mse": 0.08102650948072836
+        },
+        {
+          "task_mse": 0.11722229774353671,
+          "output_drift_mse": 0.08349864377436524
+        },
+        {
+          "task_mse": 0.10267639532008435,
+          "output_drift_mse": 0.06974319171444983
+        },
+        {
+          "task_mse": 0.0650467845636047,
+          "output_drift_mse": 0.03694593356622586
+        },
+        {
+          "task_mse": 0.06977338537750101,
+          "output_drift_mse": 0.07604063071824949
+        },
+        {
+          "task_mse": 0.07444493596890109,
+          "output_drift_mse": 0.03467276153468337
+        },
+        {
+          "task_mse": 0.10993662181067448,
+          "output_drift_mse": 0.06528923166279618
+        },
+        {
+          "task_mse": 0.046220231143255984,
+          "output_drift_mse": 0.032492476732121675
+        },
+        {
+          "task_mse": 0.35307312849409034,
+          "output_drift_mse": 0.2767114080263724
+        },
+        {
+          "task_mse": 0.05864797950201142,
+          "output_drift_mse": 0.04373285612035981
+        },
+        {
+          "task_mse": 0.2968885239482839,
+          "output_drift_mse": 0.23509089806730513
+        },
+        {
+          "task_mse": 0.07802122772098402,
+          "output_drift_mse": 0.059220415841968625
+        },
+        {
+          "task_mse": 0.042829913491854534,
+          "output_drift_mse": 0.03133622932537976
+        },
+        {
+          "task_mse": 0.05082615217920412,
+          "output_drift_mse": 0.020319236333388908
+        },
+        {
+          "task_mse": 0.08933506650046488,
+          "output_drift_mse": 0.05584305225400924
+        },
+        {
+          "task_mse": 0.07141839894435077,
+          "output_drift_mse": 0.04783040780102301
+        },
+        {
+          "task_mse": 0.05652994853823973,
+          "output_drift_mse": 0.039423086421606315
+        }
+      ],
+      "soft_hard_output_mse": 1.5475470122781047e-06,
+      "gradient_check_error": 1.5032784045354575e-11,
+      "training_bytes": {
+        "logits": 768,
+        "gradient": 768,
+        "adam_moments": 1536,
+        "adam_step": 4
+      },
+      "hard_mask_bytes": 12,
+      "unreachable_mse_at_zero": 0.07500000000000001
+    },
+    {
+      "seed": 71,
+      "deleted": [
+        19,
+        29,
+        33,
+        36,
+        53,
+        55,
+        65,
+        85,
+        91,
+        93
+      ],
+      "teacher_deleted": [
+        19,
+        29,
+        44,
+        55,
+        85,
+        86,
+        91,
+        93
+      ],
+      "wanda_deleted": [
+        3,
+        18,
+        33,
+        36,
+        37,
+        48,
+        53,
+        65,
+        83,
+        94
+      ],
+      "methods": {
+        "base": {
+          "task_mse": 0.02668115479333149,
+          "output_drift_mse": 0.0
+        },
+        "learned": {
+          "task_mse": 0.0002469724752986656,
+          "output_drift_mse": 0.026207611698428078
+        },
+        "wanda": {
+          "task_mse": 0.02639367117761472,
+          "output_drift_mse": 9.288818864617362e-05
+        },
+        "random": {
+          "task_mse": 0.0822336905174393,
+          "output_drift_mse": 0.07624720406913044
+        }
+      },
+      "random_trials": [
+        {
+          "task_mse": 0.07850517277401295,
+          "output_drift_mse": 0.09249181576950341
+        },
+        {
+          "task_mse": 0.0432067747758146,
+          "output_drift_mse": 0.04458285288078336
+        },
+        {
+          "task_mse": 0.09590659722346923,
+          "output_drift_mse": 0.10022311849155235
+        },
+        {
+          "task_mse": 0.06023571695083605,
+          "output_drift_mse": 0.035893036040798104
+        },
+        {
+          "task_mse": 0.1318532913195189,
+          "output_drift_mse": 0.11728799546102806
+        },
+        {
+          "task_mse": 0.0654755322756694,
+          "output_drift_mse": 0.04523295637219394
+        },
+        {
+          "task_mse": 0.06238754645428388,
+          "output_drift_mse": 0.04029985247957427
+        },
+        {
+          "task_mse": 0.08851696752312653,
+          "output_drift_mse": 0.085963791963103
+        },
+        {
+          "task_mse": 0.11268674509987171,
+          "output_drift_mse": 0.11965128813988289
+        },
+        {
+          "task_mse": 0.05140705412044272,
+          "output_drift_mse": 0.04457721707496866
+        },
+        {
+          "task_mse": 0.029349724846126954,
+          "output_drift_mse": 0.022659738782703654
+        },
+        {
+          "task_mse": 0.051766792185246394,
+          "output_drift_mse": 0.030399805521641333
+        },
+        {
+          "task_mse": 0.14811756122719094,
+          "output_drift_mse": 0.15473536061283721
+        },
+        {
+          "task_mse": 0.041322406369370526,
+          "output_drift_mse": 0.02085134242340831
+        },
+        {
+          "task_mse": 0.04990198886586532,
+          "output_drift_mse": 0.020865539355831894
+        },
+        {
+          "task_mse": 0.09736161759327715,
+          "output_drift_mse": 0.12178392878760269
+        },
+        {
+          "task_mse": 0.042501292491983124,
+          "output_drift_mse": 0.020814259685681787
+        },
+        {
+          "task_mse": 0.05315227579060533,
+          "output_drift_mse": 0.044293467112793077
+        },
+        {
+          "task_mse": 0.04498667596654804,
+          "output_drift_mse": 0.023927318751365025
+        },
+        {
+          "task_mse": 0.044820843815551556,
+          "output_drift_mse": 0.024634657039839435
+        },
+        {
+          "task_mse": 0.19691515679411814,
+          "output_drift_mse": 0.18859758481931305
+        },
+        {
+          "task_mse": 0.08072725156431582,
+          "output_drift_mse": 0.09923148970076032
+        },
+        {
+          "task_mse": 0.06169756864895169,
+          "output_drift_mse": 0.03366813138825939
+        },
+        {
+          "task_mse": 0.09483940953170097,
+          "output_drift_mse": 0.09967748950035774
+        },
+        {
+          "task_mse": 0.06120080849344832,
+          "output_drift_mse": 0.0373373866337596
+        },
+        {
+          "task_mse": 0.08211694811426089,
+          "output_drift_mse": 0.09037020166112436
+        },
+        {
+          "task_mse": 0.08464046918923154,
+          "output_drift_mse": 0.0832056449462984
+        },
+        {
+          "task_mse": 0.12734715441409017,
+          "output_drift_mse": 0.13449157582852467
+        },
+        {
+          "task_mse": 0.09913569652798696,
+          "output_drift_mse": 0.12137093398698484
+        },
+        {
+          "task_mse": 0.06236883769232608,
+          "output_drift_mse": 0.04285276963278485
+        },
+        {
+          "task_mse": 0.126733448698641,
+          "output_drift_mse": 0.1291291465965226
+        },
+        {
+          "task_mse": 0.1602927692201746,
+          "output_drift_mse": 0.16880883277039183
+        }
+      ],
+      "soft_hard_output_mse": 6.793381284301032e-05,
+      "gradient_check_error": 2.192940273815225e-12,
+      "training_bytes": {
+        "logits": 768,
+        "gradient": 768,
+        "adam_moments": 1536,
+        "adam_step": 4
+      },
+      "hard_mask_bytes": 12,
+      "unreachable_mse_at_zero": 0.07500000000000001
+    },
+    {
+      "seed": 97,
+      "deleted": [
+        6,
+        15,
+        30,
+        31,
+        33,
+        56,
+        63,
+        65,
+        72,
+        86
+      ],
+      "teacher_deleted": [
+        15,
+        30,
+        31,
+        33,
+        63,
+        65,
+        72,
+        86
+      ],
+      "wanda_deleted": [
+        6,
+        17,
+        27,
+        31,
+        41,
+        43,
+        51,
+        56,
+        64,
+        74
+      ],
+      "methods": {
+        "base": {
+          "task_mse": 0.06279092377934366,
+          "output_drift_mse": 0.0
+        },
+        "learned": {
+          "task_mse": 1.1021422815534205e-05,
+          "output_drift_mse": 0.06315706483953089
+        },
+        "wanda": {
+          "task_mse": 0.06181879177306893,
+          "output_drift_mse": 0.00020154370783454818
+        },
+        "random": {
+          "task_mse": 0.1563600928369278,
+          "output_drift_mse": 0.10093492396127256
+        }
+      },
+      "random_trials": [
+        {
+          "task_mse": 0.06581446927012298,
+          "output_drift_mse": 0.020490178962148747
+        },
+        {
+          "task_mse": 0.07970622112715711,
+          "output_drift_mse": 0.010361768857189972
+        },
+        {
+          "task_mse": 0.12050153193136924,
+          "output_drift_mse": 0.05149152884329928
+        },
+        {
+          "task_mse": 0.15733735546816618,
+          "output_drift_mse": 0.09799922582023626
+        },
+        {
+          "task_mse": 0.19297628451301468,
+          "output_drift_mse": 0.11375729876172289
+        },
+        {
+          "task_mse": 0.14992556793712614,
+          "output_drift_mse": 0.07003141526230518
+        },
+        {
+          "task_mse": 0.09051048296400432,
+          "output_drift_mse": 0.07480006405243564
+        },
+        {
+          "task_mse": 0.103487442060619,
+          "output_drift_mse": 0.04437537806115406
+        },
+        {
+          "task_mse": 0.1260958559740858,
+          "output_drift_mse": 0.06039394822184526
+        },
+        {
+          "task_mse": 0.18363698055760902,
+          "output_drift_mse": 0.15105187281647878
+        },
+        {
+          "task_mse": 0.10009768612652023,
+          "output_drift_mse": 0.03673079463999421
+        },
+        {
+          "task_mse": 0.33075029430385416,
+          "output_drift_mse": 0.2526376720746648
+        },
+        {
+          "task_mse": 0.12174772589006191,
+          "output_drift_mse": 0.049008468673681575
+        },
+        {
+          "task_mse": 0.25708642353002953,
+          "output_drift_mse": 0.1511418582900434
+        },
+        {
+          "task_mse": 0.09789768912936625,
+          "output_drift_mse": 0.03633070178576992
+        },
+        {
+          "task_mse": 0.19871412789929088,
+          "output_drift_mse": 0.1061484789959056
+        },
+        {
+          "task_mse": 0.07772607800759208,
+          "output_drift_mse": 0.013474582726234058
+        },
+        {
+          "task_mse": 0.155747490666523,
+          "output_drift_mse": 0.07735323585795742
+        },
+        {
+          "task_mse": 0.09296009585568768,
+          "output_drift_mse": 0.09047795414050021
+        },
+        {
+          "task_mse": 0.21944055168883542,
+          "output_drift_mse": 0.18921001574229473
+        },
+        {
+          "task_mse": 0.4254437443041144,
+          "output_drift_mse": 0.36963771519800115
+        },
+        {
+          "task_mse": 0.09143587330034388,
+          "output_drift_mse": 0.025004880272224052
+        },
+        {
+          "task_mse": 0.05691690567531073,
+          "output_drift_mse": 0.072966981188469
+        },
+        {
+          "task_mse": 0.08454225747228834,
+          "output_drift_mse": 0.015371812490133868
+        },
+        {
+          "task_mse": 0.0262130875860652,
+          "output_drift_mse": 0.054073414446885154
+        },
+        {
+          "task_mse": 0.15534584327370418,
+          "output_drift_mse": 0.07695402075643411
+        },
+        {
+          "task_mse": 0.07981319504179797,
+          "output_drift_mse": 0.02125651652174347
+        },
+        {
+          "task_mse": 0.08082609900754995,
+          "output_drift_mse": 0.028535089014952074
+        },
+        {
+          "task_mse": 0.3079377198095122,
+          "output_drift_mse": 0.22511809958964485
+        },
+        {
+          "task_mse": 0.2770812829756113,
+          "output_drift_mse": 0.23254659084484303
+        },
+        {
+          "task_mse": 0.13375406928100708,
+          "output_drift_mse": 0.07039379486960276
+        },
+        {
+          "task_mse": 0.36205253815334887,
+          "output_drift_mse": 0.3407922089819262
+        }
+      ],
+      "soft_hard_output_mse": 1.407919178856154e-10,
+      "gradient_check_error": 8.04255186753755e-12,
+      "training_bytes": {
+        "logits": 768,
+        "gradient": 768,
+        "adam_moments": 1536,
+        "adam_step": 4
+      },
+      "hard_mask_bytes": 12,
+      "unreachable_mse_at_zero": 0.07500000000000001
+    }
+  ]
+}

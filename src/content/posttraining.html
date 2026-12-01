@@ -247,7 +247,7 @@
     <div class="modern-page">
     <section class="section" aria-labelledby="recent-training">
       <div class="section-heading"><span class="section-number">PUBLIC METHODS / CHECKED 2026-10-30</span><h2 id="recent-training">近期公开训练技术，按机制与证据选读</h2></div>
-      <p>这里选取近一年公开、能补充现有机制的案例。日期对应具体发布或论文版本；来源披露、局部公式核验和完整训练复现分别说明，厂商报告的分数没有在本站重跑。</p>
+      <p>日期对应具体发布或论文版本。表中区分公开披露和本站的局部核验。十一月的方法另见下方的 <a href="#deletion-tuning">Deletion Tuning 本地实验</a>。</p>
       <div class="compare-wrap"><table class="deep-table"><thead><tr><th>版本化案例</th><th>值得理解的新问题</th><th>公开与核验范围</th></tr></thead><tbody>
         <tr><td><a href="rl-posttraining.html#self-feedback">DeepSeek Self-Feedback RL</a><br>2026-10-17</td><td>模型反馈怎样进入训练？</td><td>官方确认采用；发布说明未给出具体奖励与更新配方。</td></tr>
         <tr><td><a href="rl-posttraining.html#policy-variants">Qwen SAPO</a><br>2025-12-01 · v2</td><td>硬裁剪与软门控改变哪些梯度？</td><td>论文有目标与公式；本站只重算固定输入，不复现模型质量。</td></tr>
@@ -262,6 +262,34 @@
       <p>训练期的负载控制与结构变化分别见 <a href="transformer-anatomy.html#moe-load-control">MoE bias、分模态统计与因果边界</a>和 <a href="architecture-variants.html#mhc-residual">mHC、Sinkhorn 与 Single-Pass</a>，各自保留版本差异和离线核验。</p>
       <p>参数读取、更新与执行还可继续看 <a href="model-case-studies.html#engram-training">Engram 查表与重复梯度</a>、<a href="optimization-dynamics.html#matrix-update-recipes">逐头 Muon 与表参数 L2 均衡</a>和 <a href="training-systems-deep.html#dualpipe-overlap">DualPipe 的依赖与资源重叠</a>；三者都提供固定输入与核验命令。</p>
       <div class="reading-links"><a href="model-evaluation.html#training-claims">把来源、机制、工件与结果逐层对齐</a><a href="model-case-studies.html#frontier-cache-case">与模型架构案例分开阅读</a></div>
+    </section></div>
+    <div class="modern-page"><section class="section" aria-labelledby="deletion-tuning">
+      <div class="section-heading">
+        <span class="section-number">CPU EXPERIMENT / WEIGHT MASKS</span>
+        <h2 id="deletion-tuning">权重数值固定，只学习删哪些</h2>
+        <p>Deletion Tuning 冻结底座，为选定投影中的每个权重学习一个掩码分数。训练时用连续掩码传递梯度，评估时按分数符号决定保留原值或置零。</p>
+      </div>
+      <p>论文 v1 选择 Transformer 的 SwiGLU gate projection。令 <i>W</i> 为该投影的权重，<i>G</i> 为同形的可训练分数。训练逐步提高 α，使 sigmoid 更接近门限。论文的 GRPO 和 on-policy 自蒸馏用硬掩码生成样本，经软掩码计算更新。</p>
+      <figure class="math-block"><div class="math-display" data-math>\begin{aligned}W_{\mathrm{train}}(t)&amp;=W\odot\sigma(\alpha(t)G),\\W_{\mathrm{eval}}&amp;=W\odot\mathbf{1}[G&gt;0].\end{aligned}</div><figcaption>交付时每个目标权重对应一个保留位。可更新的分数仍与整个目标投影同形，Adam 的一阶矩和二阶矩也按分数逐项维护。</figcaption></figure>
+      <h3>同样的置零数量，位置选择影响多大？</h3>
+      <p>用一个冻结的无偏置 SwiGLU 层做对照。教师从同一底座随机删除 8 个 gate 权重，给出回归目标。五个种子各生成 128 条拟合输入和 256 条独立留出输入。学习分支只用拟合集更新掩码，最终每个种子置零 9–13 个权重；其余两种掩码逐种子匹配这个数量。</p>
+      <div class="compare-wrap" style="overflow-x: auto" role="region" aria-label="同置零数量的掩码对照" tabindex="0">
+        <table class="deep-table" style="min-width: 300px"><thead><tr><th scope="col">选择方式</th><th scope="col">留出任务 MSE</th><th scope="col">相对原输出 MSE</th></tr></thead><tbody>
+          <tr data-deletion-method="base"><th scope="row">原始权重</th><td>0.043423</td><td>0.000000</td></tr>
+          <tr data-deletion-method="learned"><th scope="row">学习后取硬掩码</th><td>0.000080</td><td>0.043535</td></tr>
+          <tr data-deletion-method="wanda"><th scope="row">Wanda 分数一次选取</th><td>0.043586</td><td>0.000359</td></tr>
+          <tr data-deletion-method="random"><th scope="row">均匀随机删除</th><td>0.112327</td><td>0.078723</td></tr>
+        </tbody></table>
+      </div>
+      <p class="experiment-note">每种方法先按种子算误差，再等权平均。随机分支每个种子平均 32 个掩码。Wanda 分数用拟合集的通道范数乘对应权重绝对值，按全矩阵从低到高取满配额。相对原输出的 MSE 只衡量输出漂移，旧任务能力需要回到旧数据评估。</p>
+      <details>
+        <summary>掩码大小、训练张量与任务边界</summary>
+        <p>本例有 96 个掩码位置，导出的原始位串为 <strong data-deletion-bytes="hard-mask">12</strong> B。实测 FP64 分数为 <strong data-deletion-bytes="logits">768</strong> B，梯度为 <strong data-deletion-bytes="gradient">768</strong> B，两个 Adam 矩合计 <strong data-deletion-bytes="adam-moments">1,536</strong> B，步数标量另占 <strong data-deletion-bytes="adam-step">4</strong> B。训练字节只计这些张量，进程峰值还包括底座、激活和临时缓冲区。导出器读回位串，逐值核对硬掩码和前向输出。</p>
+        <p>教师标签特意从同一模型的删除构造，因此适合核验能否从数据找回置零位置。换成要求零输入产生 [0.1, −0.2, 0.3, −0.4] 的任务时，这个无偏置层对任何掩码都输出零；该样本的 MSE 固定为 0.075。推理若继续执行同形状的稠密矩阵乘，掩码压缩本身也不改变执行量。</p>
+        <pre style="overflow-x: auto" role="region" aria-label="复算命令" tabindex="0"><code>.venv-framework/bin/python -B scripts/check-deletion-tuning.py</code></pre>
+      </details>
+      <p class="source-note">本文依据 2026-11-07 论文 v1 第 4 节式 5–8、第 5.3 节的消融，以及作者公开的代码和掩码。上表记录本地回归实验，适用范围是固定 SwiGLU 层和合成数据。<a href="https://arxiv.org/html/2611.10866v1">Lu 等论文 v1</a> · <a href="https://github.com/agentic-learning-ai-lab/deleting-weights#released-masks">作者代码与掩码</a></p>
+      <div class="reading-links"><a href="lora-mechanics.html">低秩增量怎样更新和合并</a><a href="model-artifacts.html">训练状态与交付工件</a></div>
     </section></div>
     <section class="section next-lesson">
       <div>

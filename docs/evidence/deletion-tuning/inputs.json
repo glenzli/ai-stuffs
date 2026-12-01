@@ -1,0 +1,19 @@
+{
+  "seeds": [11, 29, 47, 71, 97],
+  "input_scales": [0.5, 0.75, 0.875, 1, 1, 1.25, 1.5, 1.75],
+  "hidden_width": 12,
+  "output_width": 4,
+  "training_rows": 128,
+  "test_rows": 256,
+  "teacher_deletions": 8,
+  "initial_deletions": 8,
+  "initial_logit": 0.2,
+  "initial_noise": 0.02,
+  "random_trials": 32,
+  "alpha_start": 2,
+  "alpha_end": 24,
+  "steps": 320,
+  "lr": 0.04,
+  "keep_regularizer": 0.00001,
+  "unreachable_output_at_zero": [0.1, -0.2, 0.3, -0.4]
+}
