@@ -148,6 +148,31 @@
       <div class="callout">
         <p><strong>报告时写清楚：</strong>测试集版本、去污染方法、是否按切片去重、是否只在训练后一次性使用。没有这些信息的分数很难复现，也很难信任。</p>
       </div>
+      <div class="reading-links"><a href="#split-overlap">用固定样本核对候选漏检与跨切分重复</a></div>
+    </section>
+
+    <section class="section" aria-labelledby="split-overlap">
+      <div class="section-heading">
+        <div><span class="section-number">CASE / SPLIT AUDIT</span><h2 id="split-overlap">近重复候选齐不齐，分组能否守住切分？</h2></div>
+        <p class="section-note">MinHash 分带先找候选，再逐对计算真实片段重叠。要知道候选漏掉什么，可以在一份能穷举的小语料上与全量核对。</p>
+      </div>
+      <p>固定 7 条训练、5 条评测文本。统一大小写和标点后，取相邻两个词组成片段集合。两集合的 Jaccard 是交集大小除以并集大小。本例用 0.6 作为复核阈值，穷举 35 个训练–评测对得到 3 个达标对。</p>
+      <div class="compare-wrap" style="overflow-x: auto" role="region" aria-label="不同候选规则与穷举达标对" tabindex="0">
+        <table class="deep-table" style="min-width: 390px"><thead><tr><th scope="col">候选规则</th><th scope="col">送去复核</th><th scope="col">达到阈值</th><th scope="col">漏掉达标对</th></tr></thead><tbody>
+          <tr data-overlap-method="exact"><th scope="row">规范化全文哈希</th><td>1</td><td>1</td><td>2</td></tr>
+          <tr data-overlap-method="strict"><th scope="row">MinHash · 2 带 × 8 行</th><td>2</td><td>2</td><td>1</td></tr>
+          <tr data-overlap-method="loose"><th scope="row">MinHash · 8 带 × 2 行</th><td>5</td><td>3</td><td>0</td></tr>
+          <tr data-overlap-method="exhaustive"><th scope="row">穷举对照</th><td>35</td><td>3</td><td>0</td></tr>
+        </tbody></table>
+      </div>
+      <p>两种分带共用同一组 16 项签名。每带的所有行都碰撞时才送去复核，任一带命中即可。拆成更多短带时，本例多找回 1 个达标对，也多送了 2 个未达标对。理想独立的 MinHash 下，Jaccard 为 s 时，b 带、每带 r 行的候选概率为 <code>1 − (1 − s<sup>r</sup>)<sup>b</sup></code>。固定小语料上的召回只能说明此次配置与输入。</p>
+      <details>
+        <summary>检查桥接文档、短片段与复算命令</summary>
+        <p>训练文档 A 与桥接文档 B 的 Jaccard 为 2/3，B 与评测文档 C 也是 2/3。A 与 C 只有 3/7。逐条切分会把同一连通簇拆开。可以按经核对的连通簇一起分配数据，或保留锁定评测、隔离簇内训练成员。长模板造成的大簇要另行排查，连通性只表明存在一条达标路径。</p>
+        <p>本例另有一条短评测片段的全部二词片段出现在长训练文档里。二者集合 Jaccard 只有 2/9，按短评测片段计的包含率为 1。评测题和参考答案可能埋在长网页中，此时还要测以评测片段为分母的包含率，并复核上下文。</p>
+        <pre style="overflow-x: auto" role="region" aria-label="复算命令" tabindex="0"><code>python3 scripts/check-split-overlap.py</code></pre>
+      </details>
+      <p class="source-note">本站计算固定英语例句的字面重叠。FineWeb 论文 v1 §3.4 与附录 D.1 给出更大规模的同类分带方法及匹配概率。Lee 等的论文另研究了语言模型训练数据去重与评测重合。<a href="https://arxiv.org/html/2406.17557v1">FineWeb 论文 v1</a> · <a href="https://aclanthology.org/2022.acl-long.577/">Lee 等，ACL 2022</a></p>
     </section>
 
     <section class="section" aria-labelledby="gate-title">

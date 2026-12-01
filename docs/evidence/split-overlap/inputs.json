@@ -1,0 +1,20 @@
+{
+  "threshold": "3/5",
+  "seed": 613,
+  "minhash_width": 16,
+  "bandings": {"strict": [2, 8], "loose": [8, 2]},
+  "documents": [
+    {"id": "resume-a", "split": "train", "text": "training ledger records stable shard order cursor hash update count today"},
+    {"id": "resume-copy", "split": "train", "text": "Training  ledger records stable shard order cursor hash update count today!"},
+    {"id": "resume-b", "split": "train", "text": "archive guide records stable shard order cursor hash update count today"},
+    {"id": "resume-c", "split": "eval", "text": "archive guide records stable shard order cursor hash update before publish"},
+    {"id": "optimizer-train", "split": "train", "text": "optimizer saves moment counts decay schedule scalar settings when finished"},
+    {"id": "optimizer-eval", "split": "eval", "text": "optimizer saves moment counts decay schedule scalar settings when interrupted"},
+    {"id": "guide-train", "split": "train", "text": "hourly notes checklist starts with which samples were already applied before restore and what changed since the previous update"},
+    {"id": "snippet-eval", "split": "eval", "text": "which samples were already applied"},
+    {"id": "tag-train", "split": "train", "text": "record the approved build tag in the report"},
+    {"id": "tag-eval", "split": "eval", "text": "Record  the approved BUILD tag in the report."},
+    {"id": "other-train", "split": "train", "text": "courtyard benches catch sunshine after the market opens"},
+    {"id": "other-eval", "split": "eval", "text": "early frost changes pear harvest and storage conditions"}
+  ]
+}

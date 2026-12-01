@@ -1,0 +1,725 @@
+{
+  "input_sha256": "37fba8017ed9db32f0e4d0c187dd4a5eb4966ee4bc202241ba08361c275329ee",
+  "normalized_hashes": {
+    "guide-train": "503528d2d77e50519ab17f23fcafc3bc662abf5a2ab0e0fa3a24ea032064ff2d",
+    "optimizer-eval": "422590b05e1e834ef541e2366f600add041cc08ece037535c87027ed4d91d269",
+    "optimizer-train": "1f1bb4cfef360fe85704772646026641931b699e85019754bd2893affcfdf56a",
+    "other-eval": "c4004b74644db7a08afa4d06e14245be6735cb6daeea93f28101c430102d2256",
+    "other-train": "5f538b93c5898a55d929217fde35a313f702ed1cbbdb4e6b7606d626bf2e49ce",
+    "resume-a": "de2729662d51e9e3765092eecec8f345f057e0dc57448be3742fc3536a2de63e",
+    "resume-b": "8c68751ae96c302b626b6fe5c0845cab0cc6b4dad140c6e17e7e9047645b9aa8",
+    "resume-c": "b7425fe2bc77e700bf39014ce2cfd0e8d746bc15ff5035b96db77ee2bc12e455",
+    "resume-copy": "de2729662d51e9e3765092eecec8f345f057e0dc57448be3742fc3536a2de63e",
+    "snippet-eval": "ae6d8dbb5329c73be4ff7cc56c8eda0b2eb5fa6aebe36740122e9e95ce283c71",
+    "tag-eval": "b35122e853645359be0e129ca74b2d6086ff4359ef7b4c78aa2ed5e1d6a5d2cf",
+    "tag-train": "b35122e853645359be0e129ca74b2d6086ff4359ef7b4c78aa2ed5e1d6a5d2cf"
+  },
+  "pair_scores": [
+    {
+      "pair": [
+        "guide-train",
+        "optimizer-eval"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "guide-train",
+        "optimizer-train"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "guide-train",
+        "other-eval"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "guide-train",
+        "other-train"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "guide-train",
+        "resume-a"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "guide-train",
+        "resume-b"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "guide-train",
+        "resume-c"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "guide-train",
+        "resume-copy"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "guide-train",
+        "snippet-eval"
+      ],
+      "jaccard": "2/9"
+    },
+    {
+      "pair": [
+        "guide-train",
+        "tag-eval"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "guide-train",
+        "tag-train"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "optimizer-eval",
+        "optimizer-train"
+      ],
+      "jaccard": "4/5"
+    },
+    {
+      "pair": [
+        "optimizer-eval",
+        "other-eval"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "optimizer-eval",
+        "other-train"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "optimizer-eval",
+        "resume-a"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "optimizer-eval",
+        "resume-b"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "optimizer-eval",
+        "resume-c"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "optimizer-eval",
+        "resume-copy"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "optimizer-eval",
+        "snippet-eval"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "optimizer-eval",
+        "tag-eval"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "optimizer-eval",
+        "tag-train"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "optimizer-train",
+        "other-eval"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "optimizer-train",
+        "other-train"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "optimizer-train",
+        "resume-a"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "optimizer-train",
+        "resume-b"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "optimizer-train",
+        "resume-c"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "optimizer-train",
+        "resume-copy"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "optimizer-train",
+        "snippet-eval"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "optimizer-train",
+        "tag-eval"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "optimizer-train",
+        "tag-train"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "other-eval",
+        "other-train"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "other-eval",
+        "resume-a"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "other-eval",
+        "resume-b"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "other-eval",
+        "resume-c"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "other-eval",
+        "resume-copy"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "other-eval",
+        "snippet-eval"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "other-eval",
+        "tag-eval"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "other-eval",
+        "tag-train"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "other-train",
+        "resume-a"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "other-train",
+        "resume-b"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "other-train",
+        "resume-c"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "other-train",
+        "resume-copy"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "other-train",
+        "snippet-eval"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "other-train",
+        "tag-eval"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "other-train",
+        "tag-train"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "resume-a",
+        "resume-b"
+      ],
+      "jaccard": "2/3"
+    },
+    {
+      "pair": [
+        "resume-a",
+        "resume-c"
+      ],
+      "jaccard": "3/7"
+    },
+    {
+      "pair": [
+        "resume-a",
+        "resume-copy"
+      ],
+      "jaccard": "1"
+    },
+    {
+      "pair": [
+        "resume-a",
+        "snippet-eval"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "resume-a",
+        "tag-eval"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "resume-a",
+        "tag-train"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "resume-b",
+        "resume-c"
+      ],
+      "jaccard": "2/3"
+    },
+    {
+      "pair": [
+        "resume-b",
+        "resume-copy"
+      ],
+      "jaccard": "2/3"
+    },
+    {
+      "pair": [
+        "resume-b",
+        "snippet-eval"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "resume-b",
+        "tag-eval"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "resume-b",
+        "tag-train"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "resume-c",
+        "resume-copy"
+      ],
+      "jaccard": "3/7"
+    },
+    {
+      "pair": [
+        "resume-c",
+        "snippet-eval"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "resume-c",
+        "tag-eval"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "resume-c",
+        "tag-train"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "resume-copy",
+        "snippet-eval"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "resume-copy",
+        "tag-eval"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "resume-copy",
+        "tag-train"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "snippet-eval",
+        "tag-eval"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "snippet-eval",
+        "tag-train"
+      ],
+      "jaccard": "0"
+    },
+    {
+      "pair": [
+        "tag-eval",
+        "tag-train"
+      ],
+      "jaccard": "1"
+    }
+  ],
+  "cross_split_qualified": [
+    [
+      "optimizer-eval",
+      "optimizer-train"
+    ],
+    [
+      "resume-b",
+      "resume-c"
+    ],
+    [
+      "tag-eval",
+      "tag-train"
+    ]
+  ],
+  "views": {
+    "exact": {
+      "candidate_count": 1,
+      "verified": 1,
+      "missed": [
+        [
+          "optimizer-eval",
+          "optimizer-train"
+        ],
+        [
+          "resume-b",
+          "resume-c"
+        ]
+      ],
+      "below_threshold": []
+    },
+    "strict": {
+      "candidate_count": 2,
+      "verified": 2,
+      "missed": [
+        [
+          "resume-b",
+          "resume-c"
+        ]
+      ],
+      "below_threshold": []
+    },
+    "loose": {
+      "candidate_count": 5,
+      "verified": 3,
+      "missed": [],
+      "below_threshold": [
+        [
+          "resume-a",
+          "resume-c"
+        ],
+        [
+          "resume-c",
+          "resume-copy"
+        ]
+      ]
+    },
+    "exhaustive": {
+      "candidate_count": 35,
+      "verified": 3,
+      "missed": [],
+      "below_threshold": [
+        [
+          "guide-train",
+          "optimizer-eval"
+        ],
+        [
+          "guide-train",
+          "other-eval"
+        ],
+        [
+          "guide-train",
+          "resume-c"
+        ],
+        [
+          "guide-train",
+          "snippet-eval"
+        ],
+        [
+          "guide-train",
+          "tag-eval"
+        ],
+        [
+          "optimizer-eval",
+          "other-train"
+        ],
+        [
+          "optimizer-eval",
+          "resume-a"
+        ],
+        [
+          "optimizer-eval",
+          "resume-b"
+        ],
+        [
+          "optimizer-eval",
+          "resume-copy"
+        ],
+        [
+          "optimizer-eval",
+          "tag-train"
+        ],
+        [
+          "optimizer-train",
+          "other-eval"
+        ],
+        [
+          "optimizer-train",
+          "resume-c"
+        ],
+        [
+          "optimizer-train",
+          "snippet-eval"
+        ],
+        [
+          "optimizer-train",
+          "tag-eval"
+        ],
+        [
+          "other-eval",
+          "other-train"
+        ],
+        [
+          "other-eval",
+          "resume-a"
+        ],
+        [
+          "other-eval",
+          "resume-b"
+        ],
+        [
+          "other-eval",
+          "resume-copy"
+        ],
+        [
+          "other-eval",
+          "tag-train"
+        ],
+        [
+          "other-train",
+          "resume-c"
+        ],
+        [
+          "other-train",
+          "snippet-eval"
+        ],
+        [
+          "other-train",
+          "tag-eval"
+        ],
+        [
+          "resume-a",
+          "resume-c"
+        ],
+        [
+          "resume-a",
+          "snippet-eval"
+        ],
+        [
+          "resume-a",
+          "tag-eval"
+        ],
+        [
+          "resume-b",
+          "snippet-eval"
+        ],
+        [
+          "resume-b",
+          "tag-eval"
+        ],
+        [
+          "resume-c",
+          "resume-copy"
+        ],
+        [
+          "resume-c",
+          "tag-train"
+        ],
+        [
+          "resume-copy",
+          "snippet-eval"
+        ],
+        [
+          "resume-copy",
+          "tag-eval"
+        ],
+        [
+          "snippet-eval",
+          "tag-train"
+        ]
+      ]
+    }
+  },
+  "components": [
+    [
+      "guide-train"
+    ],
+    [
+      "optimizer-eval",
+      "optimizer-train"
+    ],
+    [
+      "other-eval"
+    ],
+    [
+      "other-train"
+    ],
+    [
+      "resume-a",
+      "resume-b",
+      "resume-c",
+      "resume-copy"
+    ],
+    [
+      "snippet-eval"
+    ],
+    [
+      "tag-eval",
+      "tag-train"
+    ]
+  ],
+  "crossing_components": [
+    [
+      "optimizer-eval",
+      "optimizer-train"
+    ],
+    [
+      "resume-a",
+      "resume-b",
+      "resume-c",
+      "resume-copy"
+    ],
+    [
+      "tag-eval",
+      "tag-train"
+    ]
+  ],
+  "below_threshold_containment": [
+    {
+      "evaluation": "snippet-eval",
+      "train": "guide-train",
+      "jaccard": "2/9",
+      "evaluation_containment": "1"
+    }
+  ]
+}
