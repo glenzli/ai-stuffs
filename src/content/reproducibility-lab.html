@@ -4,5 +4,34 @@
   <section class="section" aria-labelledby="rp-trace"><div class="section-heading"><span class="section-number">02 / FIRST OBSERVED DIFFERENCE</span><h2 id="rp-trace">输入 → Embedding → 隐藏状态 → loss → 梯度 → 更新</h2></div><p>每次使用两个最多 48-token 的窗口，执行 16 次 AdamW 更新。所有对照从相同的 float32 初始权重值开始；float64 条件将这些值精确转换到 double 后运算。表格中的“首次”限于这里实际观测的计算边界，不声称看到了每个底层 kernel 的内部操作。</p><div data-experiment-check="reproduction"></div><div data-practice-kind="reproduction"></div></section>
   <section class="section" aria-labelledby="rp-history"><div class="section-heading"><span class="section-number">03 / KEEP UNCERTAINTY</span><h2 id="rp-history">这次探针能否解释旧记录的变化？</h2></div><p>不能直接解释。旧页面快照中 seed 47 的训练和测试完整匹配率约为 93.33% 与 91.37%，本次重跑均为 100%。模型、数据、预算与 seed 的冻结配置一致，但系统及 Python 补丁版本不同；旧完整 checkpoint 和中间轨迹缺失，无法把两次运行逐步对齐。</p><p>本页的精度转换和数据顺序变化说明了可执行的排查方式，并没有证明历史差异就是由其中某一项造成。下一次应同时保存初值、首批样本、关键中间张量、逐步梯度与更新以及环境信息，再寻找最早分歧。历史状态保留为“尚未定位”，不补造旧轨迹。</p></section>
   <section class="section" aria-labelledby="rp-artifacts"><div class="section-heading"><span class="section-number">04 / REPLAY THE EVIDENCE</span><h2 id="rp-artifacts">核对本轮首次差异与完整恢复</h2></div>{{experimentSources}}<p>包内 <code>reproduction/comparison-tensors.pt</code> 保存各对照首步的实际张量、固定数据索引和相同初始权重。自然语言项目还提供独立进程恢复报告。二者分别核验“改条件后在哪里开始不同”和“已保存状态能否接续”。</p><div class="reading-links"><a href="model-artifacts.html#checkpoint-replay">恢复状态的职责</a><a href="numerical-computing.html">数值稳定与精度</a><a href="text-training-project.html">返回自然语言项目</a></div></section>
+  <section class="section" aria-labelledby="offline-checks">
+    <div class="section-heading">
+      <h2 id="offline-checks">按问题选择一个离线复算</h2>
+      <p>每项都随仓库保存输入与核验脚本，无需下载模型权重。涉及训练与张量重分片的两项需要本地 PyTorch 环境。</p>
+    </div>
+    <div class="compare-wrap" role="region" aria-label="离线复算项目与环境" tabindex="0">
+      <table style="min-width: 460px"><thead><tr><th scope="col">要核对的问题</th><th scope="col">运行条件</th><th scope="col">核验的证据</th></tr></thead><tbody>
+        <tr><th scope="row"><a href="data-tokenizer.html#streaming-resume">流式数据怎样接续</a></th><td>Python 标准库</td><td>样本顺序、预取缺失、逐步参数。</td></tr>
+        <tr><th scope="row"><a href="architecture-variants.html#qsa-indexer">QSA 选块漏掉多少</a></th><td>Python 标准库</td><td>两个 KL、因果尾块、保留的注意力权重。</td></tr>
+        <tr><th scope="row"><a href="posttraining.html#deletion-tuning">只学习置零位置能做什么</a></th><td>PyTorch CPU</td><td>同置零数的误差，以及训练张量和导出字节。</td></tr>
+        <tr><th scope="row"><a href="model-evaluation.html#reward-overoptimization">多选候选时代理奖励是否可靠</a></th><td>Python 标准库</td><td>固定的候选概率与完整判分对照。</td></tr>
+        <tr><th scope="row"><a href="model-evaluation.html#split-overlap">近重复是否穿过评测切分</a></th><td>Python 标准库</td><td>全量达标对、候选漏检、连通簇与包含率。</td></tr>
+        <tr><th scope="row"><a href="training-systems-deep.html#elastic-checkpoint-resume">两个 rank 怎样恢复到一个</a></th><td>PyTorch CPU · 本机 Gloo</td><td>逐值恢复张量与后续三次实际更新。</td></tr>
+        <tr><th scope="row"><a href="performance-analysis.html#serving-load">压测是否算进排队时间</a></th><td>Python 标准库</td><td>两种到达协议下的逐请求时间、P99 与达标吞吐。</td></tr>
+      </tbody></table>
+    </div>
+    <details>
+      <summary>复制所选项目的命令</summary>
+      <p>在仓库根目录运行。PyTorch 项使用依赖文件 <code>scripts/framework-requirements.txt</code> 所列环境。默认命令复算并校对现有读数。</p>
+      <pre style="overflow-x: auto" role="region" aria-label="离线复算命令" tabindex="0"><code>python3 -B scripts/check-streaming-resume.py
+python3 -B scripts/check-qsa-indexer.py
+.venv-framework/bin/python -B scripts/check-deletion-tuning.py
+python3 -B scripts/check-reward-selection.py
+python3 -B scripts/check-split-overlap.py
+.venv-framework/bin/python -B scripts/check-elastic-resume.py
+python3 -B scripts/check-serving-load.py</code></pre>
+    </details>
+    <div class="reading-links"><a href="deep-dive.html#verified-experiments">归档实测、工件与预检入口</a><a href="training-failures.html">真实训练故障的回放与修复</a></div>
+  </section>
   <p class="practice-note">输出采样还要检查随机数分配。参见<a href="decoding-algorithms.html#sampling-state">随机流与请求身份账本</a>，比较批次重排、请求结束和游标恢复；该计算演示独立于本页训练实测，也不用于解释尚未定位的历史差异。</p>
 </div>
