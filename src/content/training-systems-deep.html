@@ -213,12 +213,45 @@
         <label><span>前向后的完整参数</span><select data-fl-strategy><option value="reshard">释放，反向前再聚合</option><option value="keep">保留到对应反向完成</option></select></label><label class="check-control"><input type="checkbox" data-fl-prefetch><span>提前聚合下一层参数</span></label><label><span>当前事件</span><select data-fl-event></select></label><div class="step-actions"><button class="button" type="button" data-fl-prev>上一步</button><button class="button button-primary" type="button" data-fl-next>下一步</button></div><p class="experiment-note">初始每卡有 4 个参数元素与 4 个动量元素。图只计参数、动量、完整本地梯度及归约梯度片；临时完整参数另分配缓冲区。字节账本假设每元素 4 B，数值计算使用 JavaScript 双精度。</p>
       </div><div class="experiment-view" aria-live="polite"><div class="metric-row chain-metrics"><div><span>当前每卡逻辑存活量</span><strong data-fl-live></strong></div><div><span>截至当前的峰值</span><strong data-fl-peak></strong></div><div><span>已完成 AllGather / ReduceScatter</span><strong data-fl-collectives></strong></div></div><p class="experiment-note" data-fl-note></p><div class="compare-wrap"><table><thead><tr><th>Rank</th><th>持久参数片</th><th>临时完整参数</th><th>完整本地梯度</th><th>归约后的梯度片</th><th>逻辑字节</th></tr></thead><tbody data-fl-ranks></tbody></table></div><details><summary>完整事件序列的存活元素数（高亮当前事件）</summary><ol class="chain-memory" data-fl-memory aria-label="各事件每卡存活元素数"></ol></details></div></div><p class="experiment-caption">ReduceScatter 事件同时计入其输入梯度与输出片，随后释放输入。不计 activation、通信 workspace、分配器碎片及缓冲区别名。预取是提前聚合的逻辑顺序，不据此估计真实速度或物理显存峰值。</p></div>
       <details><summary>完整运行后的梯度与一次更新校验</summary><p class="chain-verification">各策略完成全部事件后，与未分片参考的最大参数差：<strong data-fl-error></strong>。此结果独立于当前步进位置。</p><div class="compare-wrap"><table><thead><tr><th>参数</th><th>规约梯度</th><th>分片更新后重建</th><th>未分片参考更新</th></tr></thead><tbody data-fl-result></tbody></table></div></details>
-      <div class="concept-pairs"><div><h3>释放策略影响重新聚合次数</h3><p>本例两层前向后都释放时，共四次 AllGather；保留时共两次。两种策略计算相同目标，交换的是完整参数存活量与再次聚合的工作。</p></div><div><h3>预取提前占用缓冲区</h3><p>下一层参数先到位可能减少实际运行的等待，也可能使多层参数同时存活。这里只展示后一个可计数关系；重叠收益需要 profiler 证据。</p></div></div><div class="reading-links"><a href="distributed-execution.html#collective-ledger">集合通信的输入与输出</a><a href="engineering.html#memory-title">静态状态显存</a><a href="activation-checkpointing.html">激活保存与重算</a><a href="performance-analysis.html#execution-path">计算与通信关键路径</a></div>
+      <div class="concept-pairs"><div><h3>释放策略影响重新聚合次数</h3><p>本例两层前向后都释放时，共四次 AllGather；保留时共两次。两种策略计算相同目标，交换的是完整参数存活量与再次聚合的工作。</p></div><div><h3>预取提前占用缓冲区</h3><p>下一层参数先到位可能减少实际运行的等待，也可能使多层参数同时存活。这里只展示后一个可计数关系；重叠收益需要 profiler 证据。</p></div></div><div class="reading-links"><a href="distributed-execution.html#collective-ledger">集合通信的输入与输出</a><a href="engineering.html#memory-title">静态状态显存</a><a href="activation-checkpointing.html">激活保存与重算</a><a href="performance-analysis.html#execution-path">计算与通信关键路径</a><a href="#elastic-checkpoint-resume">跨进程数恢复训练</a></div>
+    </section></div>
+    <div class="modern-page"><section class="section" aria-labelledby="elastic-checkpoint-resume">
+      <div class="section-heading">
+        <span class="section-number">CPU EXPERIMENT / CHECKPOINT RESUME</span>
+        <h2 id="elastic-checkpoint-resume">从两个 rank 恢复到一个，下一步还一样吗？</h2>
+        <p>PyTorch Distributed Checkpoint（DCP）按读取端布局重建张量。要续上同一条训练轨迹，还要恢复 Adam 状态、学习率进度和全局数据游标，并保持每次更新的损失归约规则。</p>
+      </div>
+      <div class="prose">
+        <p>用两个 CPU Gloo rank 训练同一个 1,500 参数 Transformer。每步消费四条样本，在第 2 次更新后保存。DDP 训练时持有完整副本，写 DCP 前沿第 0 维切分权重和 Adam 一、二阶矩，例如每个 rank 持有一片 4×12 的词嵌入。检查点还保存 Adam 步数、scheduler 状态、当前学习率和全局样本游标。单进程按模型配置分配完整张量后，从 DCP 读回全部状态。</p>
+        <p>恢复点的 64 个张量逐值一致，下一批仍是样本 8–11。连续运行的双 rank 作为基线，接下来三次更新中，完整恢复的全局 loss、梯度、参数和 Adam 状态的最大绝对差都小于 10<sup>−12</sup>。</p>
+      </div>
+      <h3>比较恢复后的第一次更新</h3>
+      <div class="compare-wrap" role="region" aria-label="四种恢复方式与连续训练的首步对照" tabindex="0">
+        <table style="min-width: 420px">
+          <thead><tr><th scope="col">恢复方式</th><th scope="col">有效标签</th><th scope="col">Loss 绝对差</th><th scope="col">更新后最大参数差</th></tr></thead>
+          <tbody>
+            <tr data-resume-arm="full"><th scope="row">完整恢复</th><td>17</td><td>≤ 1e−12</td><td>≤ 1e−12</td></tr>
+            <tr data-resume-arm="no-adam"><th scope="row">重置 Adam 状态</th><td>17</td><td>≤ 1e−12</td><td>4.25e-03</td></tr>
+            <tr data-resume-arm="stale-cursor"><th scope="row">游标回退一批</th><td>15</td><td>4.28e-03</td><td>3.15e-03</td></tr>
+            <tr data-resume-arm="mean-of-means"><th scope="row">两组局部均值等权</th><td>17</td><td>≤ 1e−12</td><td>2.16e-03</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="experiment-note">Loss 列统一比较更新前的全局 token 平均交叉熵，参数列比较更新之后的状态。重置 Adam 的分支首步梯度仍然一致。游标回退的分支从样本 4–7 重复读了一批。</p>
+      <details>
+        <summary>归约公式与离线复算命令</summary>
+        <p>设 rank 数为 R，第 r 个 rank 的有效标签数为 C<sub>r</sub>，对应损失之和为 S<sub>r</sub>。DDP 对梯度按 rank 平均时，各 rank 按下面的局部目标反传。</p>
+        <figure class="math-block"><div class="math-display" data-math>\begin{aligned}L_r&amp;=\frac{R\,S_r}{\sum_s C_s},\\\frac{1}{R}\sum_r\nabla L_r&amp;=\nabla\!\left(\frac{\sum_r S_r}{\sum_s C_s}\right).\end{aligned}</div><figcaption>标签掩码固定，因此分母与参数无关。首步两个 rank 分别有 6 和 11 个有效标签。单进程对照分支按原分组等权平均 S<sub>r</sub>/C<sub>r</sub>，改变了每个标签的权重。即使仍记录同一个全局平均 loss，梯度也会偏离。</figcaption></figure>
+        <pre class="chain-code" role="region" aria-label="复算命令" tabindex="0"><code>.venv-framework/bin/python -B scripts/check-elastic-resume.py</code></pre>
+        <p>脚本用 PyTorch 2.9.0 的 CPU Gloo 和双精度固定输入，关闭 dropout。它逐步核对冻结结果，并校验上表读数。数据游标以全局样本为单位，换进程数后从该位置重新组批。启用随机增强或 dropout 时，还须规定如何将随机状态映射到同一逻辑样本。</p>
+      </details>
+      <p class="source-note">实验覆盖更新边界的双 rank 分片保存与单进程读取。GPU FSDP、TP/PP 迁移和故障重启各有独立的验证条件。<a href="https://docs.pytorch.org/docs/2.9/distributed.checkpoint.html">PyTorch 2.9 Distributed Checkpoint 文档</a></p>
+      <div class="reading-links"><a href="model-artifacts.html#checkpoint-replay">同布局下逐项遗漏状态的对照</a><a href="parallel-correctness.html#ddp-scaling">DDP 梯度平均与局部目标</a></div>
     </section></div>
     <section class="section" aria-labelledby="profile-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">06</span>
+          <span class="section-number">07</span>
           <h2 id="profile-title">调参顺序：先 profiler，后学习率</h2>
         </div>
         <p class="section-note">训练系统的问题要先用可观测信号定位：计算、显存、dataloader 还是通信。</p>
