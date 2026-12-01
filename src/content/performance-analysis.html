@@ -57,6 +57,33 @@ t_{\mathrm{ideal}}&amp;\ge\max\!\left(\frac{F}{P_{\mathrm{peak}}},\frac{Q_{\min}
     <p class="source-note">本地是整数时间的队列对照。MLPerf Inference 的 Server 场景使用泊松到达，并从计划送达时刻计时。wrk2 解释了为什么延迟统计要考虑预定的发出节奏。<a href="https://github.com/mlcommons/inference_policies/blob/42db0915cbce7b185ff9aedc45fd2c22b541169d/inference_rules.adoc">MLPerf Inference Rules §3、§5</a> · <a href="https://github.com/giltene/wrk2#coordinated-omission">wrk2 作者说明</a></p>
     <div class="reading-links"><a href="inference-engine.html#serving-schedule">批处理中的 token 调度</a><a href="inference-engine.html#phase-title">首 token 与后续 token 的不同成本</a></div>
   </section>
+  <section class="section" aria-labelledby="distserve-attainment">
+    <div class="section-heading">
+      <span class="section-number">PUBLISHED DATA / SERVING</span>
+      <h2 id="distserve-attainment">公开压测可以怎样换算成达标请求数？</h2>
+      <p>DistServe 论文按请求同时检查首 token 时延（TTFT）和每输出 token 时间（TPOT）。表 2 报告各名义到达率下的达标比例，可用来核对两种不同的容量判断。</p>
+    </div>
+    <p>下表前两列达标率取作者试验台的实测列。估计达标请求/秒 = 名义到达率 × 达标比例，保留原表口径。论文的 per-GPU goodput 另有定义，它要求达标率先越过指定门槛，再比较每卡可承载的最大请求率。</p>
+    <div class="compare-wrap" role="region" aria-label="DistServe 表 2 的实测达标率与复算结果" tabindex="0">
+      <table style="min-width: 570px"><thead><tr><th scope="col">名义请求/秒</th><th scope="col">vLLM 达标率</th><th scope="col">DistServe-Low 达标率</th><th scope="col">vLLM 估计达标/秒</th><th scope="col">DistServe-Low 估计达标/秒</th></tr></thead><tbody>
+        <tr data-distserve-rate="1.0"><th scope="row">1.0</th><td>97.0%</td><td>100.0%</td><td>0.9700</td><td>1.0000</td></tr>
+        <tr data-distserve-rate="1.5"><th scope="row">1.5</th><td>65.5%</td><td>100.0%</td><td>0.9825</td><td>1.5000</td></tr>
+        <tr data-distserve-rate="2.0"><th scope="row">2.0</th><td>52.8%</td><td>99.3%</td><td>1.0560</td><td>1.9860</td></tr>
+        <tr data-distserve-rate="2.5"><th scope="row">2.5</th><td>44.9%</td><td>87.3%</td><td>1.1225</td><td>2.1825</td></tr>
+        <tr data-distserve-rate="3.0"><th scope="row">3.0</th><td>36.7%</td><td>83.0%</td><td>1.1010</td><td>2.4900</td></tr>
+        <tr data-distserve-rate="3.5"><th scope="row">3.5</th><td>27.8%</td><td>77.3%</td><td>0.9730</td><td>2.7055</td></tr>
+        <tr data-distserve-rate="4.0"><th scope="row">4.0</th><td>23.6%</td><td>70.0%</td><td>0.9440</td><td>2.8000</td></tr>
+      </tbody></table>
+    </div>
+    <p>若预先要求至少 90% 达标，原表七个实测点中，vLLM 与 DistServe-Low 最高过线的名义到达率分别为 <strong data-distserve-readout="vllm-rate">1.0</strong> 和 <strong data-distserve-readout="distserve-rate">2.0</strong> 请求/秒。DistServe-Low 从 2.0 增至 2.5 时，估计每秒达标请求增加，达标比例却落到门槛以下。区间内真正能承载的最高到达率还需加测。</p>
+    <details>
+      <summary>核对联合达标与模拟误差</summary>
+      <p>设同一批请求的 TTFT 和 TPOT 分别有比例 <i>a</i>、<i>b</i> 达标。由集合并交关系，同时达标比例介于 max(0, <i>a</i>+<i>b</i>−1) 与 min(<i>a</i>, <i>b</i>)。两项各达标 90% 时，能够保证的联合比例只有 <strong data-distserve-readout="joint-minimum">80%</strong>。十条里分别漏掉不同的一条，就达到这个下界。</p>
+      <p>表 2 还给出了模拟器读数。对全部 14 个实测与模拟对，最大绝对偏差为 <strong data-distserve-readout="absolute-error">1.8</strong> 个百分点，按各自行的实测值作分母时，最大相对偏差为 <strong data-distserve-readout="relative-error">4.36%</strong>。报告模拟误差时应写清分母和单位。</p>
+      <pre style="overflow-x: auto" role="region" aria-label="复算命令" tabindex="0"><code>python3 scripts/check-distserve-slo.py</code></pre>
+    </details>
+    <p class="source-note">原始百分比来自 OSDI 2024 论文表 2 的实测列。本站将公开汇总量代入算式。请求级尾延迟、不同硬件的速度与线上容量需要对应的原始数据和运行条件。<a href="https://www.usenix.org/system/files/osdi24-zhong-yinmin.pdf#page=13">Zhong 等，DistServe §6.4 表 2</a></p>
+  </section>
   <section class="section" aria-labelledby="performance-experiment"><div class="section-heading"><span class="section-number">05 / CONTROLLED MEASUREMENT</span><h2 id="performance-experiment">从现象到一次能回答问题的实验</h2></div>
     <div class="mechanism-flow"><div><span>01 / FIX</span><h3>固定工作负载</h3><p>形状、有效 token、精度、模型、并行、数据来源、batch、请求分布。</p></div><div><span>02 / WARM UP</span><h3>区分稳态与启动</h3><p>编译、缓存、内存分配与初次加载单独报告；异步执行要用设备事件或正确同步计时。</p></div><div><span>03 / PROFILE</span><h3>识别关键路径</h3><p>算子、HBM、CPU 输入、collective、流水线空泡、最慢 rank 与 checkpoint。</p></div><div><span>04 / VERIFY</span><h3>单因素改变</h3><p>记录速度与质量/梯度一致性；多次测量并报告波动，保留完整配置。</p></div></div>
     <div class="prose"><p>融合可以减少中间张量的 HBM 往返与启动次数，但不一定减少数学 FLOPs。编译、静态 shape 和布局优化能减少调度/转换开销，却可能有编译成本与动态形状边界。固定某个 kernel 的加速和完整训练更快，应分开验证。</p></div>

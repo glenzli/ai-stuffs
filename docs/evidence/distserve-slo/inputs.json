@@ -1,0 +1,16 @@
+{
+  "paper": "DistServe, OSDI 2024, §6.4 Table 2",
+  "url": "https://www.usenix.org/system/files/osdi24-zhong-yinmin.pdf#page=13",
+  "columns": ["offered_reqs_per_s", "vllm_real_percent", "vllm_sim_percent", "distserve_low_real_percent", "distserve_low_sim_percent"],
+  "rows": [
+    ["1.0", "97.0", "96.8", "100.0", "100.0"],
+    ["1.5", "65.5", "65.1", "100.0", "100.0"],
+    ["2.0", "52.8", "51.0", "99.3", "99.3"],
+    ["2.5", "44.9", "46.1", "87.3", "88.3"],
+    ["3.0", "36.7", "38.3", "83.0", "84.1"],
+    ["3.5", "27.8", "28.0", "77.3", "77.0"],
+    ["4.0", "23.6", "24.1", "70.0", "68.9"]
+  ],
+  "attainment_target_percent": "90",
+  "joint_example": {"requests": 10, "first_token_miss": 0, "per_token_miss": 9}
+}
