@@ -13,6 +13,14 @@
     "token_budget": 4,
     "indexer_scores": [0.01, 0.6, 0.4, 100.0]
   },
+  "rescoring_case": {
+    "dense_probabilities": ["9/20", "9/20", "1/10"],
+    "retained_indices": [0, 1],
+    "new_probabilities": ["9/10", "1/10", "0"],
+    "value_vectors": [[0, 0], [1, 0], [1, 0]],
+    "grid_value_vectors": [[0, 0], [1, 0], [0, 1]],
+    "grid_denominator": 4
+  },
   "finite_difference_step": 0.00001,
   "finite_difference_absolute_tolerance": 0.000000001
 }

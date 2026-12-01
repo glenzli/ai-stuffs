@@ -252,9 +252,25 @@ L_{\mathrm{sparse}} &amp;=D_{\mathrm{KL}}\bigl(p(\cdot\mid S)\Vert q(\cdot\mid S
         </tbody>
       </table></div>
       <div class="prose"><p>最后两行用标量 value [1, 1, 0, 0, 0, 0]，在各自可见集合内归一化后计算。第 1 块正好承载了全部非零值。评估选块时，保留的全量注意力权重、输出误差和最终任务结果应与块内 KL 一起查看。</p></div>
+      <h3 id="qsa-output-error">保留下来的权重，能约束多少输出误差？</h3>
+      <p>固定一个 query、一个注意力头和全部 value 向量。令 <i>p</i> 为全量位置上的注意力分布，<i>S</i> 为保留位置，<i>m</i> 为这些位置的总权重。当 <i>m</i>&gt;0，且在保留位置沿用原始分数再归一化时，截断输出 <i>o</i><sub>S</sub> 满足下面的界。<i>D</i> 是这组 value 向量的最大两两距离，使用与误差相同的范数。</p>
+      <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
+m&amp;=\sum_{i\in S}p_i,\qquad D=\max_{i,j}\|v_i-v_j\|,\\
+\|o-o_S\|&amp;\le (1-m)D.
+\end{aligned}</div><figcaption>当 0&lt;m&lt;1，全量输出是保留区和漏选区各自均值的混合，权重为 m 与 1−m。两个均值的距离至多为 D，因为它们的差可写成所有跨组向量差的加权平均。m=1 时误差为零。</figcaption></figure>
+      <p>上面的三块算例保留质量为 0.10，标量 value 的直径为 1。截断误差等于上界 <code data-qsa-value="truncated_bound">0.90</code>，因此只知道保留权重和直径时，这个界已经可以取到。</p>
+      <details>
+        <summary>如果保留位置上的分数也变了</summary>
+        <p>将原分布在保留位置上的条件分布记为 <i>q</i>，实现实际给出的分布记为 <i>q′</i>，两者在漏选处填零且仍使用同一组 value。总变差 TV 定义为两分布的绝对差之和的一半。一般地，输出差受 <i>D</i>·TV 约束，因为概率差的正、负两部分有相同质量，归一化后各自又是 value 的凸组合。把原分布写成保留区和漏选区的混合，得出以下界。</p>
+        <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
+\|o-o_{q'}\|&amp;\le D\,\mathrm{TV}(p,q')\\
+&amp;\le D\big[(1-m)+m\,\mathrm{TV}(q,q')\big].
+\end{aligned}</div><figcaption>漏选区的条件分布与实际稀疏分布的支持集不交，所以两者的 TV 为 1。m=1 时只剩保留位置内的分布偏差。</figcaption></figure>
+        <p>复算中的改分例保留 90% 权重，value 为 [0,0]、[1,0]、[1,0]，把保留位置的分布从 [0.5,0.5] 改成 [0.9,0.1] 后，L1 误差为 <code data-qsa-value="score_error">0.45</code>，纳入分数变化的上界为 <code data-qsa-value="score_bound">0.46</code>。脚本另外用精确有理数检查 <code data-qsa-value="grid_pairs">225</code> 组二维向量的分布对。该推导约束这一头的输出，所需保留质量来自全量注意力。</p>
+      </details>
       <details>
         <summary>核对部分可见块与六项局部导数</summary>
-        <p>位置从 0 开始，第 6 号 query 只看得到第 4 块的第一个 token。即使为这个块设定最高分，完整块选择也会排除它，最后只补上可见尾部。核心注意力的可见位置为 <code data-qsa-value="visible_tokens">2、3、4、5、6</code>。在仓库根目录运行以下命令，复算表格与因果边界，并对两个 KL 的三个索引分数各做一次中心差分。</p>
+        <p>位置从 0 开始，第 6 号 query 只看得到第 4 块的第一个 token。即使为这个块设定最高分，完整块选择也会排除它，最后只补上可见尾部。核心注意力的可见位置为 <code data-qsa-value="visible_tokens">2、3、4、5、6</code>。以下命令复算表格、因果边界、输出误差界，并对两个 KL 的三个索引分数各做一次中心差分。</p>
         <pre class="decision-code"><code>python3 scripts/check-qsa-indexer.py</code></pre>
       </details>
       <p class="source-note">两阶段训练的依据为 Qwen3.8-Flash-Next 报告 v1 §2.1.2 式 12–20。11 月的 Qwen4-Max 说明确认采用 GDN 与 QSA 混合架构。本站结果基于明示的三块输入与固定分数，只核验计算和覆盖边界。<a href="https://arxiv.org/html/2608.30320v1">Qwen3.8 技术报告</a> · <a href="https://qwen.ai/blog?id=qwen4-max">Qwen4-Max 官方说明</a></p>

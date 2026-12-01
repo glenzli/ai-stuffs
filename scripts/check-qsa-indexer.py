@@ -1,6 +1,8 @@
-"""Check the causal block mask, fixed-support KL and published QSA example."""
+"""Check causal block selection, fixed-support KL and the attention output bound."""
 
 import argparse
+from fractions import Fraction
+from itertools import combinations, product
 import json
 import math
 from pathlib import Path
@@ -52,6 +54,44 @@ def verify_gradient(target, scores, support, step, tolerance):
     return errors
 
 
+def l1(left, right):
+    return sum(abs(x - y) for x, y in zip(left, right, strict=True))
+
+
+def average(probabilities, values):
+    return tuple(sum(w * x for w, x in zip(probabilities, column, strict=True)) for column in zip(*values))
+
+
+def conditioned(probabilities, keep):
+    mass = sum(probabilities[i] for i in keep)
+    assert mass > 0
+    return mass, [p / mass if i in keep else Fraction() for i, p in enumerate(probabilities)]
+
+
+def verify_output_bound(spec):
+    dense = list(map(Fraction, spec["dense_probabilities"]))
+    changed = list(map(Fraction, spec["new_probabilities"]))
+    keep = set(spec["retained_indices"])
+    assert sum(dense) == sum(changed) == 1 and all(p >= 0 for p in [*dense, *changed])
+    assert all(not p for i, p in enumerate(changed) if i not in keep)
+    mass, dense_conditional = conditioned(dense, keep)
+    values = spec["value_vectors"]
+    diameter = max(l1(left, right) for left, right in combinations(values, 2))
+    score_error = l1(average(dense, values), average(changed, values))
+    score_bound = diameter * (1 - mass + mass * l1(dense_conditional, changed) / 2)
+    assert diameter * (1 - mass) < score_error <= score_bound
+
+    lattice = spec["grid_denominator"]
+    points = [(Fraction(a, lattice), Fraction(b, lattice), Fraction(lattice-a-b, lattice))
+              for a in range(lattice+1) for b in range(lattice-a+1)]
+    values = spec["grid_value_vectors"]
+    diameter = max(l1(left, right) for left, right in combinations(values, 2))
+    outputs = [(point, average(point, values)) for point in points]
+    for (p, p_average), (q, q_average) in product(outputs, repeat=2):
+        assert l1(p_average, q_average) <= diameter * l1(p, q) / 2
+    return {"score_error": float(score_error), "score_bound": float(score_bound), "grid_pairs": len(points) ** 2}
+
+
 def example(inputs):
     case, r = inputs["coverage_case"], inputs["block_size"]
     token_mass = case["teacher_token_weights"]
@@ -68,6 +108,11 @@ def example(inputs):
     selected_value = math.fsum(token_mass[j] * values[j] for j in positions + tail) / teacher_kept
     assert selected == (1, 2) and abs(sparse) < 1e-14 and dense > 3
     assert math.isclose(teacher_kept, 0.1) and math.isclose(dense_value, 0.9) and selected_value == 0
+    dense_exact = [Fraction(str(w)) for w in token_mass]
+    mass, conditional = conditioned(dense_exact, set(positions + tail))
+    truncated_bound = (1 - mass) * (max(values) - min(values))
+    scalar_vectors = [(x,) for x in values]
+    assert l1(average(dense_exact, scalar_vectors), average(conditional, scalar_vectors)) == truncated_bound
     assert min(logits[j] for j in selected) - logits[0] > 2 * inputs["finite_difference_step"]
     errors = [e for support in (eligible, selected) for e in verify_gradient(
         pooled, logits, support, inputs["finite_difference_step"], inputs["finite_difference_absolute_tolerance"])]
@@ -81,7 +126,8 @@ def example(inputs):
             "dense_value": dense_value, "selected_value": selected_value,
             "conditional_teacher": p_cond, "conditional_indexer": q_cond,
             "selected_blocks_zero_indexed": kept, "visible_tokens": kept_tokens + visible_tail,
-            "finite_differences": len(errors), "max_gradient_error": max(errors)}
+            "finite_differences": len(errors), "max_gradient_error": max(errors),
+            "truncated_bound": float(truncated_bound), **verify_output_bound(inputs["rescoring_case"])}
 
 
 def verify_page(result):
@@ -89,6 +135,8 @@ def verify_page(result):
     expected = {key: f"{result[key]:.6f}" for key in ("dense_kl", "dense_value", "selected_value")}
     expected["sparse_kl"] = f"{abs(result['sparse_kl']):.6f}"  # Suppress the sign of roundoff about zero.
     expected["teacher_token_mass"] = f"{result['teacher_token_mass']:.0%}"
+    expected.update({key: f"{result[key]:.2f}" for key in ("truncated_bound", "score_error", "score_bound")})
+    expected["grid_pairs"] = str(result["grid_pairs"])
     values = "、".join(map(str, result["visible_tokens"]))
     expected["visible_tokens"] = values
     cells = re.findall(r'<(?:td|code) data-qsa-value="([a-z_]+)">([^<]+)</(?:td|code)>', source)
