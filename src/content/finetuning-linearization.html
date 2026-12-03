@@ -1,0 +1,51 @@
+<div class="modern-page">
+  <section class="page-intro">
+    <div>
+      <h1>微调能靠底座的<span class="accent-text">固定特征</span>完成吗？</h1>
+      <p class="lede">先测底座的一阶近似能预测多少已发生的 logit 变化。再让固定输出表示、固定参数导数和整网训练分别学习同一批新事实，比较它们能生成什么。</p>
+    </div>
+    <aside class="intro-aside"><p class="micro-label">小模型实测</p><p>同一底座，同一训练数据与更新预算。分别检查新格式、改写问法和未见组合。</p></aside>
+  </section>
+
+  <section class="section" aria-labelledby="linearization-model">
+    <div class="section-heading"><h2 id="linearization-model">固定输出表示与固定 Jacobian 有何不同？</h2></div>
+    <div class="prose">
+      <p>令 <span class="math-inline" data-math="inline">x</span> 为当前前缀。只训练输出头时，网络先用底座计算最终表示 <span class="math-inline" data-math="inline">h_0(x)</span>，再用可训练的矩阵把它映射到词表。全参数一阶模型则保留底座 logits，另外加上任意参数更新在底座处引起的一阶变化。这里的 <span class="math-inline" data-math="inline">J_0(x)</span> 含有对嵌入、注意力、MLP 和输出头等参数的偏导。</p>
+    </div>
+    <figure class="math-block">
+      <div class="math-display" data-math>\begin{aligned}
+        z_{\mathrm{head}}(x;W) &amp;= W h_0(x),\\
+        z_{\mathrm{tan}}(x;w) &amp;= z_{\theta_0}(x)+J_0(x)(w-\theta_0),
+        \qquad J_0(x)=\left.\frac{\partial z_\theta(x)}{\partial\theta}\right|_{\theta=\theta_0}.
+      \end{aligned}</div>
+      <figcaption>固定 Jacobian 指求导的参数点固定在底座。不同前缀有各自的 Jacobian。即使采用一阶模型，每次生成的 token 仍会成为下一步的输入。</figcaption>
+    </figure>
+    <div class="prose">
+      <p>给定前缀时，调整输出头的效果精确等于它的一阶项。全网络允许参数之间的作用随更新改变，一阶项对这种网络是局部近似。拟合时三组使用同一交叉熵。固定 Jacobian 分支把仿射模型的 logits 送进交叉熵，反传更新虚拟权重。整网分支在当前权重处重新计算 logits 和梯度。</p>
+    </div>
+    <div class="reading-links"><a href="finetuning-attribution.html#finetuning-attribution-results">新事实和新格式从哪来</a><a href="lora-mechanics.html">LoRA 怎样约束参数更新</a></div>
+  </section>
+
+  <section class="section" aria-labelledby="linearization-run">
+    <div class="section-heading"><h2 id="linearization-run">一阶近似能预测多少，固定导数又能学到多少？</h2></div>
+    <p>实验沿用微调数据归因页的两层 decoder、合成事实和训练拆分。先沿已保存的底座和微调 checkpoint 之间的直线测量。一组新的训练轨迹再从同一底座出发，比较不同模型能达到的行为。</p>
+    {{finetuningLinearizationResults}}
+  </section>
+
+  <section class="section" aria-labelledby="linearization-interpretation">
+    <div class="section-heading"><h2 id="linearization-interpretation">结果把解释推进到哪一步？</h2></div>
+    <div class="prose">
+      <p>只训输出头已经能在多数题上生成新格式。固定 Jacobian 利用底座在参数空间的局部灵敏度，还能从新数据学到许多标签映射。训练目标中的新标签在微调前被随机重分配，因此这种成功检验的是底座能提供哪些可用的学习方向。整网微调在改写问法和未见组合的内容上取得更高的平均正确率，差距有明显的种子差异。证据的作用范围是这个网络、数据和更新预算下的行为。层、回路和单个特征的作用需要定位到对应部件做干预。</p>
+      <p>沿真实 checkpoint 差分外推，用的是整网已经走到的权重位移。训练固定 Jacobian 得到的是单独优化过的虚拟权重。前一种测量检验一阶预测在多远的地方仍接近真值，后一种检验一个固定仿射模型用共同的监督预算能学到多少。</p>
+      <p>Rahimi Afzal 等在目标里显式加入相对预训练权重的平方距离惩罚，研究正则强度如何改变线性化优化和真实优化的一致性，并用大模型 LoRA 做实验。这里用常规 AdamW 权重衰减，衰减中心是参数零点。观察范围由本实验的合成任务和训练预算确定。 <a href="https://proceedings.neurips.cc/paper_files/paper/2025/hash/becc00fe2e0ade58213cff16a166fa25-Abstract-Conference.html">Rahimi Afzal 等，NeurIPS 2025</a></p>
+    </div>
+    <div class="reading-links"><a href="learning-mechanisms.html#causal-evidence">怎样检验内部部件的作用</a><a href="model-editing.html#editing-lab">改变输出头后测自由生成</a><a href="finetuning-attribution.html#sample-influence">从基座梯度预测一步变化</a></div>
+  </section>
+
+  <section class="section" aria-labelledby="linearization-reproduce">
+    <div class="section-heading"><h2 id="linearization-reproduce">下载权重、训练轨迹和逐题结果</h2></div>
+    <p>下载包保存两组输入 checkpoint、各训练分支的最终权重或虚拟权重、批次顺序与损失、逐题 logits 变化和生成。固定 CPU 依赖后，可在解压目录中重跑训练和测量，并核对保存的张量与报告。</p>
+    <pre class="chain-code"><code>python -B source/scripts/finetuning-linearization-lab.py --input-dir source/inputs --verify finetuning-linearization</code></pre>
+    {{experimentSources}}
+  </section>
+</div>

@@ -1,5 +1,8 @@
 import { $, $$ } from "../core.js";
 import { searchIndex } from "../data/search-index.js";
+import { createWikiSearch } from "./section-search.js";
+
+const findSearchResults = createWikiSearch(searchIndex);
 
 export function initWikiShell() {
   const searchDialog = $("[data-search-dialog]");
@@ -7,10 +10,8 @@ export function initWikiShell() {
   const search = $("[data-global-search]");
   const results = $("[data-global-search-results]");
   const renderSearch = () => {
-    const terms = search.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
-    const matches = searchIndex.filter(entry => terms.every(term => `${entry.title} ${entry.summary} ${entry.terms}`.toLocaleLowerCase().includes(term)))
-      .sort((a, b) => b.priority - a.priority);
-    $("[data-global-search-count]").textContent = terms.length ? `${matches.length} 篇相关专题` : `${searchIndex.length} 篇专题`;
+    const matches = findSearchResults(search.value);
+    $("[data-global-search-count]").textContent = search.value.trim() ? `${matches.length} 条相关结果` : `${matches.length} 篇专题`;
     results.replaceChildren(...matches.map(entry => {
       const link = document.createElement("a");
       link.href = entry.href;
@@ -23,7 +24,7 @@ export function initWikiShell() {
     }));
     if (!matches.length) {
       const empty = document.createElement("p");
-      empty.textContent = "没有匹配的专题。";
+      empty.textContent = "没有匹配结果。";
       results.append(empty);
     }
   };

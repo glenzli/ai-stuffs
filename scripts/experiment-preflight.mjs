@@ -20,6 +20,15 @@ export const experimentPrerequisites = {
   accumulation: { requirements: framework, inputs: ["practice"], gloo: true },
   "retrieval-filtering": { requirements: "scripts/retrieval-filtering-requirements.txt", inputs: ["retrieval"] },
   "padding-inference": { requirements: framework, inputs: ["practice"] },
+  "finetuning-attribution": { requirements: framework, inputs: [] },
+  "model-editing": { requirements: framework, inputs: ["finetuning-attribution"] },
+  "parameter-equivalence": { requirements: framework, inputs: ["model-editing"] },
+  grokking: { requirements: framework, inputs: [] },
+  "reverse-facts": { requirements: framework, inputs: [] },
+  "finetuning-linearization": { requirements: framework, inputs: ["finetuning-attribution"] },
+  "context-rule-inference": { requirements: framework, inputs: [] },
+  "rl-critical-decisions": { requirements: framework, inputs: [] },
+  "reasoning-state-tracking": { requirements: framework, inputs: [] },
 };
 const moduleNames = { torch: "torch", numpy: "numpy", mup: "mup", PyYAML: "yaml", "faiss-cpu": "faiss", transformers: "transformers", tokenizers: "tokenizers", safetensors: "safetensors", "huggingface-hub": "huggingface_hub" };
 const pythonProbe = `import contextlib, importlib, importlib.metadata, json, platform, sys

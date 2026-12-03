@@ -148,7 +148,7 @@
       <div class="arch-conclusions">
         <article><span>01</span><h3>Residual + pre-norm 是现代深层的默认底座</h3><p>残差与 pre-norm 影响梯度和表示的传播。RMSNorm 省去了均值中心化，具体质量收益需要在相同训练配方下做替换实验。</p></article>
         <article><span>02</span><h3>GQA/MQA 是 KV 与表达的折中</h3><p>减少 KV heads 直接压低 decode 带宽与缓存，但共享越激进越依赖训练弥补表达。实际选择看上下文长度、batch 与质量回归线。</p></article>
-        <article><span>03</span><h3>MoE 用显存和通信换每 token 计算</h3><p>总参数增大、激活参数可以较小；所有 experts 仍需驻留/可达，router 不均与 all-to-all 是核心风险。</p></article>
+        <article><span>03</span><h3>MoE 用显存和通信换每 token 计算</h3><p>总参数增大、激活参数可以较小；所有 experts 仍需驻留/可达，router 不均与 all-to-all 是核心风险。<a href="#moe-routing-capacity">看组内容量怎样影响溢出</a>。</p></article>
         <article><span>04</span><h3>长上下文的有效使用范围</h3><p>位置外推、训练长度、attention 模式、数据与评估都决定模型能否在远端 token 上可靠工作。</p></article>
         <article><span>05</span><h3>FlashAttention 优化注意力的执行方式</h3><p>它通过分块与在线 softmax 降低内存访问，通常仍是同一 attention 数学；评估时分别记录数学目标和执行 kernel。</p></article>
         <article><span>06</span><h3>质量同时受结构、数据和预算影响</h3><p>宽度、深度、FFN、数据、token 预算、位置和推理成本共同作用。比较时先固定预算，否则结论不可迁移。</p></article>
@@ -156,6 +156,54 @@
     </section>
 
     <div class="modern-page">
+    <section class="section" aria-labelledby="moe-routing-capacity">
+      <div class="section-heading"><h2 id="moe-routing-capacity">全局负载均衡时，MoE 为什么还会丢 token？</h2></div>
+      <p>容量判定前的全局专家计数可以完全相等，组内指派仍可能超额。这里的路由组由共享同一套容量计数器的 token 构成。各组分别计数时，剩余槽位只能供本组使用。</p>
+
+      <h3>按实际分配容量的范围计数</h3>
+      <p>先固定 Top-1 路由，且容量用尽时跳过该 token 的专家计算。各组共享同一批 E 个专家。第 g 组有 T<sub>g</sub> 个有效 token，各自提出一次指派，专家 e 收到 n<sub>g,e</sub> 次指派。每个专家在该组有 C<sub>g</sub> 个槽位，能接多少就接多少，溢出指派不改投。本节为算例取 C<sub>g</sub> = ⌈αT<sub>g</sub>/E⌉，α 是容量因子，向上取整是此处的约定。实际复现还需核对容量使用的 token 计数和取整规则。</p>
+      <figure class="math-block">
+        <div class="math-display" data-math>\begin{aligned}
+D_{\rm groups}&amp;=\sum_{g,e}\max(n_{g,e}-C_g,0),\\
+D_{\rm pooled}&amp;=\sum_e\max\!\left(\sum_g n_{g,e}-\sum_g C_g,0\right)\ \le\ D_{\rm groups}.
+\end{aligned}</div>
+        <figcaption>下面一行是假设各组共享同一专家的总槽位时的溢出量。对每个专家，各组的正超额之和至少是 0，也至少是各组超额之和，因此逐专家求和就得到不等式。</figcaption>
+      </figure>
+      <p>取 A、B 两个专家，两组各有 8 个有效 token。容量因子取 1，每组各给 A、B 4 个槽位。保留同一批 token 选中的专家，只改变分组。</p>
+      <div class="compare-wrap" role="region" aria-label="两种路由分组的溢出对照" tabindex="0"><table data-moe-capacity style="min-width: 560px">
+        <thead><tr><th>分组</th><th>组 1（A, B）</th><th>组 2（A, B）</th><th>全局（A, B）</th><th>分组溢出</th><th>合用槽位时的溢出</th></tr></thead>
+        <tbody>
+          <tr><td>均匀</td><td>(4, 4)</td><td>(4, 4)</td><td>(8, 8)</td><td>0 / 16</td><td>0</td></tr>
+          <tr><td>同类聚在一起</td><td>(8, 0)</td><td>(0, 8)</td><td>(8, 8)</td><td>8 / 16</td><td>0</td></tr>
+        </tbody>
+      </table></div>
+      <p>第二行中，组 1 空出 B 的 4 个槽位，组 2 空出 A 的 4 个槽位，两组同时各有 4 次指派溢出。两行的全局直方图和总槽位数完全相同。公式里的合用槽位情形固定专家指派，只放开容量共享。实际改变分组方式还要单独测量通信和等待时间。</p>
+
+      <details><summary>单组平均负载正好等于容量，也能算出溢出基线吗？</summary>
+        <p>假设组内 T 个 token 独立地均匀选择 E 个专家，每个专家有 C 个槽位。某个专家收到的次数 X 服从参数为 T 和 1/E 的二项分布。溢出只累加超过 C 的部分。各专家收到的次数相加固定为 T，求总期望只需要逐专家求和。</p>
+        <div class="math-display" data-math>\mathbb{E}[D]=E\sum_{j=C+1}^{T}(j-C)\binom{T}{j}p^j(1-p)^{T-j},\qquad p=1/E.</div>
+        <p>取 T=8、E=2、C=4，期望每组溢出 <strong data-moe-expected>35/32</strong> 次，占所有指派的 <strong data-moe-expected-rate>13.67%</strong>。复算脚本还枚举了这组设置的全部 256 种路径。训练中的路由质量和相邻 token 的指派相关性需要另外测量。</p>
+      </details>
+
+      <h3>把论文和运行日志的口径对齐</h3>
+      <p>Switch 的 Top-1 方案在 §2.2 式 (3) 按 batch token 数除以专家数，再乘容量因子。它规定溢出时通过残差传递表示，专家计算跳过。GShard v1 在 §2.2 把 T 个 token 均分给 G 个组，给每组每专家 2T/(GE) 的配额，并对第二专家做随机门控。复查两种算法时，都要从实际进入容量判定的指派开始计数。<a href="https://www.jmlr.org/papers/volume23/21-0998/21-0998.pdf#page=5">Switch Transformers，JMLR 2022 §2.2</a> · <a href="https://arxiv.org/html/2006.16668v1">GShard v1 §2.2、Algorithm 1</a></p>
+      <p>对于每 token 恰好尝试 k 个专家的 Top-k 路由，指派溢出率的分母是 k 乘有效 token 数。只在部分条件下尝试第二专家时，使用实际尝试总数。另报部分路径被拒、全部路径被拒的 token 比例。打平分数时固定选专家规则，槽位不够时也要固定接收优先顺序。按固定形状执行时还可记录空槽位。块稀疏实现可以避免按容量丢 token，设备负载与块内填充仍要测量。<a href="https://arxiv.org/html/2211.15841v1">MegaBlocks v1 §4–5</a></p>
+      <p>Switch 论文表 1 的 Switch-Base 使用 128 个专家、每隔一个 FFN 层使用专家，训练使用 32 核 TPUv3。容量因子改变时，作者同时报告每秒样本数、固定 10 万步的负对数困惑度，以及达到 −1.50 所需时间。</p>
+      <div class="compare-wrap" role="region" aria-label="Switch-Base 的容量因子与训练读数" tabindex="0">
+        <table data-moe-switch-table style="min-width: 520px">
+          <thead><tr><th scope="col">容量因子</th><th scope="col">样本/秒</th><th scope="col">10 万步负对数困惑度 ↑</th><th scope="col">达到 <strong data-moe-switch-threshold>-1.50</strong> 的小时数 ↓</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">2.0</th><td>860</td><td>-1.554</td><td>72.8</td></tr>
+            <tr><th scope="row">1.25</th><td>910</td><td>-1.553</td><td>65.0</td></tr>
+            <tr><th scope="row">1.0</th><td>1000</td><td>-1.561</td><td>62.8</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>相较于 2.0，容量因子 1.0 的吞吐高 <strong data-moe-throughput-gain>16.3%</strong>，到达该阈值的时间短 <strong data-moe-threshold-time-gain>13.7%</strong>。固定 10 万步时，表内分数最高的是 1.25。挑容量时要先定评价口径，例如固定步数质量，或者达到目标质量的算力时间。<a href="https://www.jmlr.org/papers/volume23/21-0998/21-0998.pdf#page=7">Switch Transformers，JMLR 2022 表 1</a></p>
+      <details><summary>离线复算</summary><p>在仓库根目录运行以下命令，核对算例、论文表格和相对变化。只需要 Python 3 标准库。</p><pre class="decision-code"><code>python3 docs/evidence/moe-capacity/check.py</code></pre></details>
+      <div class="reading-links"><a href="transformer-anatomy.html#moe-load-control">路由偏置与负载控制</a><a href="training-systems-deep.html">专家并行与通信</a></div>
+    </section>
+
     <section class="section" aria-labelledby="long-context-training"><div class="section-heading"><span class="section-number">06 / LONG CONTEXT</span><h2 id="long-context-training">长上下文训练需要哪些配合？</h2></div>
       <div class="mechanism-flow"><div><span>01 / POSITIONS</span><h3>位置机制兼容</h3><p>检查 RoPE 频率、缩放、插值、滑窗/全局层；新长度下的相位关系改变。</p></div><div><span>02 / DATA</span><h3>长程监督有用</h3><p>长文本应包含需要跨段结合的证据，让模型有机会学习远距离依赖。</p></div><div><span>03 / TRAIN</span><h3>预算与稳定性</h3><p>调整长度混合、microbatch、LR、重算和 context parallel；保持全局有效 token 口径。</p></div><div><span>04 / VERIFY</span><h3>长短任务一起测</h3><p>长度、位置、干扰、检索/组合/聚合与短上下文回归，连同成本和延迟报告。</p></div></div>
       <div class="prose"><p>RoPE 让不同位置的 Q/K 通过旋转表达相对位移。把位置插值进已训练范围，或修改频率尺度，会改变距离与相位关系；这可能帮助扩展，但不能单凭数学变换保证新长度的能力。继续训练的数据、长度课程和原始模型决定是否适应，短距离分辨率也可能受影响。</p><p>长度 L 的全注意力算术量含 L² 项；FlashAttention 减少物化中间矩阵与 HBM 搬运，不消除这个交互数。滑窗缩小局部访问，但跨窗口信息如何传播取决于层结构。context parallel 把同一长序列的计算分给设备，仍需要交换相应状态，共同完成这条序列的前向与反向。</p></div>

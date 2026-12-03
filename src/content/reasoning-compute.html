@@ -64,9 +64,54 @@ P_{\mathrm{select}} &amp;=p^N+q\bigl[1-(1-p)^N-p^N\bigr].
     <div class="prose"><p>JEPA 的训练目标是在表示空间预测缺失部分。详见<a href="generation-mechanisms.html#latent-objectives">潜在空间与预测目标</a>。</p></div>
   </section>
 
+  <section class="section" aria-labelledby="reasoning-state-tracking">
+    <div class="section-heading"><h2 id="reasoning-state-tracking">额外的推理 token 能算什么？</h2><p>训练四组小模型追踪同一个离散状态，检验多出来的位置是否真的存下了后续计算要用的值。</p></div>
+    <div class="prose">
+      <p>每题给定起点和一串操作编号。每个编号对应一个固定置换，决定状态怎样更新。操作顺序会改变答案。例如从状态 0 开始，依次执行操作 0、3，轨迹是 0 → 1 → 1。倒过来执行则是 0 → 2 → 3。模型读操作编号，验证器用置换表算出每一步真值。</p>
+    </div>
+    <figure class="math-block">
+      <div class="math-display" data-math>\begin{aligned}
+s_t &amp;= \pi_{o_t}(s_{t-1}), \qquad t=1,\ldots,L,\\
+a &amp;= s_L.
+\end{aligned}</div>
+      <figcaption>第 t 个操作编号是 oₜ，其置换为 πₒₜ。逐步标签是每次操作后的状态 sₜ，最终答案是末态 sₗ。</figcaption>
+    </figure>
+    <div class="compare-wrap" tabindex="0" role="region" aria-label="状态追踪模型的输出与训练目标">
+      <table class="research-compact-table">
+        <thead><tr><th scope="col">模型</th><th scope="col">继续计算时读什么？</th><th scope="col">哪些位置计交叉熵？</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">直接预测</th><td>只开最后一个输出槽，从题目和起点预测末态。</td><td>末态。</td></tr>
+          <tr><th scope="row">逐状态 token</th><td>训练时接回真实状态，测试时接回刚生成的状态。</td><td>各步状态，包含末态。</td></tr>
+          <tr><th scope="row">填充 token</th><td>与逐状态组的槽位和长度相同。训练时，末态之前的每个目标都是同一填充符。</td><td>各填充符和末态，标签数量与逐状态组相同。</td></tr>
+          <tr><th scope="row">连续状态展开</th><td>反复调用共享的解码块，把上一轮的连续向量传给下一轮。模型只生成末态。</td><td>末态，梯度经过各轮展开。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="prose">
+      <p>四组查询都能注意到完整题目。第 t 个计算槽直接加上第 t 个操作的嵌入，并用相同的相对距离偏置对齐到该操作。最后一个槽有专用标记，计算几步由输入长度给定。逐状态与填充还可读之前输出的缓存，连续展开每轮读输入缓存和接回的向量。相对距离函数在更长的题上仍可计算，实验检验的是给定这套逐步对齐后能否学会更新。</p>
+    </div>
+    {{reasoningStateTrackingResults}}
+    <div class="prose">
+      <p>逐状态组在未见操作组合和更长的题上都沿正确轨迹更新。替换状态改变了后续轨迹，而且续算与同一串剩余操作产生的新真值一致。在这套模型中，离散状态 token 是下一步能用的工作记录。训练同时提供了真实状态的预测目标与前缀，实验结果对应这两项一起改变的配方。</p>
+      <p>填充组获得了同样的输出位置，也基本学会了格式。给定填充前缀时，末态仍接近随机猜测。直接预测、填充和连续展开在训练题抽查上同样接近基线，这个结果衡量的是固定预算下能否学到运算规则。额外位置和共享块使更多计算成为可能，能否学会使用它们还取决于训练信号、任务和模型。</p>
+      <p>Jung 等（2026）让模型追踪整组实体的连续交换，并系统改变操作表述、位置编码和循环容量。论文的循环次数随题长增加，结果对操作是否用单 token 表示以及位置表示方式敏感。本实验追踪单个状态，并给定计算槽与操作的对齐。 <a href="https://arxiv.org/abs/2611.29171v1">Jung 等，2026，arXiv v1</a></p>
+      <p>Pfau 等（2024）在两个算法任务上展示了固定填充 token 可以承载额外计算，并报告学习使用填充位置依赖具体的密集监督。输出文字可以编码可读状态，计算位置也可以借内部激活传递信息。两种收益都需要在对应的任务和训练条件下测量。 <a href="https://arxiv.org/abs/2404.15758">Pfau 等，2024</a></p>
+    </div>
+    <p>来源包保存各组权重、操作串拆分、逐题预测、教师前缀结果和单状态替换后的续算。解压后运行下列命令，从权重离线重放全部记录。</p>
+    <pre class="chain-code"><code>python -B source/scripts/reasoning-state-tracking-lab.py --verify reasoning-state-tracking</code></pre>
+    {{experimentSources}}
+  </section>
+
   <section class="section" aria-labelledby="reasoning-evidence"><div class="section-heading"><span class="section-number">05 / EVIDENCE</span><h2 id="reasoning-evidence">怎样评估推理能力的变化？</h2></div>
     <div class="prose"><p>把“最终正确”“步骤正确”“解释忠实”“成本可接受”分开评价。同题换数字、换表述、交换无关信息、移除提示线索，能测试它是否依赖表面模式；未见过的组合和时间后移任务用于检查迁移，但没有单一基准能证明所有分布上的泛化。</p><p>对可见 CoT，正确解释可以是事后合理化；没有展示某因素也不证明模型没用它。要结合受控干预和行为测试。停止训练时，应结合预先定义的任务目标、回归指标与推理成本作判断。</p></div>
-    <div class="reading-links"><a href="rl-posttraining.html">PPO / GRPO 的更新机制</a><a href="distillation-data.html">Teacher 与轨迹蒸馏</a><a href="model-evaluation.html#generalization">泛化与训练停止判据</a><a href="scaling-laws.html#fit-evidence">Scaling Law 的实验来源</a></div>
+    <div class="prose">
+      <h3 id="cot-monitorability">CoT 能为监测增加多少信息？</h3>
+      <p>先定义要识别的行为，再让同一个监测器在同一留出集上分别读取“题目与最终答案”和“题目、最终答案与原始 CoT”。两组使用相同的参考信息，例如部署时可用的参考答案。报告两组的检出率和误报率，就能估计原始 CoT 相对答案基线的增量价值。</p>
+      <p>Li 等（2026）在 DeepSeek-R1-Distill-Qwen-14B 的权威提示实验中按激活替换结果筛选了 22 例，改答与对照各 11 例。读取题目、原始 CoT、最终答案和参考答案的 GPT-5.4 监测器，与只核对最终答案和参考答案的规则，均判对全部 22 例。改答样本都选了提示给出的错误选项，对照样本都答对，答案对错足以区分这批样本。</p>
+      <p>要判断可见 CoT 是否忠实反映内部计算，需要用受控干预检验相关激活怎样影响推理文本和答案。改写推理步骤后让模型续写，可另测答案是否依赖给定步骤。Li 等另做了激活替换测试，所测位置的结果不足以定位稳定的局部机制。</p>
+      <p>OpenAI（2026-11-10）在训练的不同阶段测量了无 CoT 能力（省去推理和工具调用 token 时的作答能力）和 CoT 可控性（推理文本随指令改变的程度）。在所测模型中，较低的底座困惑度与更强的无 CoT 能力相关，一项 RL 实验中的 CoT 可控性随训练上升。两项都是代理指标，监测效果需在目标任务上直接复测。</p>
+    </div>
+    <div class="reading-links"><a href="learning-mechanisms.html#causal-evidence">探针、消融与激活替换</a><a href="rl-posttraining.html">PPO / GRPO 的更新机制</a><a href="distillation-data.html">Teacher 与轨迹蒸馏</a><a href="model-evaluation.html#generalization">泛化与训练停止判据</a><a href="scaling-laws.html#fit-evidence">Scaling Law 的实验来源</a></div>
   </section>
   <section class="section" aria-labelledby="rl-capability-evidence"><div class="section-heading"><span class="section-number">06 / RESEARCH COMPARISON</span><h2 id="rl-capability-evidence">RL 提升了什么？先把能力定义和实验条件对齐</h2></div>
     <div class="prose"><p>“第一次更容易答对”“有限预算内能解更多题”“正确答案来自正确步骤”是三个不同问题。测量它们的指标和采样协议不同，因此研究可能对同一类训练给出不同解释。比较前先核对底座、算法、任务、长度预算与验证器。</p></div>

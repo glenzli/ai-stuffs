@@ -3,6 +3,55 @@
   <section class="section" aria-labelledby="pe-estimand"><div class="section-heading"><span class="section-number">01 / SAME QUESTIONS</span><h2 id="pe-estimand">为什么新旧分数必须一起抽样？</h2></div><figure class="math-block"><div class="math-display" data-math>d_i=s_i^{\rm new}-s_i^{\rm old},\qquad \hat\Delta=\frac1n\sum_{i=1}^n d_i</div><figcaption>每行表示一个完整配对。同步抽取同一行才能保留题目难度对两模型的共同影响。</figcaption></figure><div class="prose"><p>逐题 bootstrap 在 n 行中有放回抽 n 行，每次重算差值。若一篇文档产生多道题，题目可能相关，应以文档为独立单位：有放回抽相同数量的文档，每次携带整个组，再以抽到的全部题目为分母。</p><p>本例始终估计逐题平均。组大小不等时，不能先平均每组再等权平均，否则换成了“每组平均”的目标。按组抽样还要求来源组之间近似独立，并且这些组能代表要外推的目标分布；相关结构不清楚时不能靠一个开关解决。</p></div></section>
   <section class="section" aria-labelledby="pe-lab"><div class="section-heading"><span class="section-number">02 / RESAMPLE PAIRED RESULTS</span><h2 id="pe-lab">同一份差值，按题与按组会得出什么区间？</h2></div><div class="experiment"><div class="experiment-head"><h3>逐题结果与百分位区间</h3><span class="assumption">2,000 次 · LCG seed=73 · 95% percentile</span></div><div class="experiment-body"><div class="experiment-controls decision-controls"><label><span>比较数据来源</span><select data-pe-preset><option value="correlated">同文档题目相关</option><option value="identical">新旧结果完全相同</option><option value="multi-seed">三个训练 seed</option><option value="retrieval-comparison">实测混合召回：Flat → RRF 并集</option></select></label><label><span>当前模型运行 / seed</span><select data-pe-seed></select></label><label><span>重采样单位</span><select data-pe-mode><option value="group">来源组：保留组内关系</option><option value="row">题目：假设各题独立</option></select></label><label><span>预先要求的最小实际收益</span><select data-pe-threshold><option value="0">0 pp</option><option value="0.02" selected>2 pp</option><option value="0.05">5 pp</option></select></label><div class="decision-import"><label><span>读取本地逐题 JSON</span><input type="file" accept=".json,application/json" data-pe-file></label><button type="button" class="button" data-pe-download>下载数据格式示例</button><p role="status" data-pe-status>已载入教学数据。</p></div></div><div class="experiment-view"><div data-pe-results aria-live="polite"><div class="metric-row decision-metrics"><div><span>逐题平均差</span><strong data-pe-delta></strong></div><div><span>95% 重采样区间</span><strong data-pe-interval></strong></div><div><span>样本与单位</span><strong data-pe-counts></strong></div><div><span>逐题比较</span><strong data-pe-wins></strong></div></div><svg class="decision-chart" viewBox="0 0 620 230" role="img" aria-label="新旧平均差的 bootstrap 分布；竖虚线表示零差值" data-pe-chart></svg><p class="decision-note" data-pe-decision></p><p class="experiment-note" data-pe-permutation></p><details><summary>当前 seed 的逐题配对</summary><div class="compare-wrap decision-scroll"><table class="decision-table"><thead><tr><th>题目 ID</th><th>来源组</th><th>旧分数</th><th>新分数</th><th>差值 pp</th></tr></thead><tbody data-pe-rows></tbody></table></div></details><details><summary>来源切片与其他训练 seed</summary><div class="compare-wrap"><table class="decision-small"><thead><tr><th>来源组</th><th>题目数</th><th>平均差</th></tr></thead><tbody data-pe-slices></tbody></table></div><div class="compare-wrap"><table class="decision-small"><thead><tr><th>训练 seed</th><th>题目数</th><th>平均差</th></tr></thead><tbody data-pe-seeds></tbody></table></div></details></div></div></div></div></section>
   <section class="section" aria-labelledby="pe-interpretation"><div class="section-heading"><span class="section-number">03 / INTERPRET THE RESULT</span><h2 id="pe-interpretation">区间、置换和实际收益各回答什么？</h2></div><div class="concept-pairs"><div><h3>百分位区间</h3><p>排序重采样差值后取 2.5% 与 97.5% 分位，分位采用相邻次序统计的线性插值。此方法用于演示；小样本、偏态或边界统计的覆盖率需要检查，不能保证恰好 95%。</p></div><div><h3>精确配对置换</h3><p>最多 16 个单位时，穷举每单位新旧标签共同交换的 2ᵐ 种组合，计算 |差值| 不小于观察值的比例。按组时整组共同交换；需要零假设下标签交换性，不能把任意观察数据都当作随机实验。</p></div><div><h3>训练 seed 单独展示</h3><p>不同 seed 的模型是不同实验。这里逐个 seed 计算区间，旁边展示其他 seed 的点估计，不把它们混成更多独立题目；跨 seed 结论还需一致任务集与适合的层次设计。</p></div><div><h3>退化与空数据</h3><p>空数据、缺失配对、非法分数和同 seed 重复题目会被拒绝。只有一个独立单位，或所有差值相同，会产生退化区间；这不证明部署表现没有不确定性。</p></div></div><p>区间下界高于事先约定的最小收益，只构成一项证据。还要检查困难切片、误差严重性、成本与独立测试；p 值不表示“新模型更好的概率”，区间包含零也不等于证明两模型等效。</p></section>
+  <section class="section" aria-labelledby="pe-budget-allocation">
+    <div class="section-heading"><h2 id="pe-budget-allocation">评估预算该花在更多题目，还是同题多次生成？</h2></div>
+    <p>预算只有 120 对生成，可以给 120 道题各跑一对，也可以给 30 道题各跑四对。先固定新旧模型、采样协议和判分器。每对用同一道题，新旧模型各生成一次。这里估计的是目标题目分布上的单对平均分差。</p>
+    <p>从目标分布独立抽取 <span class="math-inline" data-math="inline">n</span> 道题 <span class="math-inline" data-math="inline">Q_i</span>。给定题目，每题的 <span class="math-inline" data-math="inline">m</span> 对生成独立同分布，各题使用独立的生成随机性。用 <span class="math-inline" data-math="inline">d_{ij}</span> 记第 <span class="math-inline" data-math="inline">i</span> 题第 <span class="math-inline" data-math="inline">j</span> 对的新分减旧分。</p>
+    <figure class="math-block">
+      <div class="math-display" data-math>\begin{aligned}
+\bar d_i &amp;= \frac{1}{m}\sum_{j=1}^{m} d_{ij}, &amp;
+\widehat{\Delta} &amp;= \frac{1}{n}\sum_{i=1}^{n}\bar d_i,\\
+\mu(q) &amp;= \mathbb E[d_{ij}\mid Q_i=q], &amp;
+v(q) &amp;= \operatorname{Var}(d_{ij}\mid Q_i=q),\\
+A &amp;= \operatorname{Var}(\mu(Q)), &amp;
+B &amp;= \mathbb E[v(Q)].
+\end{aligned}</div>
+      <figcaption>Q 是目标分布的一次抽样。A 来自各题平均差异的变化，B 来自同一道题的生成与判分波动。同一对的新旧分数可以相关，这种相关已计入 v。</figcaption>
+    </figure>
+    <p>在题目已知时，<span class="math-inline" data-math="inline">\bar d_i</span> 的均值为 <span class="math-inline" data-math="inline">\mu(Q_i)</span>，方差因重复取平均成为 <span class="math-inline" data-math="inline">v(Q_i)/m</span>。用全方差公式得到 <span class="math-inline" data-math="inline">\operatorname{Var}(\bar d_i)=A+B/m</span>。独立题目的结果再取平均，因此</p>
+    <figure class="math-block">
+      <div class="math-display" data-math>\operatorname{Var}(\widehat{\Delta}) = \frac{A}{n}+\frac{B}{nm}.</div>
+      <figcaption>固定总生成对数 nm 时，每题增加重复会减少题目数，第二项维持原值。只要 A 大于零，多覆盖独立题目会使第一项更小。</figcaption>
+    </figure>
+    <p>若目标是眼前这份固定题单，条件方差为 <span class="math-inline" data-math="inline">\sum_i v(Q_i)/(n^2m)</span>，重复会让这份题单的平均差更精确。外推到未来题目时还要计入选题方差；多道题来自同一文档或题族时，应先按上文明确独立抽样的来源组和组权重。</p>
+
+    <h3>每道题还有固定成本时</h3>
+    <p>设准备一道题的成本为 <span class="math-inline" data-math="inline">c_0</span>，运行一对生成的成本为 <span class="math-inline" data-math="inline">c_1</span>，总预算为 <span class="math-inline" data-math="inline">C</span>。暂时允许题数连续，用尽预算时有 <span class="math-inline" data-math="inline">n=C/(c_0+c_1m)</span>。代回方差，随 m 变化的两项为 c₁Am 和 c₀B/m。四个参数都为正时，两项之和在 m &gt; 0 上严格凸，导数为零给出连续最优点。</p>
+    <figure class="math-block">
+      <div class="math-display" data-math>\begin{aligned}
+C\,\operatorname{Var}(\widehat{\Delta}) &amp;= c_0A+c_1B+c_1Am+\frac{c_0B}{m},\\
+m_* &amp;= \sqrt{\frac{c_0B}{c_1A}}\qquad (c_0,c_1,A,B&gt;0).
+\end{aligned}</div>
+      <figcaption>用同一重复次数做整数规划时，对每个可行的 m 计算 n = ⌊C/(c₀+c₁m)⌋ 并比较方差。如果题内方差为零，每题跑一对即可。</figcaption>
+    </figure>
+    <p>取两类题，各占一半。旧模型的成功率均为 1/4，新模型在两类题上的成功率分别为 3/4 和 1/4。算例中每对的新旧结果条件独立，得 <span class="math-inline" data-math="inline">A=1/16,\ B=3/8</span>。下面都用 120 单位预算，每对生成花 1 单位。</p>
+    <div class="compare-wrap">
+      <table class="decision-table" aria-label="两种成本制度下的配对评估标准误">
+        <thead><tr><th scope="col">每题启动成本</th><th scope="col">题数 n</th><th scope="col">每题对数 m</th><th scope="col">实际支出</th><th scope="col">标准误（pp）</th></tr></thead>
+        <tbody>
+          <tr data-pe-budget="pairs-one"><td>0</td><td>120</td><td>1</td><td>120</td><td>6.04</td></tr>
+          <tr data-pe-budget="pairs-four"><td>0</td><td>30</td><td>4</td><td>120</td><td>7.22</td></tr>
+          <tr data-pe-budget="pairs-twelve"><td>0</td><td>10</td><td>12</td><td>120</td><td>9.68</td></tr>
+          <tr data-pe-budget="setup-one"><td>3</td><td>30</td><td>1</td><td>120</td><td>12.08</td></tr>
+          <tr data-pe-budget="setup-four"><td>3</td><td>17</td><td>4</td><td>119</td><td>9.59</td></tr>
+          <tr data-pe-budget="setup-five"><td>3</td><td>15</td><td>5</td><td>120</td><td>9.57</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>启动成本为 3 时，连续解是 √18 ≈ 4.24 对，直接四舍五入会选 4 对。枚举可行整数后，15 题各 5 对才是这个算例中方差最小的等重复次数设计。表中读数为概率模型的标准误。</p>
+    <p>用多道独立题目做小规模试评，每题至少生成两对。用题内样本方差的平均值估计 B，再从各题平均差的样本方差里减去 <span class="math-inline" data-math="inline">\widehat B/m</span> 来估计 A。小样本时这个差可能为负，应把它当作预算规划的不确定性，结合试评数据比较几种可行安排。</p>
+    <p>全方差分解和同题复采见 <a href="https://arxiv.org/html/2411.00640v1#S3.SS1">Evan Miller，2024，arXiv:2411.00640v1 第 3.1 节</a>，题级配对差见同文 <a href="https://arxiv.org/html/2411.00640v1#S4.SS2">第 4.2 节</a>。预算公式与上表可在仓库用 <code>python3 docs/evidence/eval-budget/check.py</code> 复算。</p>
+  </section>
   <section class="section" aria-labelledby="pe-selection"><div class="section-heading"><span class="section-number">04 / REPEATED SELECTION</span><h2 id="pe-selection">反复选最高分，会把验证噪声选进去吗？</h2></div><p>下面所有候选真实成功率都固定为 60%。每次从独立的 40 题验证结果中选最高分，再读取独立的 40 题测试结果。候选越多，验证最高分更容易偏高；这是一项理想化模拟，真实 checkpoint 常共享错误，独立性程度需要另查。</p><label class="decision-import"><span>尝试的候选数</span><select data-pe-candidates><option>1</option><option>5</option><option selected>10</option><option>30</option><option>50</option></select></label><p class="decision-note" data-pe-selection></p><p>模拟对验证与测试使用分开的固定伪随机流，验证并列时选择最早候选。真实训练应预先固定选择规则、评估频率与收益门槛，最终独立测试保留到选择完成后。</p></section>
   <section class="section" aria-labelledby="pe-data-contract"><div class="section-heading"><span class="section-number">05 / LOCAL RESULTS</span><h2 id="pe-data-contract">怎样把自己的逐题结果带进来？</h2></div><pre class="decision-code"><code>{
   "schema": 1,

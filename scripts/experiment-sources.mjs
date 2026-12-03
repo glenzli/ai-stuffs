@@ -7,6 +7,15 @@ const esc = value => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt
 export const experimentOwners = { learning: ["learning-run"], failures: ["training-failures"], dynamics: ["initialization-width", "batch-noise"], output: ["chunked-cross-entropy"], practice: ["generalization-analysis", "text-training-project", "reproducibility-lab", "training-step-profile"], "language-baselines": ["text-training-project"], "matched-budget": ["generalization-analysis"], retrieval: ["retrieval-project"], "retrieval-comparison": ["retrieval-project", "paired-evaluation"], "text-evaluation-audit": ["text-training-project"], accumulation: ["parallel-correctness"] };
 experimentOwners["retrieval-filtering"] = ["ann-index"];
 experimentOwners["padding-inference"] = ["position-cache"];
+experimentOwners["finetuning-attribution"] = ["finetuning-attribution"];
+experimentOwners["model-editing"] = ["model-editing"];
+experimentOwners["parameter-equivalence"] = ["model-artifacts"];
+experimentOwners.grokking = ["grokking"];
+experimentOwners["reverse-facts"] = ["reverse-facts"];
+experimentOwners["finetuning-linearization"] = ["finetuning-linearization"];
+experimentOwners["context-rule-inference"] = ["learning-mechanisms"];
+experimentOwners["rl-critical-decisions"] = ["rl-posttraining"];
+experimentOwners["reasoning-state-tracking"] = ["reasoning-compute"];
 const owners = experimentOwners;
 
 // Validate before replacing dist: an absent or modified source must fail the build.
@@ -86,6 +95,15 @@ export function experimentReplayPlan(experiment) {
     "matched-budget": ["run-evidence-extension", "--only"], retrieval: ["run-evidence-extension", "--only"],
     "retrieval-comparison": ["run-evidence-audit", "--only"], "text-evaluation-audit": ["run-evidence-audit", "--only"],
     accumulation: ["run-accumulation-lab"], "retrieval-filtering": ["run-retrieval-filtering"], "padding-inference": ["run-padding-inference"],
+    "finetuning-attribution": ["run-finetuning-attribution"],
+    "model-editing": ["run-model-editing-lab"],
+    "parameter-equivalence": ["run-mechanism-labs", "--only"],
+    grokking: ["run-mechanism-labs", "--only"],
+    "reverse-facts": ["run-mechanism-labs", "--only"],
+    "finetuning-linearization": ["run-mechanism-labs", "--only"],
+    "context-rule-inference": ["run-mechanism-labs", "--only"],
+    "rl-critical-decisions": ["run-mechanism-labs", "--only"],
+    "reasoning-state-tracking": ["run-mechanism-labs", "--only"],
   };
   const rule = rules[experiment.id], original = experiment.command;
   const outDir = `artifacts/${experiment.id}-verify-run`;

@@ -209,7 +209,7 @@
         <article>
           <span>CHUNKED PREFILL</span>
           <h3>把长 prompt 切片调度</h3>
-          <p>避免一个超长 prefill 独占 GPU 很久，让正在 decode 的请求也能获得执行机会，但会增加调度与时间指标复杂度。</p>
+          <p>长输入分轮处理，正在 decode 的请求可更早得到执行机会。<a href="#prefill-stalls">看首 token 与最长出字间隔怎样变化</a></p>
         </article>
         <article>
           <span>SPECULATIVE DECODE</span>
@@ -230,10 +230,65 @@
       <div class="experiment"><div class="experiment-head"><h3>三请求与四 token 缓存块</h3><span class="assumption">逻辑 tick · 最多 2 个活动请求</span></div><div class="experiment-body"><div class="experiment-controls"><label><span>物理块总容量</span><select data-ss-capacity><option>3</option><option>4</option><option selected>6</option><option>8</option><option>12</option></select></label><label><span>每 tick 新计算位置预算</span><select data-ss-budget><option>2</option><option>4</option><option selected>8</option><option>16</option></select></label><label><span>单请求 prefill 块上限</span><select data-ss-chunk><option>1</option><option>2</option><option selected>4</option><option>8</option></select></label><label><span>接纳方式</span><select data-ss-mode><option value="continuous">连续接纳</option><option value="wave">静态波次</option></select></label><label class="check-control"><input type="checkbox" data-ss-prefix checked><span>预热并共享一个完整前缀块</span></label><div class="step-actions"><button type="button" class="button" data-ss-prev>上一轮</button><button type="button" class="button button-primary" data-ss-next>下一轮</button><button type="button" class="button" data-ss-reset>重置</button></div></div><div class="experiment-view" aria-live="polite"><div class="metric-row"><div><span>轮次</span><strong data-ss-step></strong></div><div><span>已计算位置</span><strong data-ss-computed></strong></div><div><span>已复用位置</span><strong data-ss-reused></strong></div></div><p>峰值已占用块：<strong data-ss-peak></strong>；当前预留容量（含共享块）：<strong data-ss-reserved></strong></p><div class="cache-pages" data-ss-blocks></div><div class="compare-wrap"><table><thead><tr><th>请求</th><th>到达 tick</th><th>状态</th><th>输入已处理</th><th>输出已采样</th><th>活动 KV 位置</th><th>首 token 等待</th><th>完成耗时</th></tr></thead><tbody data-ss-rows></tbody></table></div><ol class="evidence-trace" data-ss-log></ol></div></div><p class="experiment-caption">A:(到达0,输入8,输出4)，B:(1,8,3)，C:(2,4,2)；A/B 共享前4个 token。FIFO 接纳，decode 优先，每请求每轮至多一个 decode；输出长度预先固定。缓存达到 P+G−1，完成后释放私有块。</p></div>
       <div class="prose"><p>为了避免小容量下出现无可分配块的僵持，面板在接纳时为请求的已知最大长度预留容量额度，但物理块仍随 token 按需分配；预留额度与已占用块分别显示。真实引擎可能采用抢占、交换或重算等策略，本例没有实现这些策略，也没有把 tick 换算为毫秒。</p><p>开启前缀时，预热块占一个物理块，生成它的先前成本不计入本队列。它只在 A/B 活跃时有活动引用，两个请求结束后仍作为可复用缓存保留。这里不继续缓存新产生的私有块，不模拟 LRU 驱逐或多租户哈希。</p></div>
     </section>
+    <section class="section" aria-labelledby="prefill-stalls">
+      <div class="section-heading"><h2 id="prefill-stalls">平均出字速度一样，为什么还是会卡一下？</h2><p>长请求的 prefill 占用一次执行迭代时，已经在生成的请求可能要等这一轮结束。首 token 时延和后续 token 之间的停顿要从两条时间线读。</p></div>
+      <p>构造一台串行执行迭代的服务。t=0 时，旧请求刚发出一个 token，还要生成 4 个。新请求此时到达，需处理 8 个输入位置，prefill 完成时发出它的首 token。假定每个输入位置和每个旧请求的 decode 都花 1 ms，混合迭代的时间相加，输出在轮末发出。只观察到新请求首 token 和旧请求结束。</p>
+      <div class="compare-wrap" role="region" aria-label="两条请求在三种调度下的时序" tabindex="0"><table>
+        <thead><tr><th scope="col">调度</th><th scope="col">新请求 TTFT（ms）</th><th scope="col">旧请求逐 token 间隔（ms）</th><th scope="col">旧请求最长间隔（ms）</th></tr></thead><tbody>
+          <tr data-prefill-case="whole"><th scope="row">完整 prefill 先跑</th><td>8</td><td>9 / 1 / 1 / 1</td><td>9</td></tr>
+          <tr data-prefill-case="chunk-4"><th scope="row">每次 4 个输入位置，与 decode 同轮</th><td>10</td><td>5 / 5 / 1 / 1</td><td>5</td></tr>
+          <tr data-prefill-case="chunk-2"><th scope="row">每次 2 个输入位置，与 decode 同轮</th><td>12</td><td>3 / 3 / 3 / 3</td><td>3</td></tr>
+        </tbody></table></div>
+      <p>三行的旧请求都在 <strong data-prefill-readout="makespan">12 ms</strong> 完成，平均每个后续 token 相隔 <strong data-prefill-readout="mean-gap">3 ms</strong>。把 prefill 分成更小的块，旧请求的最长停顿缩短，新请求则更晚收到首 token。平均值会把这些不同的出字节奏折成同一个数。</p>
+      <details class="math-derivation"><summary>按两项时延预算倒推可用块长</summary>
+        <p>设输入共 P 个位置，旧请求还需生成 M 个 token，均至少为 1。每轮最多取 C 个输入位置，旧请求未完成时一起做一次 decode。取 1≤C≤P，每个 prefill 位置耗时 a&gt;0，每次 decode 耗时 b&gt;0。第一轮的块达到最大长度，旧请求未结束前每轮都有输出。新请求完成 prefill 前，最多插入 min(M,⌈P/C⌉) 次 decode。</p>
+        <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
+        \mathrm{ITL}_{\max}&amp;=a C+b,\\
+        \mathrm{TTFT}_{\mathrm{new}}&amp;=aP+b\min\!\big(M,\lceil P/C\rceil\big).
+        \end{aligned}</div><figcaption>只对这里的混合调度和相加耗时成立。若旧请求要求最长间隔至多 5 ms、新请求要求 TTFT 至多 10 ms，逐一检查 1 到 8，唯一同时达标的是 C=<strong data-prefill-readout="feasible">4</strong>。</figcaption></figure>
+      </details>
+      <p>实际排查时，对齐请求到达、首 token、逐 token 到达时刻与服务端执行迭代。若长停顿与混入大块 prefill 同时出现，可在相同负载下调整块预算并复测，同时报告 TTFT、ITL 尾部和达标吞吐。若慢在首 token 之前，继续核对排队与 prefill 各占多少。<a href="performance-analysis.html#serving-load">压测如何保留排队时间</a></p>
+      <p class="source-note">Sarathi-Serve 的正式论文分别消融混合批处理和分块 prefill。表 4 中，Yi-34B 在两块 A100 上用 1,024 token 预算跑 128 个请求。在 OpenChat ShareGPT4 负载下，仅混合批处理的 P50 TTFT 为 <span data-sarathi="hybrid-ttft">0.53</span> s，P99 出字间隔（TBT）为 <span data-sarathi="hybrid-tbt">0.68</span> s。两种方法同时使用时，这两个读数分别为 <span data-sarathi="combined-ttft">0.76</span> s 和 <span data-sarathi="combined-tbt">0.14</span> s。上面的毫秒表使用相加耗时的固定案例。<a href="https://www.usenix.org/system/files/osdi24-agrawal.pdf#page=14">Agrawal 等，OSDI 2024，表 4 与 §5.4.2</a></p>
+      <details><summary>离线复算两条请求的时间线</summary><pre class="decision-code"><code>python3 -B docs/evidence/prefill-stalls/check.py</code></pre></details>
+    </section>
+
     <section class="section" aria-labelledby="kv-sharing"><div class="section-heading"><span class="section-number">07 / CACHE OWNERSHIP</span><h2 id="kv-sharing">共享前缀为什么需要引用、版本和回收规则？</h2></div>
       <div class="concept-pairs"><div><h3>匹配的是完整计算条件</h3><p>同样文本未必同样 token。模型版本、adapter、位置、模态输入和缓存隔离信息都可能影响键；块内容还依赖此前前缀。命中前必须确认上下文计算条件兼容。</p></div><div><h3>释放引用与驱逐是两步</h3><p>请求结束可以减少引用计数。引用为零的块可被保留为缓存，也可被回收覆盖；仍被其他请求使用的块不能直接覆盖。</p></div><div><h3>共享块应保持不可变</h3><p>完整前缀块可供多个请求只读使用。分支继续生成需要私有尾块；如果系统允许共享未满尾块，写入前通常需要复制或其他隔离机制。</p></div><div><h3>缓存省去什么</h3><p>命中的前缀 K/V 可复用，后续 query 仍要读取相关历史状态。Prefix cache 节省的主要是相同前缀的重复 prefill；实际时延还取决于查找、搬运和剩余计算。</p></div></div>
       <div class="reading-links"><a href="decoding-algorithms.html">生成输出与缓存边界</a><a href="tensor-layout.html">逻辑位置与物理存储</a><a href="engineering-check.html">综合检查：输出比缓存多一位</a></div>
-    </section></div>
+    </section>
+    <section class="section" aria-labelledby="kv-prefix-tail">
+      <div class="section-heading">
+        <h2 id="kv-prefix-tail">整个 prompt 都能命中，为什么还会重算一段？</h2>
+        <p>生成第一个新 token 需要 prompt 最后一位置的 logits。缓存存的是各层 K/V。当系统只保存 K/V 时，它仍需计算产生这组 logits 的路径。</p>
+      </div>
+      <div class="prose">
+        <p>看一个两维反例。令 K、V 都只取输入的第一坐标，注意力为无偏置的加权求和，残差读出的一个词表 logit 等于第二坐标，另一个固定为零。两个单 token 输入分别为 (0, 1) 和 (0, −1)，都写入 K=V=0，注意力输出也都为零，残差给词表头的第二坐标却分别为 1 和 −1。单凭缓存内容无法区分这两组 logits。额外保存最终隐藏态或 logits 会改变可复用的状态。</p>
+        <p>vLLM 0.10.2 的 V1 全注意力路径提供了一个具体例子。普通新请求第一次开始生成时，设 prompt 有 L≥1 个 token，每块 B≥1 个 token，H 是可供查找的连续完整命中块数。启用前缀缓存，取单组全注意力、单 context-parallel rank、标准解码且未请求 prompt logprobs 的路径。管理器将可跳过的 token 上限设为 L−1，完整块查找再按 B 向下取整。</p>
+        <div class="math-display" data-math>p=B\min\!\left(H,\left\lfloor\frac{L-1}{B}\right\rfloor\right),\qquad m=L-p.</div>
+        <p>这里 p 是实际跳过的前缀位置数，m 是仍需运行的尾段位置数。若所有完整块都在缓存，L 恰为 B 的倍数时须留一个完整尾块，m=B。余数 r&gt;0 时只需运行 r 个尾段位置。对这一实现而言，命中整块和跳过该块是两次判断。</p>
+        <p><a href="https://docs.vllm.ai/en/v0.10.2/api/vllm/v1/core/kv_cache_manager.html#vllm.v1.core.kv_cache_manager.KVCacheManager.get_computed_blocks">vLLM 0.10.2 · get_computed_blocks</a> · <a href="https://docs.vllm.ai/en/v0.10.2/api/vllm/v1/core/single_type_kv_cache_manager.html#vllm.v1.core.single_type_kv_cache_manager.FullAttentionManager.find_longest_cache_hit">FullAttentionManager · 整块查找</a></p>
+      </div>
+      <div class="prose">
+        <h3>前缀省去了哪些注意力计算？</h3>
+        <p>每层每个 query head 中，尾段第 j 个新算位置仍看得到 p 个前缀 key，以及含自身在内的 j 个尾段 key。因此完整 prefill 有 L(L+1)/2 个逻辑可见的 Q–K 对，复用前缀后还需处理：</p>
+        <div class="math-display" data-math>\sum_{j=1}^{m}(p+j)=mp+\frac{m(m+1)}2=\frac{L(L+1)-p(p+1)}2.</div>
+        <p>下面固定 B=4。缓存含前 16 个位置时，16 token 的 prompt 留下四个位置重算，17 token 的 prompt 却只需计算新添的一个位置。两行的可用缓存一样，尾段跨过了完整块边界。</p>
+      </div>
+      <div class="compare-wrap" role="region" aria-label="按块命中的尾段计算量" tabindex="0">
+        <table data-kv-tail-block-size="4" style="min-width: 580px"><thead><tr><th scope="col">prompt 长度 L</th><th scope="col">可命中完整块 H</th><th scope="col">跳过位置 p</th><th scope="col">重算位置 m</th><th scope="col">完整 Q–K 对</th><th scope="col">还需 Q–K 对</th></tr></thead><tbody>
+          <tr data-kv-tail-example><th scope="row">15</th><td>3</td><td>12</td><td>3</td><td>120</td><td>42</td></tr>
+          <tr data-kv-tail-example><th scope="row">16</th><td>4</td><td>12</td><td>4</td><td>136</td><td>58</td></tr>
+          <tr data-kv-tail-example><th scope="row">17</th><td>4</td><td>16</td><td>1</td><td>153</td><td>17</td></tr>
+          <tr data-kv-tail-example><th scope="row">17</th><td>2</td><td>8</td><td>9</td><td>153</td><td>117</td></tr>
+        </tbody></table>
+      </div>
+      <div class="prose">
+        <p>压测时把实际复用位置数 p、重算尾长 m 和 TTFT 分别记录。表里计的是可见 Q–K 对，测得的首 token 时间还包含排队、缓存查找、搬运、其余层计算和 kernel 调度。</p>
+        <p>在仓库根目录运行 <code>python3 -B docs/evidence/kv-prefix-tail/check.py</code>，逐块枚举跳过的位置，再逐对计数，和页面表格及公式交叉核对。</p>
+      </div>
+      <div class="reading-links"><a href="position-cache.html#cache-equivalence">缓存前后的 logits 对照</a><a href="performance-analysis.html#distserve-attainment">首 token 达标率的实测复算</a></div>
+    </section>
+    </div>
     <section class="section next-lesson">
       <div>
         <p class="eyebrow">BACK TO THE SYSTEM</p>

@@ -1,0 +1,890 @@
+{
+  "schema": "rl-critical-decisions-v1",
+  "status": "passed",
+  "runtime": {
+    "python": "3.12.13",
+    "torch": "2.9.0",
+    "numpy": "2.3.4",
+    "platform": "macOS-27.0.1-arm64-arm-64bit",
+    "machine": "arm64",
+    "device": "cpu",
+    "dtype": "float32",
+    "threads": 1,
+    "deterministic_algorithms": true,
+    "torch_build": "PyTorch built with:\n  - GCC 4.2\n  - C++ Version: 201703\n  - clang 15.0.0\n  - OpenMP 201811\n  - LAPACK is enabled (usually provided by MKL)\n  - NNPACK is enabled\n  - CPU capability usage: DEFAULT\n  - Build settings: BLAS_INFO=accelerate, BUILD_TYPE=Release, COMMIT_SHA=0fabc3ba44823f257e70ce397d989c8de5e362c1, CXX_COMPILER=/usr/bin/c++, CXX_FLAGS= -fvisibility-inlines-hidden -DUSE_PTHREADPOOL -DNDEBUG -DUSE_KINETO -DLIBKINETO_NOCUPTI -DLIBKINETO_NOROCTRACER -DLIBKINETO_NOXPUPTI=ON -DUSE_PYTORCH_QNNPACK -DAT_BUILD_ARM_VEC256_WITH_SLEEF -DUSE_XNNPACK -DUSE_PYTORCH_METAL_EXPORT -DSYMBOLICATE_MOBILE_DEBUG_HANDLE -DUSE_COREML_DELEGATE -O2 -fPIC -DC10_NODEPRECATED -Wall -Wextra -Werror=return-type -Werror=non-virtual-dtor -Werror=braced-scalar-init -Werror=range-loop-construct -Werror=bool-operation -Wnarrowing -Wno-missing-field-initializers -Wno-unknown-pragmas -Wno-unused-parameter -Wno-strict-overflow -Wno-strict-aliasing -Wvla-extension -Wsuggest-override -Wnewline-eof -Winconsistent-missing-override -Winconsistent-missing-destructor-override -Wno-pass-failed -Wno-error=old-style-cast -Wconstant-conversion -Qunused-arguments -faligned-new -fno-math-errno -fno-trapping-math -Werror=format -DUSE_MPS -Wno-missing-braces, LAPACK_INFO=accelerate, TORCH_VERSION=2.9.0, USE_CUDA=OFF, USE_CUDNN=OFF, USE_CUSPARSELT=OFF, USE_EIGEN_FOR_BLAS=ON, USE_GFLAGS=OFF, USE_GLOG=OFF, USE_GLOO=ON, USE_MKL=OFF, USE_MKLDNN=OFF, USE_MPI=OFF, USE_NCCL=OFF, USE_NNPACK=ON, USE_OPENMP=ON, USE_ROCM=OFF, USE_ROCM_KERNEL_ASSERT=OFF, USE_XCCL=OFF, USE_XPU=OFF, \n"
+  },
+  "design": {
+    "data_seed": 20261201,
+    "train_graphs": 240,
+    "held_out_graphs": 120,
+    "pilot": {
+      "data_seed": 20261130,
+      "policy_seed": 101,
+      "train_graphs": 160,
+      "held_out_graphs": 72,
+      "selector": "Highest verified count. For ties prefer fewer actual swaps and then higher threshold."
+    },
+    "horizon": 6,
+    "checkpoint_depth": 3,
+    "lanes": 3,
+    "action_tokens": [
+      "A",
+      "B"
+    ],
+    "graph": "Ordered binary links between three lanes in successive layers, with fixed random signposts. Keep only graphs with a feasible checkpoint-to-target route. Training and evaluation graph topologies are disjoint.",
+    "policy": {
+      "architecture": "Shared linear action scorer followed by an unmasked two-token softmax.",
+      "features": [
+        "signpost",
+        "same_lane",
+        "milestone_lane",
+        "immediate",
+        "two_hop",
+        "action_zero"
+      ],
+      "train_dtype": "float32",
+      "readout_dtype": "float64"
+    },
+    "base": {
+      "teacher_weights": [
+        1.3,
+        0.1,
+        0.4,
+        2.75,
+        0.0,
+        0.0
+      ],
+      "teacher_rollouts_per_graph": 6,
+      "updates": 100,
+      "learning_rate": 0.06
+    },
+    "rl": {
+      "updates": 160,
+      "task_batch": 24,
+      "group_size": 8,
+      "learning_rate": 0.055,
+      "algorithm": "On-policy REINFORCE with a leave-one-out group reward baseline and one Adam update per batch.",
+      "reward": "One if the route visits the prescribed midpoint at its designated depth and reaches the target on the last move. Zero otherwise."
+    },
+    "intervention": {
+      "sparse_max_swaps": 1,
+      "rl_margin_threshold": 2.4,
+      "gate": "Take the first same-prefix disagreement whose RL top-versus-alternative logit margin meets the threshold.",
+      "controls": "Probe RL once at opening or a seeded uniform position. The offline matched-swap control averages over original-base-prefix disagreements only where the online intervention makes one change, and uses the unchanged base outcome otherwise."
+    },
+    "compute": {
+      "budgets": [
+        6,
+        12,
+        24,
+        48
+      ],
+      "forward_unit": "A next-token logit vector from one model at one prefix.",
+      "search": "Base greedy path first, then best-first expansion by base prefix probability. With both final tokens available, a final-position expansion supplies two verifiable complete candidates.",
+      "sampling": "Exact probability of at least one verified result among independent full trajectories with no shared-prefix cache. Temperature 1.",
+      "verifier": "One terminal check per completed candidate, separate from policy forwards. Search selects a valid candidate when available.",
+      "analytic_path_order": "Lexicographic order of all six-action sequences, A=0 and B=1."
+    }
+  },
+  "seeds": [
+    {
+      "seed": 11,
+      "training": {
+        "demonstration_tokens": 8640,
+        "initial_imitation_loss": 0.6973365545272827,
+        "final_imitation_loss": 0.4568542540073395,
+        "on_policy_trajectories": 30720,
+        "first_20_reward": 0.5315104166666667,
+        "last_20_reward": 0.903125,
+        "weight_delta_l2": 6.410282961883224,
+        "two_hop_weight": {
+          "base": -0.045146241784095764,
+          "rl": 4.628441333770752
+        }
+      },
+      "summary": {
+        "n": 120,
+        "arms": {
+          "base_greedy": {
+            "valid": 60,
+            "endpoint": 77,
+            "decisions_swapped": 0,
+            "calls": {
+              "base": 6.0,
+              "rl": 0.0,
+              "verifier": 1.0
+            }
+          },
+          "rl_greedy": {
+            "valid": 107,
+            "endpoint": 113,
+            "decisions_swapped": 0,
+            "calls": {
+              "base": 0.0,
+              "rl": 6.0,
+              "verifier": 1.0
+            }
+          },
+          "sparse": {
+            "valid": 101,
+            "endpoint": 105,
+            "decisions_swapped": 49,
+            "calls": {
+              "base": 6.0,
+              "rl": 6.0,
+              "verifier": 1.0
+            }
+          },
+          "opening": {
+            "valid": 57,
+            "endpoint": 77,
+            "decisions_swapped": 96,
+            "calls": {
+              "base": 6.0,
+              "rl": 1.0,
+              "verifier": 1.0
+            }
+          },
+          "random_position": {
+            "valid": 70,
+            "endpoint": 92,
+            "decisions_swapped": 71,
+            "calls": {
+              "base": 6.0,
+              "rl": 1.0,
+              "verifier": 1.0
+            }
+          }
+        },
+        "position_audit": [
+          {
+            "step": 1,
+            "disagreements": 96,
+            "rescued": 11,
+            "harmed": 14,
+            "online_swaps": 0
+          },
+          {
+            "step": 2,
+            "disagreements": 80,
+            "rescued": 18,
+            "harmed": 0,
+            "online_swaps": 26
+          },
+          {
+            "step": 3,
+            "disagreements": 30,
+            "rescued": 0,
+            "harmed": 0,
+            "online_swaps": 0
+          },
+          {
+            "step": 4,
+            "disagreements": 97,
+            "rescued": 10,
+            "harmed": 5,
+            "online_swaps": 0
+          },
+          {
+            "step": 5,
+            "disagreements": 88,
+            "rescued": 23,
+            "harmed": 0,
+            "online_swaps": 23
+          },
+          {
+            "step": 6,
+            "disagreements": 43,
+            "rescued": 0,
+            "harmed": 0,
+            "online_swaps": 0
+          }
+        ],
+        "audit_eligible": 120,
+        "audit_matched_expected_rate": 0.6163888888888888,
+        "gain_recovered": 0.8723404255319149,
+        "budget_curve": {
+          "6": {
+            "base_tree_valid": 60,
+            "base_tree_mean_verifier_calls": 2.0,
+            "sampling": {
+              "base": 0.4234482565730216,
+              "rl": 0.8758224130281618
+            }
+          },
+          "12": {
+            "base_tree_valid": 71,
+            "base_tree_mean_verifier_calls": 3.3,
+            "sampling": {
+              "base": 0.5807370319900229,
+              "rl": 0.9271772357921424
+            }
+          },
+          "24": {
+            "base_tree_valid": 105,
+            "base_tree_mean_verifier_calls": 13.25,
+            "sampling": {
+              "base": 0.7110218415248505,
+              "rl": 0.9600784257099606
+            }
+          },
+          "48": {
+            "base_tree_valid": 120,
+            "base_tree_mean_verifier_calls": 41.766666666666666,
+            "sampling": {
+              "base": 0.8151495931673217,
+              "rl": 0.9813708185014777
+            }
+          }
+        },
+        "probability": {
+          "base": {
+            "mean_valid_mass": 0.4234482565730216,
+            "mean_endpoint_mass": 0.6147928290945578,
+            "minimum_valid_mass": 0.011816830216477708,
+            "graphs_with_positive_mass": 120
+          },
+          "rl": {
+            "mean_valid_mass": 0.8758224130281618,
+            "mean_endpoint_mass": 0.9257997732237516,
+            "minimum_valid_mass": 0.03508628711411248,
+            "graphs_with_positive_mass": 120
+          }
+        }
+      }
+    },
+    {
+      "seed": 29,
+      "training": {
+        "demonstration_tokens": 8640,
+        "initial_imitation_loss": 0.677787184715271,
+        "final_imitation_loss": 0.4617874026298523,
+        "on_policy_trajectories": 30720,
+        "first_20_reward": 0.5119791666666667,
+        "last_20_reward": 0.9114583333333334,
+        "weight_delta_l2": 6.256049023842841,
+        "two_hop_weight": {
+          "base": 0.08680762350559235,
+          "rl": 4.731367111206055
+        }
+      },
+      "summary": {
+        "n": 120,
+        "arms": {
+          "base_greedy": {
+            "valid": 60,
+            "endpoint": 77,
+            "decisions_swapped": 0,
+            "calls": {
+              "base": 6.0,
+              "rl": 0.0,
+              "verifier": 1.0
+            }
+          },
+          "rl_greedy": {
+            "valid": 107,
+            "endpoint": 112,
+            "decisions_swapped": 0,
+            "calls": {
+              "base": 0.0,
+              "rl": 6.0,
+              "verifier": 1.0
+            }
+          },
+          "sparse": {
+            "valid": 101,
+            "endpoint": 105,
+            "decisions_swapped": 49,
+            "calls": {
+              "base": 6.0,
+              "rl": 6.0,
+              "verifier": 1.0
+            }
+          },
+          "opening": {
+            "valid": 56,
+            "endpoint": 76,
+            "decisions_swapped": 81,
+            "calls": {
+              "base": 6.0,
+              "rl": 1.0,
+              "verifier": 1.0
+            }
+          },
+          "random_position": {
+            "valid": 63,
+            "endpoint": 83,
+            "decisions_swapped": 67,
+            "calls": {
+              "base": 6.0,
+              "rl": 1.0,
+              "verifier": 1.0
+            }
+          }
+        },
+        "position_audit": [
+          {
+            "step": 1,
+            "disagreements": 81,
+            "rescued": 9,
+            "harmed": 13,
+            "online_swaps": 0
+          },
+          {
+            "step": 2,
+            "disagreements": 74,
+            "rescued": 18,
+            "harmed": 0,
+            "online_swaps": 26
+          },
+          {
+            "step": 3,
+            "disagreements": 25,
+            "rescued": 0,
+            "harmed": 0,
+            "online_swaps": 0
+          },
+          {
+            "step": 4,
+            "disagreements": 81,
+            "rescued": 9,
+            "harmed": 4,
+            "online_swaps": 0
+          },
+          {
+            "step": 5,
+            "disagreements": 83,
+            "rescued": 23,
+            "harmed": 0,
+            "online_swaps": 23
+          },
+          {
+            "step": 6,
+            "disagreements": 39,
+            "rescued": 0,
+            "harmed": 0,
+            "online_swaps": 0
+          }
+        ],
+        "audit_eligible": 119,
+        "audit_matched_expected_rate": 0.6254166666666666,
+        "gain_recovered": 0.8723404255319149,
+        "budget_curve": {
+          "6": {
+            "base_tree_valid": 60,
+            "base_tree_mean_verifier_calls": 2.0,
+            "sampling": {
+              "base": 0.43031359842918193,
+              "rl": 0.8810965964373916
+            }
+          },
+          "12": {
+            "base_tree_valid": 71,
+            "base_tree_mean_verifier_calls": 3.15,
+            "sampling": {
+              "base": 0.5912237825827534,
+              "rl": 0.933055230399335
+            }
+          },
+          "24": {
+            "base_tree_valid": 107,
+            "base_tree_mean_verifier_calls": 13.35,
+            "sampling": {
+              "base": 0.7249785716951032,
+              "rl": 0.9678047250043336
+            }
+          },
+          "48": {
+            "base_tree_valid": 120,
+            "base_tree_mean_verifier_calls": 41.45,
+            "sampling": {
+              "base": 0.8306427634907377,
+              "rl": 0.9881039769187066
+            }
+          }
+        },
+        "probability": {
+          "base": {
+            "mean_valid_mass": 0.43031359842918193,
+            "mean_endpoint_mass": 0.6214076527056477,
+            "minimum_valid_mass": 0.015917586851728744,
+            "graphs_with_positive_mass": 120
+          },
+          "rl": {
+            "mean_valid_mass": 0.8810965964373916,
+            "mean_endpoint_mass": 0.9297053134737485,
+            "minimum_valid_mass": 0.07815322275145693,
+            "graphs_with_positive_mass": 120
+          }
+        }
+      }
+    },
+    {
+      "seed": 47,
+      "training": {
+        "demonstration_tokens": 8640,
+        "initial_imitation_loss": 0.7193137407302856,
+        "final_imitation_loss": 0.44998452067375183,
+        "on_policy_trajectories": 30720,
+        "first_20_reward": 0.521875,
+        "last_20_reward": 0.9065104166666667,
+        "weight_delta_l2": 6.2644234152512075,
+        "two_hop_weight": {
+          "base": -0.04890827089548111,
+          "rl": 4.672370433807373
+        }
+      },
+      "summary": {
+        "n": 120,
+        "arms": {
+          "base_greedy": {
+            "valid": 60,
+            "endpoint": 77,
+            "decisions_swapped": 0,
+            "calls": {
+              "base": 6.0,
+              "rl": 0.0,
+              "verifier": 1.0
+            }
+          },
+          "rl_greedy": {
+            "valid": 107,
+            "endpoint": 112,
+            "decisions_swapped": 0,
+            "calls": {
+              "base": 0.0,
+              "rl": 6.0,
+              "verifier": 1.0
+            }
+          },
+          "sparse": {
+            "valid": 101,
+            "endpoint": 105,
+            "decisions_swapped": 49,
+            "calls": {
+              "base": 6.0,
+              "rl": 6.0,
+              "verifier": 1.0
+            }
+          },
+          "opening": {
+            "valid": 56,
+            "endpoint": 77,
+            "decisions_swapped": 120,
+            "calls": {
+              "base": 6.0,
+              "rl": 1.0,
+              "verifier": 1.0
+            }
+          },
+          "random_position": {
+            "valid": 73,
+            "endpoint": 88,
+            "decisions_swapped": 90,
+            "calls": {
+              "base": 6.0,
+              "rl": 1.0,
+              "verifier": 1.0
+            }
+          }
+        },
+        "position_audit": [
+          {
+            "step": 1,
+            "disagreements": 120,
+            "rescued": 13,
+            "harmed": 17,
+            "online_swaps": 0
+          },
+          {
+            "step": 2,
+            "disagreements": 89,
+            "rescued": 18,
+            "harmed": 0,
+            "online_swaps": 26
+          },
+          {
+            "step": 3,
+            "disagreements": 30,
+            "rescued": 0,
+            "harmed": 0,
+            "online_swaps": 0
+          },
+          {
+            "step": 4,
+            "disagreements": 120,
+            "rescued": 15,
+            "harmed": 6,
+            "online_swaps": 0
+          },
+          {
+            "step": 5,
+            "disagreements": 96,
+            "rescued": 23,
+            "harmed": 0,
+            "online_swaps": 23
+          },
+          {
+            "step": 6,
+            "disagreements": 43,
+            "rescued": 0,
+            "harmed": 0,
+            "online_swaps": 0
+          }
+        ],
+        "audit_eligible": 120,
+        "audit_matched_expected_rate": 0.6156944444444445,
+        "gain_recovered": 0.8723404255319149,
+        "budget_curve": {
+          "6": {
+            "base_tree_valid": 60,
+            "base_tree_mean_verifier_calls": 2.0,
+            "sampling": {
+              "base": 0.4297674201171015,
+              "rl": 0.8775435970723763
+            }
+          },
+          "12": {
+            "base_tree_valid": 69,
+            "base_tree_mean_verifier_calls": 2.9833333333333334,
+            "sampling": {
+              "base": 0.585116455565578,
+              "rl": 0.9300376064873833
+            }
+          },
+          "24": {
+            "base_tree_valid": 107,
+            "base_tree_mean_verifier_calls": 13.333333333333334,
+            "sampling": {
+              "base": 0.7141513852361769,
+              "rl": 0.9656164853031679
+            }
+          },
+          "48": {
+            "base_tree_valid": 120,
+            "base_tree_mean_verifier_calls": 41.7,
+            "sampling": {
+              "base": 0.8185262898828305,
+              "rl": 0.9866433549009276
+            }
+          }
+        },
+        "probability": {
+          "base": {
+            "mean_valid_mass": 0.4297674201171015,
+            "mean_endpoint_mass": 0.6198294927430745,
+            "minimum_valid_mass": 0.01252039364596961,
+            "graphs_with_positive_mass": 120
+          },
+          "rl": {
+            "mean_valid_mass": 0.8775435970723763,
+            "mean_endpoint_mass": 0.9248351138406217,
+            "minimum_valid_mass": 0.050172018906427106,
+            "graphs_with_positive_mass": 120
+          }
+        }
+      }
+    }
+  ],
+  "aggregate": {
+    "n": 360,
+    "arms": {
+      "base_greedy": {
+        "valid": 180,
+        "endpoint": 231,
+        "decisions_swapped": 0,
+        "calls": {
+          "base": 6.0,
+          "rl": 0.0,
+          "verifier": 1.0
+        }
+      },
+      "rl_greedy": {
+        "valid": 321,
+        "endpoint": 337,
+        "decisions_swapped": 0,
+        "calls": {
+          "base": 0.0,
+          "rl": 6.0,
+          "verifier": 1.0
+        }
+      },
+      "sparse": {
+        "valid": 303,
+        "endpoint": 315,
+        "decisions_swapped": 147,
+        "calls": {
+          "base": 6.0,
+          "rl": 6.0,
+          "verifier": 1.0
+        }
+      },
+      "opening": {
+        "valid": 169,
+        "endpoint": 230,
+        "decisions_swapped": 297,
+        "calls": {
+          "base": 6.0,
+          "rl": 1.0,
+          "verifier": 1.0
+        }
+      },
+      "random_position": {
+        "valid": 206,
+        "endpoint": 263,
+        "decisions_swapped": 228,
+        "calls": {
+          "base": 6.0,
+          "rl": 1.0,
+          "verifier": 1.0
+        }
+      }
+    },
+    "position_audit": [
+      {
+        "step": 1,
+        "disagreements": 297,
+        "rescued": 33,
+        "harmed": 44,
+        "online_swaps": 0
+      },
+      {
+        "step": 2,
+        "disagreements": 243,
+        "rescued": 54,
+        "harmed": 0,
+        "online_swaps": 78
+      },
+      {
+        "step": 3,
+        "disagreements": 85,
+        "rescued": 0,
+        "harmed": 0,
+        "online_swaps": 0
+      },
+      {
+        "step": 4,
+        "disagreements": 298,
+        "rescued": 34,
+        "harmed": 15,
+        "online_swaps": 0
+      },
+      {
+        "step": 5,
+        "disagreements": 267,
+        "rescued": 69,
+        "harmed": 0,
+        "online_swaps": 69
+      },
+      {
+        "step": 6,
+        "disagreements": 125,
+        "rescued": 0,
+        "harmed": 0,
+        "online_swaps": 0
+      }
+    ],
+    "audit_eligible": 359,
+    "audit_matched_expected_rate": 0.6191666666666668,
+    "gain_recovered": 0.8723404255319149,
+    "budget_curve": {
+      "6": {
+        "base_tree_valid": 180,
+        "base_tree_mean_verifier_calls": 2.0,
+        "sampling": {
+          "base": 0.42784309170643503,
+          "rl": 0.87815420217931
+        }
+      },
+      "12": {
+        "base_tree_valid": 211,
+        "base_tree_mean_verifier_calls": 3.1444444444444444,
+        "sampling": {
+          "base": 0.5856924233794515,
+          "rl": 0.930090024226287
+        }
+      },
+      "24": {
+        "base_tree_valid": 319,
+        "base_tree_mean_verifier_calls": 13.311111111111112,
+        "sampling": {
+          "base": 0.7167172661520436,
+          "rl": 0.9644998786724874
+        }
+      },
+      "48": {
+        "base_tree_valid": 360,
+        "base_tree_mean_verifier_calls": 41.638888888888886,
+        "sampling": {
+          "base": 0.8214395488469632,
+          "rl": 0.9853727167737039
+        }
+      }
+    },
+    "probability": {
+      "base": {
+        "mean_valid_mass": 0.42784309170643503,
+        "mean_endpoint_mass": 0.6186766581810933,
+        "minimum_valid_mass": 0.011816830216477708,
+        "graphs_with_positive_mass": 360
+      },
+      "rl": {
+        "mean_valid_mass": 0.87815420217931,
+        "mean_endpoint_mass": 0.9267800668460405,
+        "minimum_valid_mass": 0.03508628711411248,
+        "graphs_with_positive_mass": 360
+      }
+    }
+  },
+  "pilot": {
+    "n": 72,
+    "thresholds": [
+      {
+        "margin": 0.0,
+        "valid": 51,
+        "swaps": 62
+      },
+      {
+        "margin": 0.8,
+        "valid": 55,
+        "swaps": 54
+      },
+      {
+        "margin": 1.6,
+        "valid": 60,
+        "swaps": 40
+      },
+      {
+        "margin": 2.4,
+        "valid": 64,
+        "swaps": 24
+      }
+    ],
+    "selected": 2.4
+  },
+  "example": {
+    "seed": 11,
+    "task_id": "held_out-002",
+    "checkpoint": 2,
+    "target": 2,
+    "swaps": [
+      2
+    ],
+    "paths": {
+      "base_greedy": {
+        "actions": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        "lanes": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        "checkpoint": false,
+        "endpoint": false,
+        "valid": false
+      },
+      "sparse": {
+        "actions": [
+          0,
+          1,
+          0,
+          1,
+          1,
+          0
+        ],
+        "lanes": [
+          0,
+          0,
+          1,
+          2,
+          1,
+          2,
+          2
+        ],
+        "checkpoint": true,
+        "endpoint": true,
+        "valid": true
+      },
+      "rl_greedy": {
+        "actions": [
+          1,
+          0,
+          1,
+          0,
+          0,
+          1
+        ],
+        "lanes": [
+          0,
+          1,
+          2,
+          2,
+          2,
+          0,
+          2
+        ],
+        "checkpoint": true,
+        "endpoint": true,
+        "valid": true
+      }
+    }
+  },
+  "snapshots": {
+    "graphs.json": {
+      "bytes": 494283,
+      "sha256": "997f2e9bd3ceb87ca690d208b41ac88bde3a399026b56428053406e5c5ce9bac"
+    },
+    "seed-11-weights.json": {
+      "bytes": 30488,
+      "sha256": "05443ff1bc77f90ce5bb6d4a0faa1b95209e7a60a8ee2836fdb6fd4fcab39397"
+    },
+    "seed-29-weights.json": {
+      "bytes": 30514,
+      "sha256": "b4a17da8693ed1bb964ecda7041b3c2bfab21eb20cc0551c52ca37367e242322"
+    },
+    "seed-47-weights.json": {
+      "bytes": 30481,
+      "sha256": "8ef7bcf8850d8441ef3a8f08bf5183a2843cab073d344e420233d09286203c6d"
+    },
+    "pilot-graphs.json": {
+      "bytes": 318507,
+      "sha256": "eb51e8b04b3ac87083304fd06fedef0489af3cb9982b3bb0e987b42c6cebbb89"
+    },
+    "pilot-seed-101-weights.json": {
+      "bytes": 30486,
+      "sha256": "0ce51872d7c2c8fc8d7222a9882a837066ca9741d14a7d96fb3b2fd1f743899c"
+    }
+  },
+  "raw_files": {
+    "decoding.jsonl": {
+      "bytes": 1050626,
+      "sha256": "ac4538929cec12be03bff53e1c7f7b52e93a08f2488e2dbd910220110a363828",
+      "records": 360
+    },
+    "one-swap.jsonl": {
+      "bytes": 186384,
+      "sha256": "3817953ad0e0110c265d98e7222b212efc5290d9746288b3d0419ed83fd0aef5",
+      "records": 360
+    },
+    "search.jsonl": {
+      "bytes": 2941901,
+      "sha256": "82f98e7907611b1afe3af61f5e8dd5dbeb60084ddee650e56b392586ef15d435",
+      "records": 360
+    },
+    "probabilities.jsonl": {
+      "bytes": 1178309,
+      "sha256": "82d36c7794c0fac9151f1292cafbaf5f1ed46f87993278fad8ca029d5cbf8284",
+      "records": 360
+    }
+  }
+}

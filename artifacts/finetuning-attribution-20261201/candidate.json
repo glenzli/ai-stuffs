@@ -1,0 +1,49 @@
+{
+  "schema": "experiment-candidate-v1",
+  "base_manifest_sha256": "44afd76af506999af7ab58441de78ea5dab9001b5d0570c4ae8f061aee3948cd",
+  "bundle_root": "artifacts/finetuning-attribution-20261201",
+  "entry": {
+    "id": "finetuning-attribution",
+    "title": "小 decoder 的微调数据归因、反事实重训与激活替换",
+    "pages": [
+      "finetuning-attribution"
+    ],
+    "schema": "finetuning-attribution-v1",
+    "status": "passed",
+    "runtime": {
+      "deterministic_algorithms": true,
+      "device": "cpu",
+      "dtype": "float32",
+      "machine": "arm64",
+      "numpy": "2.3.4",
+      "platform": "macOS-27.0.1-arm64-arm-64bit",
+      "python": "3.12.13",
+      "threads": 1,
+      "torch": "2.9.0",
+      "torch_build": "PyTorch built with:\n  - GCC 4.2\n  - C++ Version: 201703\n  - clang 15.0.0\n  - OpenMP 201811\n  - LAPACK is enabled (usually provided by MKL)\n  - NNPACK is enabled\n  - CPU capability usage: DEFAULT\n  - Build settings: BLAS_INFO=accelerate, BUILD_TYPE=Release, COMMIT_SHA=0fabc3ba44823f257e70ce397d989c8de5e362c1, CXX_COMPILER=/usr/bin/c++, CXX_FLAGS= -fvisibility-inlines-hidden -DUSE_PTHREADPOOL -DNDEBUG -DUSE_KINETO -DLIBKINETO_NOCUPTI -DLIBKINETO_NOROCTRACER -DLIBKINETO_NOXPUPTI=ON -DUSE_PYTORCH_QNNPACK -DAT_BUILD_ARM_VEC256_WITH_SLEEF -DUSE_XNNPACK -DUSE_PYTORCH_METAL_EXPORT -DSYMBOLICATE_MOBILE_DEBUG_HANDLE -DUSE_COREML_DELEGATE -O2 -fPIC -DC10_NODEPRECATED -Wall -Wextra -Werror=return-type -Werror=non-virtual-dtor -Werror=braced-scalar-init -Werror=range-loop-construct -Werror=bool-operation -Wnarrowing -Wno-missing-field-initializers -Wno-unknown-pragmas -Wno-unused-parameter -Wno-strict-overflow -Wno-strict-aliasing -Wvla-extension -Wsuggest-override -Wnewline-eof -Winconsistent-missing-override -Winconsistent-missing-destructor-override -Wno-pass-failed -Wno-error=old-style-cast -Wconstant-conversion -Qunused-arguments -faligned-new -fno-math-errno -fno-trapping-math -Werror=format -DUSE_MPS -Wno-missing-braces, LAPACK_INFO=accelerate, TORCH_VERSION=2.9.0, USE_CUDA=OFF, USE_CUDNN=OFF, USE_CUSPARSELT=OFF, USE_EIGEN_FOR_BLAS=ON, USE_GFLAGS=OFF, USE_GLOG=OFF, USE_GLOO=ON, USE_MKL=OFF, USE_MKLDNN=OFF, USE_MPI=OFF, USE_NCCL=OFF, USE_NNPACK=ON, USE_OPENMP=ON, USE_ROCM=OFF, USE_ROCM_KERNEL_ASSERT=OFF, USE_XCCL=OFF, USE_XPU=OFF, \n"
+    },
+    "created_at": "2026-12-01T06:50:57.186Z",
+    "command": "node scripts/run-finetuning-attribution.mjs --out-dir artifacts/finetuning-attribution-20261201",
+    "report": {
+      "path": "artifacts/finetuning-attribution-20261201/finetuning-attribution/report.json",
+      "bytes": 319344,
+      "sha256": "6068ad4771fe72a73993c26004caf2e6ccaa3b8141724232674a259087e85183"
+    },
+    "archive": {
+      "path": "artifacts/finetuning-attribution-20261201/downloads/finetuning-attribution-sources.tar.gz",
+      "bytes": 2233314,
+      "sha256": "cf6e70719d35179d28fd5b8ccd79c3e220688996f57d629e1852d96020cb3ab1"
+    },
+    "checksums": {
+      "path": "artifacts/finetuning-attribution-20261201/finetuning-attribution/SHA256SUMS",
+      "bytes": 1332,
+      "sha256": "66fa60d751118ee4be3f31bd78e572b1861f0581c864657a08f2ccc9c3e97298"
+    },
+    "source": {
+      "path": "artifacts/finetuning-attribution-20261201/SOURCE-SHA256SUMS",
+      "bytes": 632,
+      "sha256": "e9a8aaad316a5215ed04477991ba6075473abf522fe628e8004bb9f41d007e25"
+    },
+    "bundle_root": "artifacts/finetuning-attribution-20261201"
+  }
+}

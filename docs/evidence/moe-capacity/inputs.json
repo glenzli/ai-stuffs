@@ -1,0 +1,52 @@
+{
+  "experts": [
+    "A",
+    "B"
+  ],
+  "capacityFactor": 1,
+  "examples": [
+    {
+      "label": "均匀",
+      "groups": [
+        "AAAABBBB",
+        "AAAABBBB"
+      ]
+    },
+    {
+      "label": "同类聚在一起",
+      "groups": [
+        "AAAAAAAA",
+        "BBBBBBBB"
+      ]
+    }
+  ],
+  "independentExample": {
+    "tokens": 8,
+    "capacity": 4
+  },
+  "switchTable1": {
+    "url": "https://www.jmlr.org/papers/volume23/21-0998/21-0998.pdf#page=7",
+    "model": "Switch-Base",
+    "rows": [
+      {
+        "capacityFactor": "2.0",
+        "examplesPerSecond": 860,
+        "negLogPerplexityAt100k": "-1.554",
+        "timeToThresholdHours": "72.8"
+      },
+      {
+        "capacityFactor": "1.25",
+        "examplesPerSecond": 910,
+        "negLogPerplexityAt100k": "-1.553",
+        "timeToThresholdHours": "65.0"
+      },
+      {
+        "capacityFactor": "1.0",
+        "examplesPerSecond": 1000,
+        "negLogPerplexityAt100k": "-1.561",
+        "timeToThresholdHours": "62.8"
+      }
+    ],
+    "qualityThreshold": "-1.50"
+  }
+}

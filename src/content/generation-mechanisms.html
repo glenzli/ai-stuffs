@@ -43,11 +43,78 @@ x_t&amp;=\sqrt{\bar\alpha_t}\,x_0+\sqrt{1-\bar\alpha_t}\,\epsilon,\\
     <div class="prose"><p>训练无需每条样本完整跑一次去噪链：可直接随机抽 t 构造带噪输入。采样才要执行多个状态更新；具体步数和日程由采样器决定。上式采用常见的简化噪声预测目标；其他配方可能使用不同权重或参数化。</p><p>DiT 用 Transformer 构建去噪网络：Transformer 提供网络骨干，扩散定义训练目标与采样过程。潜在扩散把去噪放在压缩后的连续表示中，减少计算，但编码器重建能力与压缩也会限制细节。</p></div>
     <div class="compare-wrap"><table><thead><tr><th>路线</th><th>训练对象</th><th>推理状态</th><th>需要核对</th></tr></thead><tbody>
       <tr><td>连续扩散</td><td>已知噪声过程上的去噪/score 估计。</td><td>连续 xₜ 按反向过程或求解器更新。</td><td>噪声日程、预测参数化、条件引导、采样步数。</td></tr>
-      <tr><td>Flow Matching</td><td>为噪声到数据的概率路径学习速度场 vθ(x,t)。</td><td>解 ODE 等动力系统，从初始分布输送到目标分布。</td><td>路径、时间参数与求解器；与扩散有联系，但不能直接混用损失公式。</td></tr>
+      <tr><td><a href="#flow-matching">Flow Matching</a></td><td>为噪声到数据的概率路径学习速度场 vθ(x,t)。</td><td>解 ODE 等动力系统，从初始分布输送到目标分布。</td><td>路径、时间参数与求解器；与扩散有联系，但不能直接混用损失公式。</td></tr>
       <tr><td>离散扩散语言模型</td><td>按遮罩/离散破坏过程恢复 token，例如 masked diffusion。</td><td>多个待恢复位置可并行预测，也可按块推进。</td><td>位置何时确定、是否重遮、训练权重、缓存可否复用；离散破坏过程需与 token 表示匹配。</td></tr>
       <tr><td>自回归语言模型</td><td>真实前缀上的下一 token 交叉熵。</td><td>确定前缀逐步增长，标准生成可复用 KV。</td><td>停止规则、采样温度、上下文与 KV、长程错误累积。</td></tr>
     </tbody></table></div>
     <div class="callout"><p><strong>比较生成速度时：</strong>要比较每步实际工作量、总步数、缓存、长度、batch 和质量目标。扩散若每轮重算整段序列，也有成本；自回归可通过投机解码一次验证多个位置。必须在相同任务和硬件协议下比较。</p></div>
+  </section>
+  <section class="section" aria-labelledby="diffusion-guidance">
+    <div class="section-heading"><span class="section-number">03.1 / GUIDANCE</span><h2 id="diffusion-guidance">CFG 的逐步分布能预测采样终点吗？</h2></div>
+    <p>无分类器引导（classifier-free guidance，CFG）组合相同噪声时刻 t 的无条件与有条件 score。这里令引导系数 γ=0 表示无条件，γ=1 表示直接使用条件模型，γ&gt;1 外推两个 score 的差。Ho 和 Salimans 原文的参数 w 对应 γ=1+w。<a href="https://arxiv.org/html/2207.12598v1">Ho 与 Salimans，Classifier-Free Diffusion Guidance，v1 §3</a>。</p>
+    <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
+s_t(x)&amp;=\nabla_x\log p_t(x),\qquad s_{t\mid c}(x)=\nabla_x\log p_t(x\mid c),\\
+\widetilde s_t(x)&amp;=(1-\gamma)s_t(x)+\gamma s_{t\mid c}(x)=\nabla_x\log r_t(x),\\
+r_t(x)&amp;\propto p_t(x)^{1-\gamma}p_t(x\mid c)^\gamma.
+\end{aligned}</div><figcaption>在共有的正密度区域使用精确 score，并假定右侧可归一化。恒等式只对同一个 t 求空间导数，尚未检查各时刻的 rₜ 是否由同一个正向加噪过程连接。</figcaption></figure>
+    <h3>用高斯分布检验时间一致性</h3>
+    <p>沿用 Bradley 和 Nakkiran 的高斯构造。令 C、U 独立服从标准正态，X₀=C+U，则无条件方差为 2，给定 C=0 的条件方差为 1。这里选择布朗加噪 dXₜ=dWₜ，从 0 加噪至 t 会把方差增加 t。取 γ=2，合成 score 对应的方差由正态分布的精度（方差的倒数）直接相加得到。<a href="https://arxiv.org/html/2408.09000v2">Bradley 与 Nakkiran，Classifier-Free Guidance is a Predictor-Corrector，v2 §3.1</a>。</p>
+    <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
+V_t:=\operatorname{Var}_{r_t}(X)&amp;=\left(\frac{2}{1+t}-\frac{1}{2+t}\right)^{-1}=t+\frac{2}{t+3},\\
+\operatorname{Var}(Y_0+W_t)&amp;=\frac23+t,\qquad Y_0\sim r_0,\quad Y_0\perp W_t.
+\end{aligned}</div><figcaption>第一行先给无条件和条件分布加噪，再在时刻 t 组合。第二行先在 t=0 组合，再对所得分布加同样的噪声。</figcaption></figure>
+    <div class="compare-wrap" role="region" aria-label="CFG 的三组方差对照" tabindex="0"><table data-cfg-marginals><thead><tr><th scope="col">噪声时刻 t</th><th scope="col">在 t 组合后的方差</th><th scope="col">对 r₀ 加噪后的方差</th></tr></thead><tbody>
+      <tr><td>0</td><td>2/3</td><td>2/3</td></tr>
+      <tr><td>1</td><td>3/2</td><td>5/3</td></tr>
+      <tr><td>2</td><td>12/5</td><td>8/3</td></tr>
+    </tbody></table></div>
+    <h3>直接求解一次反向 ODE</h3>
+    <p>对于这个布朗过程，probability-flow ODE 的速度为 −score/2。代入合成 score −x/Vₜ，从 t=1 的 r₁ 精确初始化并向 t=0 积分。轨迹按同一比例伸缩，因此方差 Bₜ 满足 dBₜ/dt=Bₜ/Vₜ。<a href="https://arxiv.org/abs/2011.13456v2">Song 等，Score-Based Generative Modeling through Stochastic Differential Equations，v2 §4.3，式 13</a>。</p>
+    <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
+B_0&amp;=B_1\exp\!\left(-\int_0^1\frac{\mathrm dt}{V_t}\right)\\
+&amp;=\frac32\exp\!\left(-2\log 2+\log(3/2)\right)=\frac9{16}.
+\end{aligned}</div><figcaption>起点方差为 3/2。精确积分得到的终点方差为 9/16，而逐时刻恒等式给出的 r₀ 方差为 2/3。</figcaption></figure>
+    <p>这个例子里，精确 score、精确起始分布与精确积分已经足以给出差异。评估一套引导策略时，应记录实际引导系数的定义、噪声日程、求解器和步数，检查最终样本。这里计算的是该高斯设定下的 ODE，图像质量与其他采样器需要各自的证据。</p>
+    <p class="experiment-note">本地脚本重算表格，并用四阶 Runge–Kutta 独立积分验证终点方差 <strong data-cfg-ode-variance>9/16</strong>，同时检查 γ=0 和 γ=1 的对照。</p>
+    <details><summary>离线重算 CFG 的方差与轨迹</summary><pre class="decision-code"><code>python3 -B docs/evidence/cfg-marginals/check.py</code></pre></details>
+  </section>
+  <section class="section" aria-labelledby="flow-matching">
+    <div class="section-heading"><span class="section-number">03.2 / FLOW MATCHING</span><h2 id="flow-matching">Flow Matching 怎样从配对样本学到速度场？</h2></div>
+    <p>约定 t=0 为源分布，t=1 为目标分布。源分布通常容易采样，例如标准高斯。这里选取训练点对 (X₀,X₁) 的线性插值，端点配对的联合分布预先给定，两端都有有限二阶矩。每次训练独立抽取 t∼Uniform[0,1]，直接构造这个时刻的输入和速度标签。</p>
+    <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
+X_t&amp;=(1-t)X_0+tX_1,\qquad U=X_1-X_0,\\
+\mathcal L_{\mathrm{CFM}}(\theta)&amp;=\mathbb E\!\left[\|v_\theta(t,X_t)-U\|^2\right].
+\end{aligned}</div><figcaption>CFM 是 Conditional Flow Matching。这里的 U 是给定整对端点时的速度，模型输入只有 t 与 Xₜ。期望覆盖时间和端点配对，计算每条训练标签只需一次插值。</figcaption></figure>
+    <h3>同一位置可以收到不同方向的速度标签</h3>
+    <p>固定 t 时，平方误差回归的最优速度场 uₜ(x) 是到达 x 的标签的条件平均。把标签拆成条件均值与残差，给定 t 和 Xₜ 后残差均值为零，所以展开平方时交叉项消失。</p>
+    <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
+u_t(x)&amp;=\mathbb E[U\mid X_t=x],\\
+\mathcal L_{\mathrm{CFM}}(\theta)&amp;=\mathbb E\!\left[\|v_\theta(t,X_t)-u_t(X_t)\|^2\right]\\
+&amp;\qquad+\mathbb E\!\left[\|U-u_t(X_t)\|^2\right].
+\end{aligned}</div><figcaption>第一项是边缘速度场的回归误差。第二项是给定时刻和位置后的剩余均方误差，与模型参数无关，所以这两种回归的最小化解相同。</figcaption></figure>
+    <p>生成时从源分布抽取 Y₀，沿拟合场求解 dYₜ/dt=vθ(t,Yₜ)，把 Y₁ 作为输出。理想速度场 uₜ 的作用可以从分布看出来。设 pₜ 是 Xₜ 的分布，对梯度有界的光滑函数 f，有以下关系。</p>
+    <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
+\frac{\mathrm d}{\mathrm dt}\mathbb E[f(X_t)]
+&amp;=\mathbb E[\nabla f(X_t)\cdot U]\\
+&amp;=\mathbb E[\nabla f(X_t)\cdot u_t(X_t)].
+\end{aligned}</div><figcaption>先沿点对轨迹使用链式法则，再对 Xₜ 取条件期望。这是概率连续性方程的弱形式。速度场连续且对位置一致全局 Lipschitz 时，取 vθ=uₜ 并从 p₀ 出发，ODE 在各时刻给出 pₜ。</figcaption></figure>
+    <h3>两端分布相同，中途方差取决于配对</h3>
+    <p>让 X₀ 和 X₁ 的边缘分布都为标准正态。若配对总取 X₁=X₀，训练标签恒为零，Xₜ 在全程保持标准正态。若 X₀、X₁ 独立，Xₜ 的方差为 Vₜ=(1−t)²+t²，且 Cov(U,Xₜ)=t−(1−t)。由于 U 与 Xₜ 联合高斯，条件均值为 Cov(U,Xₜ)·x/Vₜ。代入这个速度场得到独立配对的 ODE 解。</p>
+    <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
+u_t(x)&amp;=\frac{2t-1}{V_t}\,x=\frac{V_t'}{2V_t}\,x,\\
+Y_t&amp;=\sqrt{V_t}\,Y_0,\qquad
+Y_0\sim\mathcal N(0,1).
+\end{aligned}</div><figcaption>对第二行求导即得到第一行的速度，初值由 V₀=1 核对。故在精确速度场下，采样方差是 Vₜ。</figcaption></figure>
+    <div class="compare-wrap" role="region" aria-label="两种配对的方差与速度" tabindex="0"><table data-flow-matching><thead><tr><th scope="col">时刻 t</th><th scope="col">相同样本配对方差</th><th scope="col">独立配对方差</th><th scope="col">独立配对 uₜ(1)</th></tr></thead><tbody>
+      <tr><th scope="row">0</th><td>1</td><td>1</td><td>−1</td></tr>
+      <tr><th scope="row">1/4</th><td>1</td><td>5/8</td><td>−4/5</td></tr>
+      <tr><th scope="row">1/2</th><td>1</td><td>1/2</td><td>0</td></tr>
+      <tr><th scope="row">3/4</th><td>1</td><td>5/8</td><td>4/5</td></tr>
+      <tr><th scope="row">1</th><td>1</td><td>1</td><td>1</td></tr>
+    </tbody></table></div>
+    <p>独立配对的 ODE 从 Y₀=1 出发，在 t=1/2 到达 1/√2，末端回到 1。这个采样轨迹先收缩再扩张。构造训练标签时，每对端点依然用直线连接。在 t=1/2，U 与 Xₜ 联合高斯且协方差为零，二者独立。此时条件均值为零，条件方差为 2，精确速度场仍有该时刻的均方残差。</p>
+    <p class="source-note">条件回归与边缘速度场的构造见 Lipman 等的 §3，§4 给出多种高斯条件路径。上面的两种配对是一维解析例，脚本从协方差重算表格并独立积分 ODE。<a href="https://arxiv.org/html/2210.02747v2#S3">Flow Matching for Generative Modeling，arXiv v2</a></p>
+    <details><summary>离线核对方差、速度与 ODE</summary><pre class="decision-code"><code>python3 -B docs/evidence/flow-matching/check.py</code></pre></details>
   </section>
   <section class="section" aria-labelledby="latent-objectives"><div class="section-heading"><span class="section-number">04 / LATENT REPRESENTATIONS</span><h2 id="latent-objectives">Latent space、JEPA 与 J-space 分别指什么？</h2></div>
     <div class="concept-pairs"><div><h3>潜在空间：模型的内部表示</h3><p>hidden state、VAE latent、句向量都属于潜在表示。理解一种表示，要看它怎样从输入得到、用什么目标训练，以及后续模块怎样使用它。</p></div><div><h3>JEPA：在表示空间里做预测</h3><p>上下文编码器和 predictor 根据可见区域，预测缺失区域的表示。I-JEPA 将这个目标用于图像；目标分支通常采用 stop-gradient、EMA 等设计，训练还要处理表示坍缩。</p></div><div><h3>J-space：与概念相关的激活模式</h3><p>Anthropic 把研究中识别出的一组内部激活模式称为 J-space。这些模式与特定概念有关。CoT 专题介绍了它们的识别方法、干预实验和研究结论。</p></div><div><h3>潜在推理：让连续状态参与下一步计算</h3><p>模型把中间连续状态反馈到后续步骤，在内部迭代计算。训练目标、状态更新方式和停止策略决定这套过程怎样运行；实验要比较计算成本和新任务上的表现。</p></div></div>

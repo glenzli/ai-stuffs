@@ -1,0 +1,85 @@
+<div class="modern-page">
+  <section class="page-intro">
+    <div>
+      <h1>权重编辑怎样<span class="accent-text">改变模型行为</span></h1>
+      <p class="lede">把一条事实换成新答案，可以写成一个矩阵约束。接下来要测的是，改写问法能否取到新值，组合题会怎样，其他事实还能不能照常生成。</p>
+    </div>
+    <aside class="intro-aside"><p class="micro-label">小模型实测</p><p>同一个输出头，两种秩一改法。分别比较指定前缀的 logits 和整个回答的自由生成。</p></aside>
+  </section>
+
+  <section class="section" aria-labelledby="rank-one-edit">
+    <div class="section-heading"><h2 id="rank-one-edit">只改一条事实，需要改多少权重？</h2></div>
+    <div class="prose">
+      <p>取一个已经训练好的线性层 <span class="math-inline" data-math="inline">k\mapsto Wk</span>。这里把输入表示叫作键。在给定目标键 <span class="math-inline" data-math="inline">k_\star\ne0</span> 时，希望输出从 <span class="math-inline" data-math="inline">Wk_\star</span> 变成 <span class="math-inline" data-math="inline">Wk_\star+e</span>。对这个固定键，满足要求的最小 Frobenius 范数更新是一个外积。</p>
+    </div>
+    <figure class="math-block">
+      <div class="math-display" data-math>\begin{aligned}
+        \Delta W &amp;= \frac{e\,k_\star^\top}{\lVert k_\star\rVert_2^2},\\
+        (W+\Delta W) k &amp;= Wk+e\,\frac{k_\star^\top k}{\lVert k_\star\rVert_2^2}.
+      \end{aligned}</div>
+      <figcaption>第一式给出精确编辑，第二式给出它在任意固定键上的影响。更新的像空间在 e 张成的一维空间内，其他键的输出变化仍取决于内积。</figcaption>
+    </figure>
+    <details class="math-derivation">
+      <summary>为什么这个更新的范数最小？</summary>
+      <p>每一行都要满足和 <span class="math-inline" data-math="inline">k_\star</span> 的内积等于目标增量的对应坐标。Cauchy–Schwarz 给出各行的长度下界，沿 <span class="math-inline" data-math="inline">k_\star</span> 取相应倍数可同时达到下界。把各行的平方和相加，就得到 Frobenius 范数最小的矩阵。</p>
+    </details>
+    <div class="reading-links">
+      <a href="finetuning-attribution.html#sample-influence">对照通过训练数据得到的更新</a>
+      <a href="lora-mechanics.html">低秩更新与 LoRA</a>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="preserve-keys">
+    <div class="section-heading"><h2 id="preserve-keys">能同时改中目标、保护其他键吗？</h2></div>
+    <div class="prose">
+      <p>把要保留的固定键张成的空间记为 <span class="math-inline" data-math="inline">S</span>。让增量在 <span class="math-inline" data-math="inline">S</span> 上为零，会一并保留其中所有线性组合的层输出。设目标键落在正交补中的分量是 <span class="math-inline" data-math="inline">r=P_{S^\perp}k_\star</span>，目标增量 <span class="math-inline" data-math="inline">e\ne0</span>。此时 <span class="math-inline" data-math="inline">\Delta W k_\star=\Delta W r=e</span>。有解的充要条件是 <span class="math-inline" data-math="inline">r\ne0</span>。</p>
+    </div>
+    <figure class="math-block">
+      <div class="math-display" data-math>\begin{aligned}
+        \Delta W_{\min} &amp;= \frac{e\,r^\top}{\lVert r\rVert_2^2},\\
+        \lVert\Delta W_{\min}\rVert_F &amp;= \frac{\lVert e\rVert_2}{\lVert r\rVert_2}.
+      \end{aligned}</div>
+      <figcaption>该解在 S 上为零，在目标键上产生 e。任何可行更新都满足 <span class="math-inline" data-math="inline">\lVert\Delta W\rVert_F\lVert r\rVert_2\ge\lVert e\rVert_2</span>，上式取到等号。</figcaption>
+    </figure>
+    <div class="prose">
+      <p>例如保留键张成第一坐标轴，目标键为 <span class="math-inline" data-math="inline">k_\star=(1,\varepsilon)</span>。要把目标标量输出提高 1，同时精确保留第一坐标轴，第二坐标的增量系数只能取 <span class="math-inline" data-math="inline">1/\varepsilon</span>。目标键越接近保护空间，这个条件越容易放大对空间之外键的影响。</p>
+      <p>投影也可以作用在矩阵的另一端。给残差写入矩阵左乘投影，会限制它的输出方向。让权重增量作用在输入键的正交补上，会保留所选输入空间。两者分别约束值域和输入，最终行为还要经过其余计算与生成位置。</p>
+    </div>
+    <div class="reading-links"><a href="learning-mechanisms.html#refusal-direction">用输出方向投影干预拒答行为</a></div>
+  </section>
+
+  <section class="section" aria-labelledby="editing-lab">
+    <div class="section-heading"><h2 id="editing-lab">固定位置的 logits 保住了，完整回答会怎样？</h2></div>
+    <p>实验沿用微调归因中学会了旧事实、新格式的模型。对每个种子，选同一个虚构实体，用已保存的新映射提供目标标签。读出目标问法在指定答案前缀处的键，改写输出头中对应词表标签的权重行。先核对目标位置，再让模型从问题开始自由生成。</p>
+    {{modelEditingResults}}
+  </section>
+
+  <section class="section" aria-labelledby="knowledge-editing-methods">
+    <div class="section-heading"><h2 id="knowledge-editing-methods">论文如何编辑回忆路径及检验影响？</h2></div>
+    <div class="compare-wrap" tabindex="0" role="region" aria-label="事实编辑方法比较">
+      <table>
+        <thead><tr><th scope="col">方法</th><th scope="col">权重更新与测量</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">ROME</th><td>通过激活恢复研究事实预测的路径，在选定 MLP 输出矩阵上做秩一编辑。目标键来自主体词的中间表示，目标值经过优化，更新还要考虑对背景键的影响。</td></tr>
+          <tr><th scope="row">MEMIT</th><td>把多条事实的目标变化分配到多层矩阵，分别测直接命中、改写和特异性。论文在 GPT‑J 与 GPT‑NeoX 上测试了数千条关联的批量编辑。</td></tr>
+          <tr><th scope="row">AlphaEdit</th><td>用保留键的统计构造投影，约束单批或顺序编辑的权重增量。保留空间的选取决定了哪些固定键受到保护。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="prose">
+      <p>因果追踪问的是「恢复某处激活，能恢复多大一部分原预测？」权重编辑问的是「改动这里，能以多小的代价得到目标行为？」Hase 等在所测的改写事实设置中发现，因果追踪的层级分数很难预测哪层权重最适合编辑。同一个行为可以由多条路径影响，两个问题需要分别测量。</p>
+      <p>多跳评估还需构造编辑后的推论。例如两条关系组成一条推理链，第一条事实改了，下游问题的答案也应随之改变。MQuAKE 分开测事实回忆和这种蕴含题。本页的未见组合是两个独立查找，提供较小尺度的重组对照。Findings EMNLP 2026 的 RULE‑EDIT 又把公式、自然语言陈述和派生实例分开。一些受测方法在直接规则查询中接近 100%，该基准上的实例迁移在 52% 以内，规则理解一项低于 26%。</p>
+      <p>读一份编辑报告时，可以依次核对原问法和改写、相关推论、邻近事实与无关任务。连续改多条时，用同一评估追踪编辑顺序和旧编辑保留率。相同模型上有多份权重差分可用时，还可以检验它们合并后的行为。</p>
+    </div>
+    <div class="reading-links">
+      <a href="model-artifacts.html#task-vectors">用任务向量合并权重差分</a>
+      <a href="continual-learning.html#unlearning">与去掉数据再重训的参照比较</a>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="editing-reproduce">
+    <div class="section-heading"><h2 id="editing-reproduce">核对逐题输出和权重增量</h2></div>
+    <p>下载包包含三份冻结的输入 checkpoint、合成数据、编辑前后逐题生成、固定前缀上的完整 logits、秩一因子和运行源码。复验从同一批权重重算编辑和评估。页面表格取自保存的完整报告。</p>
+    {{experimentSources}}
+  </section>
+</div>

@@ -98,7 +98,7 @@
         <article>
           <span>质量与重复</span>
           <h3>D 统计实际处理的训练 token</h3>
-          <p>计算 C ≈ 6ND 时，重复 token 也消耗算力并计入 D。唯一数据量与质量要另记；相同 D 不代表相同有效学习信号，也不保证同一条 loss 拟合曲线适用。</p>
+          <p>计算 C ≈ 6ND 时，重复 token 也消耗算力并计入 D。唯一数据量与质量要另记。<a href="#data-reuse-scaling">怎样估计重复数据的边际收益</a></p>
         </article>
       </div>
     </section>
@@ -188,6 +188,39 @@ D_*&amp;\propto C^{\frac{\alpha}{\alpha+\beta}}.
       </tbody></table></div>
       <div class="callout"><p><strong>工程上的用法：</strong>把 scaling fit 当预算假设。先在小规模扫描，检查残差与外推误差，再用中间规模确认。数据、架构、上下文、精度或训练目标改变后，要重新校准，并用新实验验证。</p></div>
       <div class="reading-links"><a href="model-evaluation.html#generalization">怎样验证泛化</a><a href="reasoning-compute.html#reasoning-budget">推理时预算</a><a href="data-tokenizer.html#cleaning-evidence">数据配方的消融证据</a></div>
+    </section></div>
+    <div class="modern-page"><section class="section" aria-labelledby="data-reuse-scaling">
+      <div class="section-heading">
+        <h2 id="data-reuse-scaling">训练数据用完后，再跑一遍还有多少收益？</h2>
+        <p>固定语料池时，训练 FLOPs 随处理量继续增加，可以用有效 token 的边际值估计重复训练的收益递减。</p>
+      </div>
+      <p>令 <i>D</i> 为实际处理的训练 token，<i>D</i><sub>C</sub> 为语料池可用的唯一 token 位置数。同一 token ID 可以出现在多个位置。<i>U</i><sub>D</sub> = min(<i>D</i>, <i>D</i><sub>C</sub>)，额外重复遍数 <i>R</i><sub>D</sub> = <i>D</i>/<i>U</i><sub>D</sub> − 1，首遍对应 <i>R</i><sub>D</sub> = 0。令 <i>S</i> 为论文的衰减尺度 <i>R</i><sub>D</sub><sup>★</sup>，取式 18 的舍入值 <span data-reuse-readout="scale">15.4</span>。<a href="https://jmlr.org/papers/volume26/24-1000/24-1000.pdf#page=5">Muennighoff 等，JMLR 2025 §3、式 5</a> · <a href="https://jmlr.org/papers/volume26/24-1000/24-1000.pdf#page=29">表 1、式 18</a></p>
+      <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
+D'&amp;=U_D\big[1+S(1-e^{-R_D/S})\big],\\
+\left.\frac{\partial D'}{\partial D}\right|_{U_D}
+&amp;=e^{-R_D/S}\qquad(D\ge U_D=D_C>0),\\
+D'&amp;\longrightarrow(1+S)U_D\qquad(D\to\infty,\ U_D\text{ 固定}).
+\end{aligned}</div><figcaption>用完语料池前，拟合给出 D′ = D。用完后，每增加一个处理位置，D′ 的瞬时增量按指数衰减。边际值在 R<sub>D</sub> = S ln 2 时降到一半，合计约 <span data-reuse-readout="half-passes">11.67</span> 遍。</figcaption></figure>
+      <p>以 <span data-reuse-readout="pool">1</span> 亿个唯一 token 位置为语料池。最后一列是继续处理少量 token 时的边际值，倒数第二列是此前所有处理位置的平均贡献。</p>
+      <div class="compare-wrap" style="overflow-x: auto" role="region" aria-label="固定语料池下重复训练的拟合收益" tabindex="0">
+        <table class="deep-table" style="min-width: 540px">
+          <thead><tr><th scope="col">总遍数</th><th scope="col">处理量（百万）</th><th scope="col">有效量（百万）</th><th scope="col">有效量 / 处理量</th><th scope="col">末端边际值</th></tr></thead>
+          <tbody>
+            <tr data-reuse-case="1"><th scope="row">1</th><td>100</td><td>100.00</td><td>100.0%</td><td>100.0%</td></tr>
+            <tr data-reuse-case="4"><th scope="row">4</th><td>400</td><td>372.59</td><td>93.1%</td><td>82.3%</td></tr>
+            <tr data-reuse-case="16"><th scope="row">16</th><td>1600</td><td>1058.56</td><td>66.2%</td><td>37.8%</td></tr>
+            <tr data-reuse-case="32"><th scope="row">32</th><td>3200</td><td>1434.27</td><td>44.8%</td><td>13.4%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>固定模型和 <span data-reuse-readout="matched-budget">4</span> 亿处理量，读一遍 4 亿唯一 token 与读四遍 1 亿唯一 token 的估算 FLOPs 相同。前者的 D′ 为 4 亿，后者的 D′ 为 <span data-reuse-readout="matched-reuse">3.7259</span> 亿。以式 18 的 β = <span data-reuse-readout="beta">0.35</span> 计，重复方案的拟合数据项 B/(D′)<sup>β</sup> 高 <span data-reuse-readout="data-term-increase">2.52%</span>。完整 loss 还含有效参数项和常数项，且有效参数的基准也随唯一数据量变化。<a href="https://jmlr.org/papers/volume26/24-1000/24-1000.pdf#page=29">论文式 18</a></p>
+      <details class="math-derivation">
+        <summary>整遍收益与复算</summary>
+        <p>固定语料池时，增加一个处理位置使 R<sub>D</sub> 增加 1/U<sub>D</sub>，求导时与公式前的 U<sub>D</sub> 抵消。将相差一遍的两次拟合值相减得到下一遍的总收益，往后每遍的增量都乘 e<sup>−1/S</sup>。</p>
+        <figure class="math-block"><div class="math-display" data-math>D'(D+U_D)-D'(D)=U_D S(1-e^{-1/S})e^{-R_D/S}</div><figcaption>固定总处理量 D 时，语料池越大，训练各时点的累计重复遍数越少或相同。边际值随之增大或持平，累积得到的 D′ 随语料池变大而增加，直至 D′ = D。</figcaption></figure>
+        <pre style="overflow-x: auto" role="region" aria-label="复算命令" tabindex="0"><code>python3 -B docs/evidence/data-reuse/check.py</code></pre>
+      </details>
+      <p class="source-note">作者用 GPT-2 架构在 C4 受控语料子集上拟合，以留出集 loss 衡量重复收益，并在 OSCAR 上检查趋势。固定计算量的 8.7B 参数实验中，四遍模型的留出 loss 约高 0.5%，以一遍模型为参照。上表只复算有效 token，极限描述拟合式的平台。作者也记录了重复次数很高时留出 loss 回升的实验。用于其他语料混合时，可对齐模型、tokenizer、去重规则和总处理量，比较目标留出集的学习曲线。<a href="https://jmlr.org/papers/volume26/24-1000/24-1000.pdf#page=6">论文 §4</a> · <a href="https://jmlr.org/papers/volume26/24-1000/24-1000.pdf#page=14">§6、图 10</a></p>
     </section></div>
     <div class="modern-page"><section class="section" aria-labelledby="lifetime-flops">
       <div class="section-heading">

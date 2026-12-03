@@ -1,5 +1,5 @@
 <div class="modern-page">
-  <section class="page-intro"><div><p class="eyebrow">MODEL MECHANISMS / IN-CONTEXT LEARNING</p><h1>上下文学习：<span class="accent-text">固定权重怎样利用新示例</span></h1><p class="lede">输入改变后，激活、注意力和后续预测随之改变。从一个模式复制电路出发，再看研究者怎样定位特征、设计干预、检验内部机制。</p></div><aside class="intro-aside"><p class="micro-label">前向计算也能适应</p><p>训练塑造可复用的计算规则；上下文给出本次任务的线索和示例。一次普通前向调用不需要再运行 optimizer。</p></aside></section>
+  <section class="page-intro"><div><p class="eyebrow">MODEL MECHANISMS / IN-CONTEXT LEARNING</p><h1>上下文学习：<span class="accent-text">固定权重怎样利用新示例</span></h1><p class="lede">输入改变后，激活、注意力和后续预测随之改变。从一个模式复制电路出发，看研究者怎样用随机对照、联合干预和训练检查点检验内部机制。</p></div><aside class="intro-aside"><p class="micro-label">前向计算也能适应</p><p>训练塑造可复用的计算规则；上下文给出本次任务的线索和示例。一次普通前向调用不需要再运行 optimizer。</p></aside></section>
   <section class="section" aria-labelledby="icl-meaning"><div class="section-heading"><span class="section-number">01 / CONDITIONING</span><h2 id="icl-meaning">“临时学会”，可以指哪些变化？</h2></div>
     <div class="concept-pairs"><div><h3>识别本次要做的任务</h3><p>示例提示输出格式、标签含义或任务类型，模型选择已学到的行为。换标签、换格式和换示例顺序可以检查这种依赖。</p></div><div><h3>利用本次输入提供的关系</h3><p>上下文中出现 A→B 的对应，模型可在后续 A 出现时利用它。输入内关系的使用与训练期间学到的先验共同影响答案。</p></div><div><h3>中间状态保存临时信息</h3><p>残差流与 KV 携带当前前缀的状态。改变示例通常需要重算受影响的前缀，不能继续沿用不同内容对应的 KV。</p></div><div><h3>实验要控制哪些变量</h3><p>示例内容、标签、顺序、相似度、数量和长度；固定模型与采样协议。例子更多可能带来干扰或超出有效上下文范围。</p></div></div>
     <div class="prose"><p>上下文学习包含多种现象：从简单重复模式到 few-shot 任务适应。不同研究使用“序列后半段 loss 改善”“新标签任务准确率”等不同定义，阅读结论时先看实验测的是什么。</p></div>
@@ -8,11 +8,46 @@
     <div class="mechanism-flow"><div><span>01 / PREVIOUS TOKEN</span><h3>写入前一项信息</h3><p>位置 B 的状态带上“前一个 token 是 A”的信息。</p></div><div><span>02 / MATCH</span><h3>用当前 A 匹配</h3><p>后面出现 A 时，查询寻找“前一个 token 为 A”的历史位置。</p></div><div><span>03 / COPY</span><h3>读取那个位置的内容</h3><p>匹配到的位置保存 B，输出路径把 B 的 logit 提高。</p></div><div><span>04 / PREDICT</span><h3>形成后续分布</h3><p>本例在 B、D 两个候选中归一化，比较换示例与断开路径的结果。</p></div></div>
     <div class="experiment"><div class="experiment-head"><h3>固定规则的模式复制电路</h3><span class="assumption">构造性示意 · 未加载 Transformer</span></div><div class="experiment-body"><div class="experiment-controls"><label><span>历史示例</span><select data-icl-example><option value="B">A → B</option><option value="D">A → D</option></select></label><label class="check-control"><input type="checkbox" data-icl-previous checked><span>写入前一 token 信息</span></label><label class="check-control"><input type="checkbox" data-icl-matching checked><span>匹配历史位置</span></label><label class="check-control"><input type="checkbox" data-icl-copy checked><span>复制到输出分数</span></label></div><div class="experiment-view" aria-live="polite"><div class="token-tape" data-icl-tokens></div><div class="metric-row"><div><span>复制内容</span><strong data-icl-copy-result></strong></div><div><span>P(B)</span><strong data-icl-prob-b></strong></div><div><span>P(D)</span><strong data-icl-prob-d></strong></div></div><div class="compare-wrap"><table class="compact-result-table"><thead><tr><th>位置</th><th>Token</th><th>前项信息</th></tr></thead><tbody data-icl-rows></tbody></table></div><p class="experiment-note" data-icl-note></p></div></div><p class="experiment-caption">B/D 初始 logits 均为 0，完整路径给复制项加 2，再做 softmax；断开任一环节则回到均匀分布。依赖关系由本例手工定义，实验结果仅验证这套规则。</p></div>
     <div class="prose"><p>Olsson 等（2022）的 induction head 研究在小型 attention-only 模型中分析了类似的两头组合，并进行了消融。对大型、多层、带 MLP 的模型，其论文使用的是更间接的证据。一个可解释电路提供局部机制，广泛的任务适应仍需要更多跨模型研究。</p></div>
+    <div class="reading-links"><a href="#checkpoint-mechanisms">预训练数据怎样影响归纳头的形成</a></div>
+  </section>
+  <section class="section" aria-labelledby="context-rule-inference">
+    <div class="section-heading"><h2 id="context-rule-inference">查询输入从未示范过，模型怎样利用训练先验和当前示例？</h2></div>
+    <div class="prose">
+      <p>每条提示从 14 条仿射规则中抽取一条。输入和输出都是模 7 的余数，<span data-math="inline">f_{s,b}(x)=(sx+b)\bmod 7</span>，斜率 <span data-math="inline">s\in\{+1,-1\}</span>，截距 <span data-math="inline">b</span> 均匀抽样。提示包含三条示例和一个新查询。最后一例给出准确的锚点 <span data-math="inline">(x_a,y_a)</span>。前两例的标签各有 20% 的概率独立换成另外六个余数之一。</p>
+      <p>每个种子从同一初始化训练两个小型因果 Transformer。两次训练使用相同的随机抽样流，改变抽取正斜率的概率，分别为 80% 和 20%。编码先用锚点平移前两例的坐标，每个坐标对都有单独学习的 token。保留锚点的两个原始 token 和查询输入相对锚点的差值。训练目标是用交叉熵预测查询答案与锚点输出的差，评分时把模型的七个答案概率移回原坐标。</p>
+    </div>
+    <div class="concept-pairs">
+      <div><h3>同一个提示，替换训练检查点</h3><p>三例都给同一个对应关系。两条斜率规则各有一个截距能解释它，贝叶斯给两条规则的概率沿用训练先验。</p></div>
+      <div><h3>同一个检查点，替换示例标签</h3><p>锚点、查询、前两例输入和 token 数都相同，只改前两例输出。两例同时支持 +1 或 −1，可让证据支持训练中较少见的规则。</p></div>
+      <div><h3>保留冲突证据，只交换顺序</h3><p>前两例各支持一条规则时，二者似然相同。交换顺序后，贝叶斯给出同一预测分布。模型输出分布的变化量衡量它对示例顺序的敏感度。</p></div>
+      <div><h3>检查复制能达到什么结果</h3><p>查询输入没出现在示例里，两条规则对查询的答案都没在示例里出现。测试还按四个输入的位置组合留出整组提示，示例标签未参与训练和测试的切分。</p></div>
+    </div>
+    <figure class="math-block">
+      <div class="math-display" data-math>\begin{aligned}
+p(s,b\mid D)&amp;\propto \frac{p(s)}{7}\,\mathbf 1\{y_a=f_{s,b}(x_a)\}\prod_{i=1}^{2}L\bigl(y_i\mid f_{s,b}(x_i)\bigr),\\
+p_{\mathrm B}(y\mid x_*,D)&amp;=\sum_{s,b}p(s,b\mid D)\,\mathbf 1\{y=f_{s,b}(x_*)\}.
+\end{aligned}</div>
+      <figcaption>枚举 14 条规则，按训练先验、锚点约束和两例似然加权。单个示例标签正确的似然是 24/30，任一错误标签是 1/30。归一化后，把规则后验的质量加到各自预测的余数上，得到精确预测分布。</figcaption>
+    </figure>
+    <div class="prose"><p>例如锚点为 <code>0 → 0</code>，查询为 <code>3</code>，两种答案分别为 <code>3</code> 和 <code>4</code>。若训练时正斜率的概率是 20%，两例 <code>1 → 1</code>、<code>2 → 2</code> 给正斜率的似然比为 <span data-math="inline">24^2:1</span>。乘以先验比 <span data-math="inline">1:4</span>，答案为 <code>3</code> 的后验概率约为 99.31%。</p></div>
+    {{contextRuleInferenceResults}}
+    <div class="prose">
+      <p>这些结果描述固定权重模型的输出随训练先验和当前证据的变化。分布接近贝叶斯预测时，仍可用换序衡量模型偏离精确预测的方式。要辨认内部使用的计算规则，还需要检验候选电路。</p>
+      <p>Wakayama 和 Suzuki 在一个允许混合多类任务的元学习框架里，用 Bayes Gap 衡量训练后的上下文预测离最优预测的距离，并给出了 uniform-attention Transformer 的有限样本上界。这里通过已知的合成规则与实际训练后的输出，直接计算分布差距。 <a href="https://proceedings.mlr.press/v306/wakayama26b.html" target="_blank" rel="noopener noreferrer">Wakayama 和 Suzuki，ICML 2026</a></p>
+      <p>下载包包含六个训练检查点、逐题 logits 和精确贝叶斯权重。解压后可用以下命令复核各项读出。</p>
+    </div>
+    <pre class="chain-code"><code>python -B source/scripts/context-rule-inference-lab.py --verify context-rule-inference</code></pre>
+    {{experimentSources}}
   </section>
   <section class="section" aria-labelledby="features-superposition"><div class="section-heading"><span class="section-number">03 / FEATURES</span><h2 id="features-superposition">一个维度或神经元，对应一个概念吗？</h2></div>
     <div class="prose"><p>内部表示可以在多个维度上共同编码一个特征，一个神经元也可能对多个模式响应。Superposition 研究用玩具网络分析：稀疏特征可能通过非正交方向共享有限表示空间，代价是干扰。这是关于编码方式的模型与证据，不能据此给真实模型每个坐标指定固定语义。</p></div>
     <figure class="math-block"><div class="math-display" data-math>\begin{aligned}f&amp;=\operatorname{ReLU}(W_{enc}h+b_{enc}),\\\hat h&amp;=W_{dec}f+b_{dec},\\\mathcal L_{\mathrm{SAE}}&amp;=\lVert h-\hat h\rVert_2^2+\lambda\lVert f\rVert_1.\end{aligned}</div><figcaption>稀疏自编码器的一种示意目标：重构激活 h，同时鼓励较少特征激活。实际方法可使用 Top-K、归一化约束或其他稀疏机制。训练 SAE 使用收集到的激活，不要求更新原模型。</figcaption></figure>
     <div class="concept-pairs"><div><h3>特征可解释性需要样本支持</h3><p>查看高激活样本、低激活对照、不同语言和上下文。一个简洁名称只是解释假设，需检查误触发与遗漏。</p></div><div><h3>重构误差影响后续结论</h3><p>SAE 没重构出的信息可能仍对行为重要。更稀疏、更容易命名和更忠实地保留原计算之间，需要用任务结果衡量。</p></div><div><h3>特征拆分与吸收</h3><p>字典大小和训练目标可能把一个模式拆成多个特征，或让多个模式混在一起。不同训练得到的特征 ID 不能直接当成天然的概念编号。</p></div><div><h3>从特征走向路径</h3><p>找到某个激活后，还要追踪它通过哪些层和投影影响输出。Circuit tracing 尝试构建局部可读的计算关系，并以干预检验部分关系。</p></div></div>
+    <div class="prose">
+      <h3 id="sae-baselines">重构得好，找回了多少真实特征？</h3>
+      <p>已知合成激活由哪些特征生成时，可以分别测量重构解释方差和找回的真实特征比例。Korznikov 等报告，四种 SAE 架构中有三种解释了约 71% 的方差，却只找回 7–9% 的特征，主要是出现最频繁的特征。</p>
+      <p>真实激活缺少这样的特征真值。研究者在 Gemma-2-2B 和 Llama-3-8B 的指定层上设置了随机对照，例如冻结随机初始化的编码器，或限制解码方向接近随机初值。这些对照在自动特征描述评测、稀疏探针和因果编辑中仍可接近完整训练的 SAE。以 Gemma-2-2B 主实验的 BatchTopK 为例，限制解码方向的版本在自动特征描述评测中得 0.88，完整训练为 0.90。可在留出样本上对齐层、字典大小、激活稀疏度和候选选择规则，再检验训练带来的增益。 <a href="https://arxiv.org/abs/2602.14111v2" target="_blank" rel="noopener noreferrer">Korznikov 等，2026（v2）</a></p>
+    </div>
   </section>
   <section class="section" aria-labelledby="causal-evidence"><div class="section-heading"><span class="section-number">04 / EVIDENCE</span><h2 id="causal-evidence">探针、消融和激活替换，各能支持什么结论？</h2></div>
     <div class="compare-wrap"><table><thead><tr><th>方法</th><th>操作</th><th>提供的证据</th><th>需要控制</th></tr></thead><tbody>
@@ -22,6 +57,94 @@
       <tr><td>路径追踪</td><td>结合特征与跨层连接建局部解释。</td><td>可检验的计算路径假设。</td><td>替代模型的保真度、未解释计算、任务范围及复现。</td></tr>
     </tbody></table></div>
     <div class="prose"><p>Anthropic 的 2025 年 circuit tracing 工作展示了特定任务上的路径分析和干预。报告一个内部机制时，写清楚模型版本、输入集合、干预方法和效应大小；可见 CoT、探针标签和因果计算路径应分别检验。</p></div>
-    <div class="reading-links"><a href="reasoning-compute.html#internal-reasoning">CoT 与 J-space</a><a href="uncertainty-calibration.html">自信、正确性与证据</a><a href="transformer-anatomy.html">残差与权重计算路径</a></div>
+    <div class="reading-links"><a href="reasoning-compute.html#internal-reasoning">CoT 与 J-space</a><a href="uncertainty-calibration.html">自信、正确性与证据</a><a href="transformer-anatomy.html">残差与权重计算路径</a><a href="#refusal-direction">拒答方向的因果干预</a></div>
+  </section>
+  <section class="section" aria-labelledby="patching-interactions">
+    <div class="section-heading"><span class="section-number">05 / INTERACTION EFFECTS</span><h2 id="patching-interactions">分别替换没效果，为什么一起替换就有效？</h2></div>
+    <div class="prose"><p>Activation patching 把一处激活从配对输入的运行中移植过来，再测量输出变化。某个部件的替换效果取决于其他部件的状态。下面是可手算的规则示意，输出分数 <span data-math="inline">f(a,b)=ab</span>。设干净状态为 (1, 1)，扰动状态为 (0, 0)。</p></div>
+    <div class="compare-wrap">
+      <table class="compact-result-table" aria-label="乘积模型中分别和联合恢复部件的结果">
+        <thead><tr><th scope="col">从扰动状态出发</th><th scope="col">a</th><th scope="col">b</th><th scope="col">输出分数</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">扰动基线</th><td>0</td><td>0</td><td>0</td></tr>
+          <tr><th scope="row">仅恢复 a</th><td>1</td><td>0</td><td>0</td></tr>
+          <tr><th scope="row">仅恢复 b</th><td>0</td><td>1</td><td>0</td></tr>
+          <tr><th scope="row">恢复 a 和 b</th><td>1</td><td>1</td><td>1</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <figure class="math-block">
+      <div class="math-display" data-math>I_{a,b}=f(1,1)-f(1,0)-f(0,1)+f(0,0)=1.</div>
+      <figcaption>交互项是联合恢复的得分增益减去两个单独恢复的增益之和。从干净状态去掉任一部件，分数都从 1 降至 0。在这套规则下，两者各自必要，合起来足以恢复分数。</figcaption>
+    </figure>
+    <div class="prose"><p>Vaidyanathan 等在 GPT-2 small 的间接宾语识别（IOI）任务中也测到依赖其他部件状态的效应。一个备用注意力头 L11H2 在主组保留时降低正确名字的相对 logit，消融主组后却提高它。报告电路时，可同时比较从干净状态移除部件和从扰动状态恢复部件，并对可能协同或补偿的部件增加联合干预。 <a href="https://arxiv.org/abs/2606.27510v2" target="_blank" rel="noopener noreferrer">Vaidyanathan 等，NeurIPS 2026（v2）</a></p></div>
+  </section>
+  <section class="section" aria-labelledby="neuron-communities">
+    <div class="section-heading"><span class="section-number">06 / NEURON COMMUNITIES</span><h2 id="neuron-communities">一组原生神经元能解释多大范围的计算？</h2></div>
+    <div class="prose">
+      <p>Shilov 等在 Llama-3.1-8B 上，用激活与梯度的乘积给神经元打分，再从共现图中找出反复共同出现的神经元组。三种干预都在留出提示的预测位置、同一组受测层内执行，用 KL 散度比较原始下一 token 分布和干预后的分布。论文把在超过 20% 的提示中进入本层归因前五的神经元称为 always-on。</p>
+    </div>
+    <div class="compare-wrap">
+      <table aria-label="神经元组的三项干预测试">
+        <thead><tr><th scope="col">检验</th><th scope="col">改动受测层的 MLP</th><th scope="col">通过条件</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">组的必要性</th><td>候选组置零，其余神经元照常运行。</td><td>KL ≥ 0.7</td></tr>
+          <tr><th scope="row">组的充分性</th><td>保留候选组及 always-on 神经元，其余神经元置零。</td><td>KL ≤ 0.2</td></tr>
+          <tr><th scope="row">层的必要性</th><td>只保留 always-on 神经元，其余神经元置零。</td><td>KL ≥ 0.7</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="prose">
+      <p>每组总计至多 128 个神经元时，10.3% 的留出提示存在一个通过三项测试的组，可解释至少一层 MLP 对下一 token 分布的贡献。要求同一组解释至少四层或十二层时，覆盖降至 8.7% 和 3.3%。</p>
+      <p>另一项对照在同层打乱神经元的组别，保留组大小、层分布和各神经元在字典中的出现频次。按新增覆盖贪心排序、最多纳入前 10,000 个组时，原字典与打乱字典分别覆盖 9.94% 和 2.91% 的提示。 <a href="https://arxiv.org/abs/2611.23112v1" target="_blank" rel="noopener noreferrer">Shilov 等，2026-11-17（预印本 v1）</a></p>
+    </div>
+  </section>
+  <section class="section" aria-labelledby="checkpoint-mechanisms">
+    <div class="section-heading"><span class="section-number">07 / CHECKPOINTS AND DATA</span><h2 id="checkpoint-mechanisms">行为已经稳定，内部电路还会变吗？</h2></div>
+    <div class="prose">
+      <p>Yao 等比较 Pythia-1B 和用十个随机种子训练的 Pythia-410M。在英语主谓数一致任务中，Pythia-1B 第 2,000 步的准确率已达 99.0%，最终检查点仍有 94.8%。期间，传递主语单复数信息的主要注意力头从 L15 H7、L15 H2 转为 L13 H7，达到既定干预效果所需的主语位置神经元也总体减少。用同一组输入对和干预指标比较不同检查点，就能把行为表现与内部路径分别跟踪。 <a href="https://aclanthology.org/2026.emnlp-main.732/" target="_blank" rel="noopener noreferrer">Yao 等，EMNLP 2026</a></p>
+      <p>要检验哪些训练样本影响电路形成，可以干预训练数据。Chen 等按影响函数对预训练样本排序，再定向移除或增加高影响样本。在所测的 Pythia 设置中，定向干预改变了归纳头的形成过程，同规模随机干预没有观察到同类效应。改动归纳头形成的实验同时测到了上下文学习指标的变化。 <a href="https://proceedings.mlr.press/v306/chen26cv.html" target="_blank" rel="noopener noreferrer">Chen 等，ICML 2026</a></p>
+    </div>
+  </section>
+  <section class="section" aria-labelledby="crosscoder-diffing">
+    <div class="section-heading"><span class="section-number">08 / MODEL DIFFING</span><h2 id="crosscoder-diffing">微调前后，哪些表示变化会影响行为？</h2></div>
+    <div class="prose">
+      <p>Delta-Crosscoder 在微调前后的一对模型上学习共同字典。它让两模型读取同一段文本，配对同一中间层的激活。共享和非共享潜变量各有稀疏预算，激活差值由非共享潜变量单独重构。候选按两模型解码向量的相对范数排序，再通过沿候选方向增减激活（steering）检验目标行为能否被诱发或压低，并检查正向干预能否在底座上诱发同一行为。</p>
+      <p>研究者在 10 个窄范围微调的受控模型中都找到了通过干预验证的候选。既有 Crosscoder 变体在同一标准下覆盖 4–6 个模型。用两个相同的 Llama-3.1-8B-Instruct 检查点跑同一流程时，没有潜变量通过验证。论文另用一个通用指令微调模型对比较字典利用率与重构质量，行为干预的比较集中于上述受控模型。 <a href="https://aclanthology.org/2026.emnlp-main.2453/" target="_blank" rel="noopener noreferrer">Kassem 等，EMNLP 2026</a></p>
+    </div>
+    <div class="reading-links"><a href="finetuning-attribution.html">微调归因与训练数据干预</a><a href="grokking.html#modular-ablation">模加法的频率与交叉项干预</a></div>
+  </section>
+  <section class="section" aria-labelledby="refusal-direction">
+    <div class="section-heading"><span class="section-number">09 / REFUSAL DIRECTION</span><h2 id="refusal-direction">拒答方向怎样影响模型生成的回复？</h2></div>
+    <div class="prose">
+      <p>应用显示拒答时，先追踪文字的来源。聊天模板把系统提示、用户消息和角色标记组织成模型输入。模型根据这个输入逐 token 生成回复，可能直接生成一段拒答。服务层也可以在生成前拦截请求，或在生成后拦截、替换回复。归因时应核对模型实际收到的输入、生成的文本和服务层的判定。</p>
+    </div>
+    <div class="compare-wrap">
+      <table aria-label="影响模型生成的三种改动">
+        <thead><tr><th scope="col">改动方式</th><th scope="col">改变了什么</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">SFT 或偏好训练</th><td>SFT 从示范回复获得监督，偏好训练可以用回复之间的比较作训练信号。两者都可以更新底座参数或训练适配器。启用 LoRA 会把学到的低秩分支加到原有线性映射上。</td></tr>
+          <tr><th scope="row">推理时干预激活</th><td>固定模型参数，在一次前向运行中改变指定位置的中间状态。</td></tr>
+          <tr><th scope="row">直接编辑权重</th><td>按指定规则改变参数值。加载编辑后的权重时，前向计算直接使用新参数。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="prose">
+      <p>Arditi 等在 13 个开放权重聊天模型中各定位了一个残差流方向，最大模型有 720 亿参数。在所测设置中，增强该方向的激活会增加对无害请求的拒答，去除该方向的分量会减少对有害请求的拒答。两组干预为这个分量参与生成拒答提供了因果证据。 <a href="https://proceedings.neurips.cc/paper_files/paper/2024/hash/f545448535dfde4f9786555403ab7c49-Abstract-Conference.html" target="_blank" rel="noopener noreferrer">Arditi 等，NeurIPS 2024</a></p>
+    </div>
+    <figure class="math-block">
+      <div class="math-display" data-math>\begin{aligned}
+P &amp;= I-uu^\top, &amp; W' &amp;= PW,\\
+\Delta W &amp;= -u(u^\top W), &amp; \operatorname{rank}(\Delta W) &amp;\le 1.
+\end{aligned}</div>
+      <figcaption>设 <span data-math="inline">u</span> 为残差空间中的单位向量，<span data-math="inline">W</span> 为一个写入残差流的矩阵。投影 <span data-math="inline">P</span> 去掉该写入的 <span data-math="inline">u</span> 分量。矩阵改变量是列向量与行向量的外积，所以每个矩阵的更新秩至多为 1。</figcaption>
+    </figure>
+    <div class="prose">
+      <p>设写入前的残差为 <span data-math="inline">h</span>，新贡献为 <span data-math="inline">Wx</span>。投影整个和，得到 <span data-math="inline">P(h+Wx)=Ph+(PW)x</span>。只编辑这一个矩阵，得到 <span data-math="inline">h+(PW)x</span>，因此两者相等需要 <span data-math="inline">Ph=h</span>。例如 <span data-math="inline">h=(2,0)^\top</span>、<span data-math="inline">Wx=(3,4)^\top</span> 时，从新写入去掉第一轴分量，得到 <span data-math="inline">(2,4)^\top</span>。投影整个和，才得到 <span data-math="inline">(0,4)^\top</span>。比较完整模型里的两类干预时，还要算上初始残差、其他写入分支和偏置。</p>
+      <p>Zhao 等用反转回答标签的实验检验危害性表征和拒答选择。实验把通常伴随拒答的否定词用作“无害”判断的标签。干预危害性方向可以改变模型对输入的判断，干预拒答方向主要影响生成拒答措辞的倾向。 <a href="https://proceedings.neurips.cc/paper_files/paper/2025/hash/cd18539787d90e1d682d557c2c71b534-Abstract-Conference.html" target="_blank" rel="noopener noreferrer">Zhao 等，NeurIPS 2025</a></p>
+      <p>Joad 等在三个指令微调模型中发现，安全原因、信息不足等类别对应的拒答方向在几何上有差异。沿这些方向做线性干预时，有害请求的拒答率与无害请求的过度拒答率都随干预强度增加而上升，各方向呈现相近的权衡。即使拒答率相近，拒答理由和措辞也随方向而变。 <a href="https://aclanthology.org/2026.emnlp-main.2606/" target="_blank" rel="noopener noreferrer">Joad 等，EMNLP 2026</a></p>
+      <p>评估时可分别记录模型对请求的危害性判断、实际选择的回应方式，以及回答的正确性、相关性和安全性。XSTest 用措辞相近的安全与不安全请求检查过度拒答，便于分组统计无害请求的误拒率和有害请求的拒答率。 <a href="https://aclanthology.org/2024.naacl-long.301/" target="_blank" rel="noopener noreferrer">Röttger 等，NAACL 2024</a></p>
+    </div>
+    <div class="reading-links"><a href="model-editing.html#preserve-keys">低秩编辑怎样约束其他输入</a><a href="lora-mechanics.html">LoRA 的可训练低秩分支</a></div>
   </section>
 </div>

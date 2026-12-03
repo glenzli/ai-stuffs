@@ -242,6 +242,44 @@ J(\theta)&amp;=\mathbb E_{y\sim\pi_\theta(\cdot\mid x)}[R(y)]\\
       <p class="source-note">来源：<a href="https://arxiv.org/html/2507.18071v2">GSPO v2</a>、<a href="https://arxiv.org/html/2511.20347v2">SAPO v2 第 3 节式 5–8</a>。论文中的任务收益属于作者报告，不能从这三个比率推得。</p>
       <details><summary>核验这组固定输入的数值</summary><p>在仓库根目录运行下列命令。检查会用有限差分复算软门控导数，并核对表格、现有硬裁剪实现与关键步数算例；它不调用模型或 GPU。</p><pre class="decision-code"><code>node artifacts/training-research-20261030T033831Z/mechanism-check.mjs</code></pre></details>
     </section></div>
+    <div class="modern-page">
+    <section class="section" aria-labelledby="rl-critical-decisions">
+      <div class="section-heading">
+        <h2 id="rl-critical-decisions">RL 的收益来自哪些决策？给底座同样预算能搜到吗？</h2>
+      </div>
+      <div class="prose">
+        <p>Zhang 等在 120 道 AIME 题上对照 Qwen3-4B 底座及其 RL 版本。作者报告，同前缀下仅在两模型贪心首选分歧时借用 RL token，动了约 4% 的生成位置，恢复了 90.5% 的 pass@1 增量。该方法每步都查询两个模型，论文的尝试次数对齐比较因此有不同的前向成本。<a href="https://arxiv.org/abs/2610.24663">Zhang 等，2026</a></p>
+        <p>Sun 等沿着解码策略与推理预算两条轴比较底座与 RL，在给定任务和模型下测量底座搜索能达到哪段 RL 表现。这里用可穷举的小任务分别检验动作替换、低概率成功轨迹和同前向预算搜索。<a href="https://arxiv.org/abs/2609.01274">Sun 等，2026</a></p>
+      </div>
+
+      <h3>先配对训练，再用留出图比较</h3>
+      <div class="prose">
+        <p>每张图有三条轨道和六次移动。给定起点，每次输出 A 或 B，从当前节点沿对应的有向边前进。通过要求第 3 步经过指定关卡，第 6 步停在指定终点。单独报告终点正确率，可以看到多少输出虽然抵达终点，却错过途中关卡。采样图时只保留有解的任务，训练、试跑和正式评估按图拓扑分开。</p>
+        <p>策略是六个系数共享的线性打分器。每步用已生成前缀决定当前节点，再根据局部图特征为两个动作打分。特征包含随机路标、是否留在原轨道、落点是否在下一个目标轨道、一步能否抵达，以及离关卡或终点恰有两步时该分支能否在两步内抵达，外加 A 动作的偏置。两个 token 始终都可采样。底座先模仿偏向路标和一步达标的带噪示范，再从各自的底座权重起步做终局奖励训练。</p>
+        <p>每批在同一张训练图上用当前策略采多条完整轨迹，验收通过记 1，其余记 0。用同组其他轨迹的平均奖励作基线，对采样动作的对数概率求策略梯度，每批更新一次。</p>
+      </div>
+      <figure class="math-block">
+        <div class="math-display" data-math>\hat A_i=R_i-\frac{1}{G-1}\sum_{j\ne i}R_j,\qquad
+          \mathcal L=-\operatorname{mean}_i\!\left[\hat A_i\sum_{t=1}^{6}\log\pi_\theta(a_{i,t}\mid x,a_{i,&lt;t})\right]</div>
+        <figcaption>这里使用带留一奖励基线的 REINFORCE。整条路线只给一次奖励，图上的动作特征在底座和 RL 条件中相同。</figcaption>
+      </figure>
+      <div class="prose">
+        <p>在线替换让两个版本看同一个已经生成的前缀。遇到首个符合试跑阈值的分歧，即 RL 首选比另一个动作的 logit 高出至少该阈值时，借用该 RL 动作。每条轨迹至多更换一次，后缀继续由底座生成。另做只在首步或预先抽定一步借用的对照。</p>
+        <p>底座树搜索从贪心路线开始，再按底座给出的一串动作的累计概率展开候选前缀。一次策略前向读取一个模型在一个前缀处的两个 logits。搜索展开最后一步时共享一次前向，得到两个要分别验收的候选。最终输出优先选通过的候选，再按底座概率排序。验收次数单独列出，预算单位覆盖这些小策略的前向决策。</p>
+      </div>
+      {{rlCriticalDecisionsResults}}
+      <div class="prose">
+        <p>最后一张表从每道题穷举得到的单次通过概率 <span class="math-inline" data-math="inline">p</span> 出发，先计算独立尝试 k 次的通过概率 <span class="math-inline" data-math="inline">1-(1-p)^k</span>，再跨题取平均。</p>
+        <p>在这一任务中，训练能把概率集中到原本可生成但容易错过的路线。这里的两跳可达性由图显式算出，实验能观察终局奖励如何重新加权这些局部特征。结论对应这个固定的动作空间、留出图分布和搜索方案。</p>
+      </div>
+      <details>
+        <summary>从保存的权重和图重算结果</summary>
+        <p>下载包包含正式与试跑的图、权重、训练更新摘要与抽样轨迹，以及正式评估的逐题解码、单步分支、搜索轨迹和穷举概率。解压后用固定环境运行下列命令复核冻结权重上的读出。</p>
+        <pre class="chain-code"><code>python -B source/scripts/rl-critical-decisions-lab.py --verify rl-critical-decisions</code></pre>
+      </details>
+      {{experimentSources}}
+    </section>
+    </div>
     <section class="section" aria-labelledby="evidence-title">
       <div class="section-heading">
         <div>

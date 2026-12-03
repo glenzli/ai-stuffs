@@ -1,0 +1,66 @@
+<div class="modern-page">
+  <section class="page-intro">
+    <div>
+      <h1>模型什么时候<span class="accent-text">学会模加法</span>？</h1>
+      <p class="lede">用一个只有平方激活的小网络学习模加法。每隔一段时间保存权重，比较训练拟合、未见题表现，以及输出中可由同一个周期函数解释的部分。</p>
+    </div>
+    <aside class="intro-aside"><p class="micro-label">小模型实测</p><p>同一配置训练三个种子。沿 checkpoint 看中间结构，再在末步直接移除它。</p></aside>
+  </section>
+
+  <section class="section" aria-labelledby="modular-addition-run">
+    <div class="section-heading">
+      <h2 id="modular-addition-run">训练题早就会了，未见题什么时候会？</h2>
+    </div>
+    <div class="prose">
+      <p>输入是 0 到 30 的两个整数 <span class="math-inline" data-math="inline">a,b</span>，目标是 <span class="math-inline" data-math="inline">(a+b)\bmod 31</span>。两个位置各有一张独立的嵌入表，隐藏层宽度 96。每个种子从 961 个有序对中抽 528 个训练，剩下 433 个全部用于评估。拆分单位是有序对，某个测试对的反序可能已在训练集里。</p>
+    </div>
+    <figure class="math-block">
+      <div class="math-display" data-math>\ell_c(a,b)=\sum_{j=1}^{96}W_{jc}\bigl(U_{aj}+V_{bj}\bigr)^2</div>
+      <figcaption>每一步用同一批训练题计算 31 类交叉熵，使用 AdamW 更新三张表。平方激活给两个输入提供了显式的交叉项。</figcaption>
+    </figure>
+    {{grokkingTrajectory}}
+    <div class="prose">
+      <p>三个种子在第 50 步的训练准确率已经过 95%，此时未见题只对 4 到 7 道。到了第 100 步，未见准确率仍不足 10%，按模和组织的分量已占中心化 logit 能量约 18% 到 23%。未见准确率在数千步后才首次过 95%，其中两个种子在末步回落到阈值以下。准确率曲线和结构指标都保留原始测点，便于看见阈值两侧的变化。</p>
+      <p>小型算法任务上，训练集已经拟合后才出现明显泛化，被称为 grokking。Nanda 等在一层 Transformer 中追踪到了与模加法有关的傅里叶分量，并干预这些分量。这里借鉴平方 MLP 和傅里叶分析，分别记录延迟泛化与频率干预。 <a href="https://arxiv.org/abs/2301.05217">Nanda 等，ICLR 2023</a> · <a href="https://arxiv.org/abs/2301.02679">Gromov，2023</a></p>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="modular-structure">
+    <div class="section-heading"><h2 id="modular-structure">怎样量出模型已经形成的加法结构？</h2></div>
+    <div class="prose">
+      <p>同一输入的所有 logits 同时加一个常数，预测分布不变。先对每个输入沿候选标签 <span class="math-inline" data-math="inline">c</span> 减去均值，得到 <span class="math-inline" data-math="inline">L_{abc}</span>。若某部分计算只看候选答案与真答案的模差 <span class="math-inline" data-math="inline">t=(a+b-c)\bmod p</span>，它在同一模差下的分数就一致。把同一模差下的所有分数平均，可以提取这种结构。</p>
+    </div>
+    <figure class="math-block">
+      <div class="math-display" data-math>\begin{aligned}
+        g_t &amp;= \frac{1}{p^2}\sum_{a,b}L_{a,b,(a+b-t)\bmod p},\\
+        E &amp;= \frac{p^2\sum_t g_t^2}{\sum_{a,b,c}L_{abc}^2}.
+      \end{aligned}</div>
+      <figcaption>将所有三元组等权计入时，组均值给出到「只依赖模差」子空间的正交投影。E 衡量分数结构，选对答案还要求正确标签的分数压过其他候选。</figcaption>
+    </figure>
+    <details class="math-derivation">
+      <summary>怎样从真正的权重算出同一组频率？</summary>
+      <p>让帽子表示带 <span class="math-inline" data-math="inline">1/p</span> 归一化的前向离散傅里叶变换。按各自的整数索引变换 <span class="math-inline" data-math="inline">U,V,W</span>。把 <span class="math-inline" data-math="inline">c=a+b-t</span> 代入 <span class="math-inline" data-math="inline">\widehat g_k</span> 的指数，在非零频率下会出现三个相位因子，分别对应 <span class="math-inline" data-math="inline">a,b,-c</span>。只含一个输入的平方项在另一输入上求和为零，剩下交叉项。</p>
+      <div class="math-display" data-math>\widehat{g}_k = 2\sum_{j=1}^{96}\widehat U_{kj}\,\widehat V_{kj}\,\widehat W_{j,-k},\qquad k\ne 0</div>
+      <p>三个因子分别从模型的两张输入表和读出矩阵取得。脚本在所有保存步数逐一核对这个式子与 logits 投影。因此既能跟踪输出规律，也能找到这些频率通过哪一项进入输出。</p>
+    </details>
+  </section>
+
+  <section class="section" aria-labelledby="modular-ablation">
+    <div class="section-heading"><h2 id="modular-ablation">移除这些计算，未见题会怎样？</h2></div>
+    <p>对每个种子的末步模型，按同一投影中的系数绝对值选取最强和最弱的 5 个正频率。分别在两张输入表中同时移除对应的正、负频率，保留常数项与完整的输出矩阵。另做只保留最强频率和删除平方交叉项的干预。所有干预使用同一份末步权重。</p>
+    {{grokkingInterventions}}
+    <div class="prose">
+      <p>移除最强频率比移除同样数量的最弱频率损失更大，单独保留这 5 个强频率也只保留部分表现。这里控制移除频率的数量，两个干预移除的能量不同。删去交叉项后，模型的每个候选分数只能写成一个关于 <span class="math-inline" data-math="inline">a</span> 的函数与一个关于 <span class="math-inline" data-math="inline">b</span> 的函数之和，未见题准确率跌到 3% 以下。</p>
+      <p>这种加法分数无法在全部有序对上严格选对两个不同标签。固定一个正确模和时，每个 <span class="math-inline" data-math="inline">a</span> 和每个 <span class="math-inline" data-math="inline">b</span> 都恰好出现一次。因而两个标签的分数差，在各自正确的有序对集合上求和会得到同一个值，可是严格选对要求两个和取相反符号。</p>
+      <p>实验跟踪的是固定模数和随机留出的同分布有序对。晚期泛化、表示怎样形成、以及能否推广到不同模数，分别需要证据。这组快照说明这里哪些计算在发挥作用，也保留了尚未被一维模差投影解释的分量。</p>
+    </div>
+    <div class="reading-links"><a href="learning-run.html">看另一种小模型的泛化与失败</a><a href="learning-mechanisms.html#causal-evidence">激活替换怎样提供因果证据</a></div>
+  </section>
+
+  <section class="section" aria-labelledby="grokking-reproduce">
+    <div class="section-heading"><h2 id="grokking-reproduce">重跑训练与核对计算</h2></div>
+    <p>重跑使用固定的 3 个种子、12,000 步全批量 AdamW。下载包含每个测点的权重、曲线及末步所有有序对在各干预下的预测。解压后运行下列命令可从保存的权重重算曲线和干预。</p>
+    <pre class="chain-code"><code>python -B source/scripts/grokking-lab.py --verify grokking</code></pre>
+    {{experimentSources}}
+  </section>
+</div>

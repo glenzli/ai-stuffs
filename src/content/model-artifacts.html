@@ -153,6 +153,126 @@ npm run lab:cpu -- --out-dir /tmp/embedding-cpu-lab</code></pre>
       </div>
     </section>
 
+    <div class="modern-page">
+    <section class="section" aria-labelledby="task-vectors">
+      <div class="section-heading">
+        <h2 id="task-vectors">任务向量怎样组合权重差？</h2>
+        <p>把从同一底座出发的微调结果写成参数位移，再用系数组合这些位移。</p>
+      </div>
+      <figure class="math-block">
+        <div class="math-display" data-math>\Delta_i=\theta_i-\theta_0,\qquad \theta_{\mathrm{mix}}=\theta_0+\sum_i\alpha_i\Delta_i</div>
+        <figcaption>θ₀ 是底座，θᵢ 是第 i 个微调版本。只启用一个方向时，系数 1 重建该微调权重，系数 −1 从底座沿相反方向移动。</figcaption>
+      </figure>
+      <div class="prose">
+        <p>逐元素相减和相加要求各任务版本来自同一底座 revision，并采用同一参数坐标。按张量名对应分片中的参数，核对形状、元素顺序与共享权重。词表张量还要核对 tokenizer 的 ID 映射。 <a href="https://arxiv.org/abs/2212.04089">Ilharco 等，ICLR 2023</a></p>
+        <p>取一个两层标量网络，输入为 1 时输出是两层权重的乘积。底座权重为 (1,1)，任务 A 增加第一层权重 1，任务 B 增加第二层权重 1。单独加任一增量，输出从 1 变为 2。合并时两层权重都变为 2，输出变为 4。</p>
+      </div>
+      <figure class="math-block">
+        <div class="math-display" data-math>\Delta f_{A+B}=4-1=3,\qquad \Delta f_A+\Delta f_B=(2-1)+(2-1)=2</div>
+        <figcaption>两个增量改动不同的参数，两层相乘仍产生交互项。参数相加可以精确计算，任务表现与保留表现需要分别实测。</figcaption>
+      </figure>
+      <div class="prose">
+        <p>保存差量时记录底座和微调权重的 revision 与内容哈希，以及张量键名、形状和精度。应用前核对底座哈希，导出时记录组合系数、计算精度和权重分片索引。重载导出工件，用固定的目标集与保留集比较底座、各单任务模型和合并模型。</p>
+      </div>
+      <div class="reading-links"><a href="model-editing.html#editing-lab">权重写入的局部实验</a><a href="continual-learning.html#unlearning">数据删除的重训参照</a><a href="#parameter-equivalence">参数对齐与合并实测</a></div>
+    </section>
+
+    <section class="section" aria-labelledby="parameter-equivalence">
+      <div class="section-heading">
+        <h2 id="parameter-equivalence">输出相同的两份权重，直接平均会怎样？</h2>
+        <p>同一个函数可以由多套坐标表示。同形张量平均之前，先问各坐标是否在表示同一个内部单元。</p>
+      </div>
+      <div class="prose">
+        <p>在一个逐元素激活的两层 MLP 中，把隐藏单元按置换矩阵 <span class="math-inline" data-math="inline">P</span> 重排。第一层的行和偏置同序重排，第二层的列也要同步。对实数运算，<span class="math-inline" data-math="inline">\sigma(Pz)=P\sigma(z)</span> 且 <span class="math-inline" data-math="inline">P^\top P=I</span>，因此这一变换对任意输入都保留整块 MLP 的输出。</p>
+      </div>
+      <figure class="math-block">
+        <div class="math-display" data-math>W_2P^\top\,\sigma(PW_1x+Pb_1)+b_2
+          =W_2\,\sigma(W_1x+b_1)+b_2</div>
+        <figcaption>这里改变隐藏坐标，进入与离开 MLP 的坐标都保持原样。用浮点数计算时，改变求和顺序可带来舍入差。</figcaption>
+      </figure>
+      <div class="prose">
+        <p>把对所有输入给出同样 logits 的参数归为一个等价类。参数中点是否能定义为等价类上的运算，取决于换一个代表元后，中点是否仍在原来的等价类里。下面比较原模型与自身的中点，以及原模型与它的等价重排版本的中点。</p>
+        <p>沿用微调归因的三份 C0F1 checkpoint。每份都翻转两个 block 中 MLP 的隐藏单元顺序，分别评估原模型、重排模型、直接平均，以及先用已知逆置换对齐再平均。每份覆盖 24 个原问法、24 个改写问法和 48 个未见有序对。</p>
+      </div>
+      {{parameterEquivalenceResults}}
+      <div class="prose">
+        <p>重排后的生成与原模型一致，直接平均却损失了一批完整回答。逆置换已知时可以逐张量恢复原模型。这个对照只用同一 checkpoint 的两种表示。合并独立训练的模型，还要判断这些权重能对齐到什么程度，并检验中点的实际行为。</p>
+        <p>Git Re-Basin 研究了怎样寻找改善合并的隐藏单元置换。后续工作专门分析 Transformer 的置换与连续对称，进一步研究这些对称如何影响权重之间的线性路径。 <a href="https://arxiv.org/abs/2209.04836">Ainsworth 等，ICLR 2023</a> · <a href="https://papers.nips.cc/paper_files/paper/2025/hash/c6eadcc507edc04c1baf00f05cd18b1a-Abstract-Conference.html">Theus 等，NeurIPS 2025</a></p>
+        <p>下载后可用保存的 C0F1 权重重算四组的逐题输出与 logits。</p>
+      </div>
+      <pre class="chain-code"><code>python -B source/scripts/parameter-equivalence-lab.py --input-dir source/inputs --verify parameter-equivalence</code></pre>
+      {{experimentSources}}
+    </section>
+
+    <section class="section" aria-labelledby="initialization-fingerprint">
+      <div class="section-heading">
+        <h2 id="initialization-fingerprint">从发布权重核对 GPU 初始化布局</h2>
+        <p>公开权重中的未使用词表行有时保留初值。用候选布局重生成这些行，可以核对它们的位模式与相关性。</p>
+      </div>
+
+      <div class="prose">
+        <p>以 PyTorch 2.9.0 的 CUDA 正态填充为例，一次 kernel 启动的线程数 T 取决于张量元素数和设备属性。对足够大的连续张量，T 达到 SM 数 × 每 SM 最大线程数。固定 seed 与生成器偏移时，每个线程使用固定的 Philox 子序列。设备改变 T 时，随机抽样结果按不同间隔写回。<a href="https://github.com/pytorch/pytorch/blob/v2.9.0/aten/src/ATen/native/cuda/DistributionTemplates.h#L33-L91">PyTorch 2.9.0 源码</a></p>
+      </div>
+      <figure class="math-block">
+        <div class="math-display" data-math>i=rd+c,\qquad t=i\bmod T,\qquad k=\left\lfloor i/T\right\rfloor</div>
+        <figcaption>零起始的元素位置 i 由行 r、列 c 和行宽 d 决定。线程 t 将其第 k 个抽样结果写到此位置。若 d=4,096，线程 2 的第二个结果在 T=270,336 时落在第 66 行第 2 列，在 T=303,104 时落在第 74 行第 2 列。两种布局共有的第一段条纹无法区分这两个候选。</figcaption>
+      </figure>
+      <div class="prose">
+        <p><strong>哪些行会留下初值？</strong>未绑定的输入 embedding 中，从未作为输入查表的 ID 不产生查表梯度。若该行也没有其他梯度或优化器历史，且整张表参与 AdamW 的解耦权重衰减，衰减可缩小这一行而保留方向。绑定到输出层时，即使某个 ID 从未出现，只要该类别参与 softmax，也会收到输出梯度。范数接近初始化时的 σ√d 只能用于筛选候选行。</p>
+        <p>固定 checkpoint revision、张量名、形状、分片、初始化分布、初始化与发布 dtype、seed 和偏移，重生成第一段条纹之后的候选行。先用一组行选择布局，再用留出的行复验，并检查换布局与 seed + 1 的结果。逐位一致支持初值重现。衰减后的方向、只剩符号的行和已训练行的微弱相关分别提供较弱的证据。<a href="https://unemploymentlabs.com/checkpoint-forensics">DePue，2026-11-12</a> · <a href="https://01.me/2026/11/checkpoint-forensics/">Li，2026-11-13</a></p>
+      </div>
+
+      <h3>物理 GPU 上的核对结果</h3>
+      <div class="compare-wrap">
+        <table class="exact-small-table">
+          <thead><tr><th scope="col">发布权重</th><th scope="col">原报告的实测卡</th><th scope="col">原版 PyTorch 读数</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">DeepSeek-V3-Base</th><td>H100，270,336 线程</td><td>57,344 / 57,344 个元素逐位一致（8 行）</td></tr>
+            <tr><th scope="row">DeepSeek-V4-Flash</th><td>B300，303,104 线程</td><td>461 / 469 个选定行的 Pearson r &gt; 0.99，其中 445 整行逐位一致</td></tr>
+            <tr><th scope="row">Kimi K3</th><td>GB200，311,296 线程</td><td>13 / 13 个保留行重现</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="source-note">两版 DeepSeek 均用 seed 953049583，交换 H100 与 B300 后各命中 0 行。三项测试将各自 seed 加 1，均命中 0 行。<a href="https://unemploymentlabs.com/checkpoint-forensics">原报告的实卡验证</a> · <a href="https://github.com/macrogrants/checkpoint-forensics/tree/b633870c4a8b0f85d70026b7f77f7d0858358f89">固定脚本及行样本 b633870</a></p>
+
+      <details>
+        <summary>在 CPU 重算 V3 的 8 行</summary>
+        <p>在固定代码版本的根目录运行以下命令。默认读取随代码发布的 V3 行样本并校验 BF16 内容的 SHA-256。只运行 V3 时，有 NumPy 即可离线重算。</p>
+        <pre class="chain-code"><code>env -u REFETCH python replay.py DeepSeek-V3-Base</code></pre>
+        <p>本站在 macOS arm64、Python 3.12.13、NumPy 2.3.4 上跑得 132 SM、8 / 8 行命中，中位 Pearson r=0.999999，seed + 1 的中位 r=−0.0038。以 CPU 上的 PyTorch 2.9.0 补做 BF16 舍入后，270,336 线程布局有 57,322 / 57,344 个元素逐位相同（22 个不同），303,104 布局和 seed + 1 两项对照各有 0 / 8 行达到 r &gt; 0.99。</p>
+        <pre class="chain-code"><code>import json
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from fetch import rows
+from gpuid import corr, draw
+
+model = json.loads(Path("models.json").read_text())[0]
+published = rows(model).astype(np.float32)
+width = model["shape"][1]
+columns = np.arange(width, dtype=np.uint64)
+for threads, seed in [(270336, 953049583), (303104, 953049583), (270336, 953049584)]:
+    row_matches = bit_matches = 0
+    for row, observed in zip(model["rows"], published):
+        z = draw(row * width + columns, threads, seed).astype(np.float32)
+        generated = torch.from_numpy(z * model["std"]).bfloat16().float().numpy()
+        row_matches += corr(observed.astype(np.float64), generated.astype(np.float64)) &gt; 0.99
+        bit_matches += (observed.view(np.uint32) == generated.view(np.uint32)).sum()
+    print(threads, seed, row_matches, bit_matches)</code></pre>
+        <p>CPU 回放使用 NumPy 模拟抽样和变换。读数验证了候选布局与行样本的匹配，也量出了本次模拟与发布值的数值差异。实卡读数来自上表的外部实验。</p>
+      </details>
+
+      <div class="prose">
+        <h3>用已知初值检验归因</h3>
+        <p>EleutherAI 公开了 Pythia-70M 的 <code>step0</code> 权重，并在论文附录 D 表 5 披露使用 40 GB A100。Li 以 seed 3952 和 221,184 线程布局，逐位重现了 <code>gpt_neox.embed_in.weight</code> 全部 25,755,648 个元素。初始化用 FP16，发布张量存为 FP32。固定脚本通过 CUDA PyTorch 与 nvcc 模拟布局，并读取该版本的公开权重。<a href="https://arxiv.org/abs/2304.01373v2">Pythia 论文 v2</a> · <a href="https://github.com/bojieli/checkpoint-forensics/blob/cc35c89a32d6c7875f024a45cce865a37839ab13/scripts/investigations/pythia_step0.py">核对脚本 cc35c89</a> · <a href="https://github.com/bojieli/checkpoint-forensics/blob/cc35c89a32d6c7875f024a45cce865a37839ab13/results/known/pythia_step0.json">逐布局结果</a></p>
+        <p>Li 报告 265 个发布版本中有 185 个读出指纹，对应 125 次不同初始化。证据来源包括 152 个保留行结果、28 个训练过的行结果、4 个仅剩符号的结果和 1 个来自同模型另一发布版的结果。微调可继承底座布局，发布版也可能重写未使用行。Qwen3-235B 早期发布的部分行呈现 CPU 填充，2507 版保留的原行呈现 Hopper 布局。<a href="https://01.me/2026/11/checkpoint-forensics/">独立复现与证据分档</a></p>
+        <p><strong>布局能支持怎样的结论？</strong>H100 SXM、H200 与 H800 SXM 共享同一线程数。调整配置的 AMD MI300X 可以生成 Blackwell 级布局，软件也可以重放这种映射。原报告对 V4-Flash 的两家实卡另做了数值对照。在 377 个厂商结果不同的位置，发布值有 363 个吻合 NVIDIA、0 个吻合 AMD。Kimi K2.7-Code 新增行同时含继承值与另一布局的抽样值，这也符合 checkpoint 线性混合。全程训练设备、设备配比、地点以及后训练数据仍需独立记录来确定。若无匹配，原因可能是其他随机填充路径、信号丢失或搜索范围有限。<a href="https://unemploymentlabs.com/checkpoint-forensics">原报告的设备对照</a> · <a href="https://01.me/2026/11/checkpoint-forensics/">独立复现的混合案例与局限</a></p>
+      </div>
+    </section>
+    </div>
+
     <section class="section next-lesson">
       <div>
         <p class="eyebrow">NEXT / RUN IT ACROSS DEVICES</p>

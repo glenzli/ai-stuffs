@@ -608,6 +608,402 @@
         "sha256": "8d12602375127abb977011fbcf5ad345bb5dcba08ebe28d903be66ed4e6aa10b",
         "target": "src/scripts/features/padding-inference-data.js"
       }
+    },
+    "finetuning-attribution": {
+      "id": "finetuning-attribution",
+      "title": "小 decoder 的微调数据归因、反事实重训与激活替换",
+      "pages": [
+        "finetuning-attribution"
+      ],
+      "schema": "finetuning-attribution-v1",
+      "status": "passed",
+      "runtime": {
+        "deterministic_algorithms": true,
+        "device": "cpu",
+        "dtype": "float32",
+        "machine": "arm64",
+        "numpy": "2.3.4",
+        "platform": "macOS-27.0.1-arm64-arm-64bit",
+        "python": "3.12.13",
+        "threads": 1,
+        "torch": "2.9.0",
+        "torch_build": "PyTorch built with:\n  - GCC 4.2\n  - C++ Version: 201703\n  - clang 15.0.0\n  - OpenMP 201811\n  - LAPACK is enabled (usually provided by MKL)\n  - NNPACK is enabled\n  - CPU capability usage: DEFAULT\n  - Build settings: BLAS_INFO=accelerate, BUILD_TYPE=Release, COMMIT_SHA=0fabc3ba44823f257e70ce397d989c8de5e362c1, CXX_COMPILER=/usr/bin/c++, CXX_FLAGS= -fvisibility-inlines-hidden -DUSE_PTHREADPOOL -DNDEBUG -DUSE_KINETO -DLIBKINETO_NOCUPTI -DLIBKINETO_NOROCTRACER -DLIBKINETO_NOXPUPTI=ON -DUSE_PYTORCH_QNNPACK -DAT_BUILD_ARM_VEC256_WITH_SLEEF -DUSE_XNNPACK -DUSE_PYTORCH_METAL_EXPORT -DSYMBOLICATE_MOBILE_DEBUG_HANDLE -DUSE_COREML_DELEGATE -O2 -fPIC -DC10_NODEPRECATED -Wall -Wextra -Werror=return-type -Werror=non-virtual-dtor -Werror=braced-scalar-init -Werror=range-loop-construct -Werror=bool-operation -Wnarrowing -Wno-missing-field-initializers -Wno-unknown-pragmas -Wno-unused-parameter -Wno-strict-overflow -Wno-strict-aliasing -Wvla-extension -Wsuggest-override -Wnewline-eof -Winconsistent-missing-override -Winconsistent-missing-destructor-override -Wno-pass-failed -Wno-error=old-style-cast -Wconstant-conversion -Qunused-arguments -faligned-new -fno-math-errno -fno-trapping-math -Werror=format -DUSE_MPS -Wno-missing-braces, LAPACK_INFO=accelerate, TORCH_VERSION=2.9.0, USE_CUDA=OFF, USE_CUDNN=OFF, USE_CUSPARSELT=OFF, USE_EIGEN_FOR_BLAS=ON, USE_GFLAGS=OFF, USE_GLOG=OFF, USE_GLOO=ON, USE_MKL=OFF, USE_MKLDNN=OFF, USE_MPI=OFF, USE_NCCL=OFF, USE_NNPACK=ON, USE_OPENMP=ON, USE_ROCM=OFF, USE_ROCM_KERNEL_ASSERT=OFF, USE_XCCL=OFF, USE_XPU=OFF, \n"
+      },
+      "created_at": "2026-12-01T06:50:57.186Z",
+      "command": "node scripts/run-finetuning-attribution.mjs --out-dir artifacts/finetuning-attribution-20261201",
+      "report": {
+        "path": "artifacts/finetuning-attribution-20261201/finetuning-attribution/report.json",
+        "bytes": 319344,
+        "sha256": "6068ad4771fe72a73993c26004caf2e6ccaa3b8141724232674a259087e85183"
+      },
+      "archive": {
+        "path": "artifacts/finetuning-attribution-20261201/downloads/finetuning-attribution-sources.tar.gz",
+        "bytes": 2233314,
+        "sha256": "cf6e70719d35179d28fd5b8ccd79c3e220688996f57d629e1852d96020cb3ab1"
+      },
+      "checksums": {
+        "path": "artifacts/finetuning-attribution-20261201/finetuning-attribution/SHA256SUMS",
+        "bytes": 1332,
+        "sha256": "66fa60d751118ee4be3f31bd78e572b1861f0581c864657a08f2ccc9c3e97298"
+      },
+      "source": {
+        "path": "artifacts/finetuning-attribution-20261201/SOURCE-SHA256SUMS",
+        "bytes": 632,
+        "sha256": "e9a8aaad316a5215ed04477991ba6075473abf522fe628e8004bb9f41d007e25"
+      },
+      "bundle_root": "artifacts/finetuning-attribution-20261201"
+    },
+    "model-editing": {
+      "id": "model-editing",
+      "title": "小 decoder 的秩一权重编辑、保留约束与自由生成",
+      "pages": [
+        "model-editing"
+      ],
+      "schema": "model-editing-v1",
+      "status": "passed",
+      "runtime": {
+        "deterministic_algorithms": true,
+        "device": "cpu",
+        "dtype": "float64",
+        "machine": "arm64",
+        "numpy": "2.3.4",
+        "platform": "macOS-27.0.1-arm64-arm-64bit",
+        "python": "3.12.13",
+        "threads": 1,
+        "torch": "2.9.0",
+        "torch_build": "PyTorch built with:\n  - GCC 4.2\n  - C++ Version: 201703\n  - clang 15.0.0\n  - OpenMP 201811\n  - LAPACK is enabled (usually provided by MKL)\n  - NNPACK is enabled\n  - CPU capability usage: DEFAULT\n  - Build settings: BLAS_INFO=accelerate, BUILD_TYPE=Release, COMMIT_SHA=0fabc3ba44823f257e70ce397d989c8de5e362c1, CXX_COMPILER=/usr/bin/c++, CXX_FLAGS= -fvisibility-inlines-hidden -DUSE_PTHREADPOOL -DNDEBUG -DUSE_KINETO -DLIBKINETO_NOCUPTI -DLIBKINETO_NOROCTRACER -DLIBKINETO_NOXPUPTI=ON -DUSE_PYTORCH_QNNPACK -DAT_BUILD_ARM_VEC256_WITH_SLEEF -DUSE_XNNPACK -DUSE_PYTORCH_METAL_EXPORT -DSYMBOLICATE_MOBILE_DEBUG_HANDLE -DUSE_COREML_DELEGATE -O2 -fPIC -DC10_NODEPRECATED -Wall -Wextra -Werror=return-type -Werror=non-virtual-dtor -Werror=braced-scalar-init -Werror=range-loop-construct -Werror=bool-operation -Wnarrowing -Wno-missing-field-initializers -Wno-unknown-pragmas -Wno-unused-parameter -Wno-strict-overflow -Wno-strict-aliasing -Wvla-extension -Wsuggest-override -Wnewline-eof -Winconsistent-missing-override -Winconsistent-missing-destructor-override -Wno-pass-failed -Wno-error=old-style-cast -Wconstant-conversion -Qunused-arguments -faligned-new -fno-math-errno -fno-trapping-math -Werror=format -DUSE_MPS -Wno-missing-braces, LAPACK_INFO=accelerate, TORCH_VERSION=2.9.0, USE_CUDA=OFF, USE_CUDNN=OFF, USE_CUSPARSELT=OFF, USE_EIGEN_FOR_BLAS=ON, USE_GFLAGS=OFF, USE_GLOG=OFF, USE_GLOO=ON, USE_MKL=OFF, USE_MKLDNN=OFF, USE_MPI=OFF, USE_NCCL=OFF, USE_NNPACK=ON, USE_OPENMP=ON, USE_ROCM=OFF, USE_ROCM_KERNEL_ASSERT=OFF, USE_XCCL=OFF, USE_XPU=OFF, \n"
+      },
+      "created_at": "2026-12-01T07:23:20.704Z",
+      "command": "node scripts/run-model-editing-lab.mjs --out-dir artifacts/model-editing-20261201",
+      "report": {
+        "path": "artifacts/model-editing-20261201/model-editing/report.json",
+        "bytes": 59189,
+        "sha256": "93263284c85d38717ca5878cb9973af07c3f6d596c47fea8c3be88d21ebdc110"
+      },
+      "archive": {
+        "path": "artifacts/model-editing-20261201/downloads/model-editing-sources.tar.gz",
+        "bytes": 887796,
+        "sha256": "333ff42d5348f10c465b4c8bfa304afb2fcbccaf7b3044b632fe80e9432afee4"
+      },
+      "checksums": {
+        "path": "artifacts/model-editing-20261201/model-editing/SHA256SUMS",
+        "bytes": 407,
+        "sha256": "791452afa43054c0dc6b930057616f98b9babccc822c0a573cc16521ef65d998"
+      },
+      "source": {
+        "path": "artifacts/model-editing-20261201/SOURCE-SHA256SUMS",
+        "bytes": 1239,
+        "sha256": "68d0a8aa40ae742a5b81ae57669ea89b73f67a659be63c4930c5936f642554b4"
+      },
+      "bundle_root": "artifacts/model-editing-20261201"
+    },
+    "parameter-equivalence": {
+      "id": "parameter-equivalence",
+      "title": "神经元置换、未对齐合并与参数等价",
+      "pages": [
+        "model-artifacts"
+      ],
+      "schema": "parameter-equivalence-v1",
+      "status": "passed",
+      "runtime": {
+        "python": "3.12.13",
+        "torch": "2.9.0",
+        "numpy": "2.3.4",
+        "platform": "macOS-27.0.1-arm64-arm-64bit",
+        "machine": "arm64",
+        "device": "cpu",
+        "dtype": "float64",
+        "threads": 1,
+        "deterministic_algorithms": true,
+        "torch_build": "PyTorch built with:\n  - GCC 4.2\n  - C++ Version: 201703\n  - clang 15.0.0\n  - OpenMP 201811\n  - LAPACK is enabled (usually provided by MKL)\n  - NNPACK is enabled\n  - CPU capability usage: DEFAULT\n  - Build settings: BLAS_INFO=accelerate, BUILD_TYPE=Release, COMMIT_SHA=0fabc3ba44823f257e70ce397d989c8de5e362c1, CXX_COMPILER=/usr/bin/c++, CXX_FLAGS= -fvisibility-inlines-hidden -DUSE_PTHREADPOOL -DNDEBUG -DUSE_KINETO -DLIBKINETO_NOCUPTI -DLIBKINETO_NOROCTRACER -DLIBKINETO_NOXPUPTI=ON -DUSE_PYTORCH_QNNPACK -DAT_BUILD_ARM_VEC256_WITH_SLEEF -DUSE_XNNPACK -DUSE_PYTORCH_METAL_EXPORT -DSYMBOLICATE_MOBILE_DEBUG_HANDLE -DUSE_COREML_DELEGATE -O2 -fPIC -DC10_NODEPRECATED -Wall -Wextra -Werror=return-type -Werror=non-virtual-dtor -Werror=braced-scalar-init -Werror=range-loop-construct -Werror=bool-operation -Wnarrowing -Wno-missing-field-initializers -Wno-unknown-pragmas -Wno-unused-parameter -Wno-strict-overflow -Wno-strict-aliasing -Wvla-extension -Wsuggest-override -Wnewline-eof -Winconsistent-missing-override -Winconsistent-missing-destructor-override -Wno-pass-failed -Wno-error=old-style-cast -Wconstant-conversion -Qunused-arguments -faligned-new -fno-math-errno -fno-trapping-math -Werror=format -DUSE_MPS -Wno-missing-braces, LAPACK_INFO=accelerate, TORCH_VERSION=2.9.0, USE_CUDA=OFF, USE_CUDNN=OFF, USE_CUSPARSELT=OFF, USE_EIGEN_FOR_BLAS=ON, USE_GFLAGS=OFF, USE_GLOG=OFF, USE_GLOO=ON, USE_MKL=OFF, USE_MKLDNN=OFF, USE_MPI=OFF, USE_NCCL=OFF, USE_NNPACK=ON, USE_OPENMP=ON, USE_ROCM=OFF, USE_ROCM_KERNEL_ASSERT=OFF, USE_XCCL=OFF, USE_XPU=OFF, \n"
+      },
+      "created_at": "2026-12-01T08:36:54.955Z",
+      "command": "node scripts/run-mechanism-labs.mjs --only parameter-equivalence --out-dir artifacts/parameter-equivalence-20261201",
+      "report": {
+        "path": "artifacts/parameter-equivalence-20261201/parameter-equivalence/report.json",
+        "bytes": 31323,
+        "sha256": "0ff2a6cef5cca6f6755ed11ec248e4d09bd06f48a859e27748311fa7cd0f3da1"
+      },
+      "archive": {
+        "path": "artifacts/parameter-equivalence-20261201/downloads/parameter-equivalence-sources.tar.gz",
+        "bytes": 1161483,
+        "sha256": "9b9ca6f7168df019322b1d7bd0750c14e10b229c83b2130860b822dc99d1783e"
+      },
+      "checksums": {
+        "path": "artifacts/parameter-equivalence-20261201/parameter-equivalence/SHA256SUMS",
+        "bytes": 248,
+        "sha256": "e8902e9bd341619d5b1387412aa8a6d1692d79d30457a018b288526665df0f6c"
+      },
+      "source": {
+        "path": "artifacts/parameter-equivalence-20261201/SOURCE-SHA256SUMS",
+        "bytes": 1444,
+        "sha256": "ea4eb2e60b851141974a43c6b34bb97f9d00550fd5e4bd997fb6cd0e9ce65e86"
+      },
+      "bundle_root": "artifacts/parameter-equivalence-20261201"
+    },
+    "grokking": {
+      "id": "grokking",
+      "title": "模加法的延迟泛化与傅里叶干预",
+      "pages": [
+        "grokking"
+      ],
+      "schema": "grokking-v1",
+      "status": "passed",
+      "runtime": {
+        "python": "3.12.13",
+        "torch": "2.9.0",
+        "numpy": "2.3.4",
+        "platform": "macOS-27.0.1-arm64-arm-64bit",
+        "machine": "arm64",
+        "device": "cpu",
+        "dtype": "float32 train / float64 eval",
+        "threads": 1,
+        "deterministic_algorithms": true,
+        "torch_build": "PyTorch built with:\n  - GCC 4.2\n  - C++ Version: 201703\n  - clang 15.0.0\n  - OpenMP 201811\n  - LAPACK is enabled (usually provided by MKL)\n  - NNPACK is enabled\n  - CPU capability usage: DEFAULT\n  - Build settings: BLAS_INFO=accelerate, BUILD_TYPE=Release, COMMIT_SHA=0fabc3ba44823f257e70ce397d989c8de5e362c1, CXX_COMPILER=/usr/bin/c++, CXX_FLAGS= -fvisibility-inlines-hidden -DUSE_PTHREADPOOL -DNDEBUG -DUSE_KINETO -DLIBKINETO_NOCUPTI -DLIBKINETO_NOROCTRACER -DLIBKINETO_NOXPUPTI=ON -DUSE_PYTORCH_QNNPACK -DAT_BUILD_ARM_VEC256_WITH_SLEEF -DUSE_XNNPACK -DUSE_PYTORCH_METAL_EXPORT -DSYMBOLICATE_MOBILE_DEBUG_HANDLE -DUSE_COREML_DELEGATE -O2 -fPIC -DC10_NODEPRECATED -Wall -Wextra -Werror=return-type -Werror=non-virtual-dtor -Werror=braced-scalar-init -Werror=range-loop-construct -Werror=bool-operation -Wnarrowing -Wno-missing-field-initializers -Wno-unknown-pragmas -Wno-unused-parameter -Wno-strict-overflow -Wno-strict-aliasing -Wvla-extension -Wsuggest-override -Wnewline-eof -Winconsistent-missing-override -Winconsistent-missing-destructor-override -Wno-pass-failed -Wno-error=old-style-cast -Wconstant-conversion -Qunused-arguments -faligned-new -fno-math-errno -fno-trapping-math -Werror=format -DUSE_MPS -Wno-missing-braces, LAPACK_INFO=accelerate, TORCH_VERSION=2.9.0, USE_CUDA=OFF, USE_CUDNN=OFF, USE_CUSPARSELT=OFF, USE_EIGEN_FOR_BLAS=ON, USE_GFLAGS=OFF, USE_GLOG=OFF, USE_GLOO=ON, USE_MKL=OFF, USE_MKLDNN=OFF, USE_MPI=OFF, USE_NCCL=OFF, USE_NNPACK=ON, USE_OPENMP=ON, USE_ROCM=OFF, USE_ROCM_KERNEL_ASSERT=OFF, USE_XCCL=OFF, USE_XPU=OFF, \n"
+      },
+      "created_at": "2026-12-01T08:36:54.955Z",
+      "command": "node scripts/run-mechanism-labs.mjs --only grokking --out-dir artifacts/grokking-20261201",
+      "report": {
+        "path": "artifacts/grokking-20261201/grokking/report.json",
+        "bytes": 151689,
+        "sha256": "2e5400038fb5bab67d3b3f3ff1ceddefbbfc8c8f97659f51d79a38ffe3289b7b"
+      },
+      "archive": {
+        "path": "artifacts/grokking-20261201/downloads/grokking-sources.tar.gz",
+        "bytes": 4811657,
+        "sha256": "e20dad15aee91c8fbed199ee779552b621d5d7b4c1cc58c5fa0328043ef7c902"
+      },
+      "checksums": {
+        "path": "artifacts/grokking-20261201/grokking/SHA256SUMS",
+        "bytes": 603,
+        "sha256": "6abf78780f40d1f5285e3e4d0d1841250a671cfa65a769b339d4204214208aef"
+      },
+      "source": {
+        "path": "artifacts/grokking-20261201/SOURCE-SHA256SUMS",
+        "bytes": 609,
+        "sha256": "59bc973dfa7ac2c5f12377e80f0d52bf5a6f9c3eed0785988921375e3bdc3783"
+      },
+      "bundle_root": "artifacts/grokking-20261201"
+    },
+    "reverse-facts": {
+      "id": "reverse-facts",
+      "title": "事实读取的正反方向、候选检索与双向监督",
+      "pages": [
+        "reverse-facts"
+      ],
+      "schema": "reverse-facts-v1",
+      "status": "passed",
+      "runtime": {
+        "python": "3.12.13",
+        "torch": "2.9.0",
+        "numpy": "2.3.4",
+        "platform": "macOS-27.0.1-arm64-arm-64bit",
+        "machine": "arm64",
+        "device": "cpu",
+        "dtype": "float32 train / float64 eval",
+        "threads": 1,
+        "deterministic_algorithms": true,
+        "torch_build": "PyTorch built with:\n  - GCC 4.2\n  - C++ Version: 201703\n  - clang 15.0.0\n  - OpenMP 201811\n  - LAPACK is enabled (usually provided by MKL)\n  - NNPACK is enabled\n  - CPU capability usage: DEFAULT\n  - Build settings: BLAS_INFO=accelerate, BUILD_TYPE=Release, COMMIT_SHA=0fabc3ba44823f257e70ce397d989c8de5e362c1, CXX_COMPILER=/usr/bin/c++, CXX_FLAGS= -fvisibility-inlines-hidden -DUSE_PTHREADPOOL -DNDEBUG -DUSE_KINETO -DLIBKINETO_NOCUPTI -DLIBKINETO_NOROCTRACER -DLIBKINETO_NOXPUPTI=ON -DUSE_PYTORCH_QNNPACK -DAT_BUILD_ARM_VEC256_WITH_SLEEF -DUSE_XNNPACK -DUSE_PYTORCH_METAL_EXPORT -DSYMBOLICATE_MOBILE_DEBUG_HANDLE -DUSE_COREML_DELEGATE -O2 -fPIC -DC10_NODEPRECATED -Wall -Wextra -Werror=return-type -Werror=non-virtual-dtor -Werror=braced-scalar-init -Werror=range-loop-construct -Werror=bool-operation -Wnarrowing -Wno-missing-field-initializers -Wno-unknown-pragmas -Wno-unused-parameter -Wno-strict-overflow -Wno-strict-aliasing -Wvla-extension -Wsuggest-override -Wnewline-eof -Winconsistent-missing-override -Winconsistent-missing-destructor-override -Wno-pass-failed -Wno-error=old-style-cast -Wconstant-conversion -Qunused-arguments -faligned-new -fno-math-errno -fno-trapping-math -Werror=format -DUSE_MPS -Wno-missing-braces, LAPACK_INFO=accelerate, TORCH_VERSION=2.9.0, USE_CUDA=OFF, USE_CUDNN=OFF, USE_CUSPARSELT=OFF, USE_EIGEN_FOR_BLAS=ON, USE_GFLAGS=OFF, USE_GLOG=OFF, USE_GLOO=ON, USE_MKL=OFF, USE_MKLDNN=OFF, USE_MPI=OFF, USE_NCCL=OFF, USE_NNPACK=ON, USE_OPENMP=ON, USE_ROCM=OFF, USE_ROCM_KERNEL_ASSERT=OFF, USE_XCCL=OFF, USE_XPU=OFF, \n"
+      },
+      "created_at": "2026-12-01T08:39:36.465Z",
+      "command": "node scripts/run-mechanism-labs.mjs --only reverse-facts --out-dir artifacts/reverse-facts-20261201",
+      "report": {
+        "path": "artifacts/reverse-facts-20261201/reverse-facts/report.json",
+        "bytes": 26139,
+        "sha256": "766993fb838ef4c08439a44227681a2e7a2bcfdd989d203467e33e1f90b68119"
+      },
+      "archive": {
+        "path": "artifacts/reverse-facts-20261201/downloads/reverse-facts-sources.tar.gz",
+        "bytes": 2276893,
+        "sha256": "654db32e19eaaf4db7e80b2c56b269c50716ac97e94c3f7bddbdfcb8edd94969"
+      },
+      "checksums": {
+        "path": "artifacts/reverse-facts-20261201/reverse-facts/SHA256SUMS",
+        "bytes": 1226,
+        "sha256": "7ab5ca5e108fe7e5acfd350257727d3e28c413f9b6bb842cbf4530f8223c6b97"
+      },
+      "source": {
+        "path": "artifacts/reverse-facts-20261201/SOURCE-SHA256SUMS",
+        "bytes": 717,
+        "sha256": "bff832c840b367f2b1d64f2ee5c0298a0981bbd7f74a071abf997acfca8ddc24"
+      },
+      "bundle_root": "artifacts/reverse-facts-20261201"
+    },
+    "finetuning-linearization": {
+      "id": "finetuning-linearization",
+      "title": "固定雅可比与非线性微调的对照",
+      "pages": [
+        "finetuning-linearization"
+      ],
+      "schema": "finetuning-linearization-v1",
+      "status": "passed",
+      "runtime": {
+        "python": "3.12.13",
+        "torch": "2.9.0",
+        "numpy": "2.3.4",
+        "platform": "macOS-27.0.1-arm64-arm-64bit",
+        "machine": "arm64",
+        "device": "cpu",
+        "dtype": "float32",
+        "threads": 1,
+        "deterministic_algorithms": true,
+        "torch_build": "PyTorch built with:\n  - GCC 4.2\n  - C++ Version: 201703\n  - clang 15.0.0\n  - OpenMP 201811\n  - LAPACK is enabled (usually provided by MKL)\n  - NNPACK is enabled\n  - CPU capability usage: DEFAULT\n  - Build settings: BLAS_INFO=accelerate, BUILD_TYPE=Release, COMMIT_SHA=0fabc3ba44823f257e70ce397d989c8de5e362c1, CXX_COMPILER=/usr/bin/c++, CXX_FLAGS= -fvisibility-inlines-hidden -DUSE_PTHREADPOOL -DNDEBUG -DUSE_KINETO -DLIBKINETO_NOCUPTI -DLIBKINETO_NOROCTRACER -DLIBKINETO_NOXPUPTI=ON -DUSE_PYTORCH_QNNPACK -DAT_BUILD_ARM_VEC256_WITH_SLEEF -DUSE_XNNPACK -DUSE_PYTORCH_METAL_EXPORT -DSYMBOLICATE_MOBILE_DEBUG_HANDLE -DUSE_COREML_DELEGATE -O2 -fPIC -DC10_NODEPRECATED -Wall -Wextra -Werror=return-type -Werror=non-virtual-dtor -Werror=braced-scalar-init -Werror=range-loop-construct -Werror=bool-operation -Wnarrowing -Wno-missing-field-initializers -Wno-unknown-pragmas -Wno-unused-parameter -Wno-strict-overflow -Wno-strict-aliasing -Wvla-extension -Wsuggest-override -Wnewline-eof -Winconsistent-missing-override -Winconsistent-missing-destructor-override -Wno-pass-failed -Wno-error=old-style-cast -Wconstant-conversion -Qunused-arguments -faligned-new -fno-math-errno -fno-trapping-math -Werror=format -DUSE_MPS -Wno-missing-braces, LAPACK_INFO=accelerate, TORCH_VERSION=2.9.0, USE_CUDA=OFF, USE_CUDNN=OFF, USE_CUSPARSELT=OFF, USE_EIGEN_FOR_BLAS=ON, USE_GFLAGS=OFF, USE_GLOG=OFF, USE_GLOO=ON, USE_MKL=OFF, USE_MKLDNN=OFF, USE_MPI=OFF, USE_NCCL=OFF, USE_NNPACK=ON, USE_OPENMP=ON, USE_ROCM=OFF, USE_ROCM_KERNEL_ASSERT=OFF, USE_XCCL=OFF, USE_XPU=OFF, \n"
+      },
+      "created_at": "2026-12-01T09:17:51.935Z",
+      "command": "node scripts/run-mechanism-labs.mjs --only finetuning-linearization --out-dir artifacts/finetuning-linearization-20261201",
+      "report": {
+        "path": "artifacts/finetuning-linearization-20261201/finetuning-linearization/report.json",
+        "bytes": 96366,
+        "sha256": "db48fa35ca8fed873df89ff08920f60230ed8e7c24eda176fac21605457ed8e8"
+      },
+      "archive": {
+        "path": "artifacts/finetuning-linearization-20261201/downloads/finetuning-linearization-sources.tar.gz",
+        "bytes": 5268290,
+        "sha256": "60114031c01cfaa256cc62005504fe7fdda36ef3957f2551d85be4a47579254e"
+      },
+      "checksums": {
+        "path": "artifacts/finetuning-linearization-20261201/finetuning-linearization/SHA256SUMS",
+        "bytes": 1299,
+        "sha256": "0a792f1b58f07ef71b7124882691195d82615d00003ad085102332b7ef0c8386"
+      },
+      "source": {
+        "path": "artifacts/finetuning-linearization-20261201/SOURCE-SHA256SUMS",
+        "bytes": 1669,
+        "sha256": "511323a1efc4dd3cf94cd01df159e8013262ae99a8ebaa2f3e187625e5ebb97d"
+      },
+      "bundle_root": "artifacts/finetuning-linearization-20261201"
+    },
+    "context-rule-inference": {
+      "id": "context-rule-inference",
+      "title": "固定权重的规则选择、训练先验与当前证据",
+      "pages": [
+        "learning-mechanisms"
+      ],
+      "schema": "context-rule-inference-v1",
+      "status": "passed",
+      "runtime": {
+        "python": "3.12.13",
+        "torch": "2.9.0",
+        "numpy": "2.3.4",
+        "platform": "macOS-27.0.1-arm64-arm-64bit",
+        "machine": "arm64",
+        "device": "cpu",
+        "dtype": "float32",
+        "threads": 1,
+        "deterministic_algorithms": true,
+        "torch_build": "PyTorch built with:\n  - GCC 4.2\n  - C++ Version: 201703\n  - clang 15.0.0\n  - OpenMP 201811\n  - LAPACK is enabled (usually provided by MKL)\n  - NNPACK is enabled\n  - CPU capability usage: DEFAULT\n  - Build settings: BLAS_INFO=accelerate, BUILD_TYPE=Release, COMMIT_SHA=0fabc3ba44823f257e70ce397d989c8de5e362c1, CXX_COMPILER=/usr/bin/c++, CXX_FLAGS= -fvisibility-inlines-hidden -DUSE_PTHREADPOOL -DNDEBUG -DUSE_KINETO -DLIBKINETO_NOCUPTI -DLIBKINETO_NOROCTRACER -DLIBKINETO_NOXPUPTI=ON -DUSE_PYTORCH_QNNPACK -DAT_BUILD_ARM_VEC256_WITH_SLEEF -DUSE_XNNPACK -DUSE_PYTORCH_METAL_EXPORT -DSYMBOLICATE_MOBILE_DEBUG_HANDLE -DUSE_COREML_DELEGATE -O2 -fPIC -DC10_NODEPRECATED -Wall -Wextra -Werror=return-type -Werror=non-virtual-dtor -Werror=braced-scalar-init -Werror=range-loop-construct -Werror=bool-operation -Wnarrowing -Wno-missing-field-initializers -Wno-unknown-pragmas -Wno-unused-parameter -Wno-strict-overflow -Wno-strict-aliasing -Wvla-extension -Wsuggest-override -Wnewline-eof -Winconsistent-missing-override -Winconsistent-missing-destructor-override -Wno-pass-failed -Wno-error=old-style-cast -Wconstant-conversion -Qunused-arguments -faligned-new -fno-math-errno -fno-trapping-math -Werror=format -DUSE_MPS -Wno-missing-braces, LAPACK_INFO=accelerate, TORCH_VERSION=2.9.0, USE_CUDA=OFF, USE_CUDNN=OFF, USE_CUSPARSELT=OFF, USE_EIGEN_FOR_BLAS=ON, USE_GFLAGS=OFF, USE_GLOG=OFF, USE_GLOO=ON, USE_MKL=OFF, USE_MKLDNN=OFF, USE_MPI=OFF, USE_NCCL=OFF, USE_NNPACK=ON, USE_OPENMP=ON, USE_ROCM=OFF, USE_ROCM_KERNEL_ASSERT=OFF, USE_XCCL=OFF, USE_XPU=OFF, \n"
+      },
+      "created_at": "2026-12-01T09:20:04.491Z",
+      "command": "node scripts/run-mechanism-labs.mjs --only context-rule-inference --out-dir artifacts/context-rule-inference-20261201",
+      "report": {
+        "path": "artifacts/context-rule-inference-20261201/context-rule-inference/report.json",
+        "bytes": 26409,
+        "sha256": "11a0fa010dde1ff15460c518af15b7f60403d4826f8856e03bb4a88416b5a3f4"
+      },
+      "archive": {
+        "path": "artifacts/context-rule-inference-20261201/downloads/context-rule-inference-sources.tar.gz",
+        "bytes": 2947976,
+        "sha256": "b72bb96f417543b7f149072055274a53ff19e1c259cb8c4c71275f460581bc63"
+      },
+      "checksums": {
+        "path": "artifacts/context-rule-inference-20261201/context-rule-inference/SHA256SUMS",
+        "bytes": 851,
+        "sha256": "268869db4b4b7c3c23479d3b12716d5f7183281c96e4fd3206fedf6805a8923e"
+      },
+      "source": {
+        "path": "artifacts/context-rule-inference-20261201/SOURCE-SHA256SUMS",
+        "bytes": 726,
+        "sha256": "2f797f42ea43231a67182731e1e07e814672ad1707e43ca353ff9d9842eea161"
+      },
+      "bundle_root": "artifacts/context-rule-inference-20261201"
+    },
+    "rl-critical-decisions": {
+      "id": "rl-critical-decisions",
+      "title": "可验证奖励、逐步策略替换与预算匹配的搜索",
+      "pages": [
+        "rl-posttraining"
+      ],
+      "schema": "rl-critical-decisions-v1",
+      "status": "passed",
+      "runtime": {
+        "python": "3.12.13",
+        "torch": "2.9.0",
+        "numpy": "2.3.4",
+        "platform": "macOS-27.0.1-arm64-arm-64bit",
+        "machine": "arm64",
+        "device": "cpu",
+        "dtype": "float32",
+        "threads": 1,
+        "deterministic_algorithms": true,
+        "torch_build": "PyTorch built with:\n  - GCC 4.2\n  - C++ Version: 201703\n  - clang 15.0.0\n  - OpenMP 201811\n  - LAPACK is enabled (usually provided by MKL)\n  - NNPACK is enabled\n  - CPU capability usage: DEFAULT\n  - Build settings: BLAS_INFO=accelerate, BUILD_TYPE=Release, COMMIT_SHA=0fabc3ba44823f257e70ce397d989c8de5e362c1, CXX_COMPILER=/usr/bin/c++, CXX_FLAGS= -fvisibility-inlines-hidden -DUSE_PTHREADPOOL -DNDEBUG -DUSE_KINETO -DLIBKINETO_NOCUPTI -DLIBKINETO_NOROCTRACER -DLIBKINETO_NOXPUPTI=ON -DUSE_PYTORCH_QNNPACK -DAT_BUILD_ARM_VEC256_WITH_SLEEF -DUSE_XNNPACK -DUSE_PYTORCH_METAL_EXPORT -DSYMBOLICATE_MOBILE_DEBUG_HANDLE -DUSE_COREML_DELEGATE -O2 -fPIC -DC10_NODEPRECATED -Wall -Wextra -Werror=return-type -Werror=non-virtual-dtor -Werror=braced-scalar-init -Werror=range-loop-construct -Werror=bool-operation -Wnarrowing -Wno-missing-field-initializers -Wno-unknown-pragmas -Wno-unused-parameter -Wno-strict-overflow -Wno-strict-aliasing -Wvla-extension -Wsuggest-override -Wnewline-eof -Winconsistent-missing-override -Winconsistent-missing-destructor-override -Wno-pass-failed -Wno-error=old-style-cast -Wconstant-conversion -Qunused-arguments -faligned-new -fno-math-errno -fno-trapping-math -Werror=format -DUSE_MPS -Wno-missing-braces, LAPACK_INFO=accelerate, TORCH_VERSION=2.9.0, USE_CUDA=OFF, USE_CUDNN=OFF, USE_CUSPARSELT=OFF, USE_EIGEN_FOR_BLAS=ON, USE_GFLAGS=OFF, USE_GLOG=OFF, USE_GLOO=ON, USE_MKL=OFF, USE_MKLDNN=OFF, USE_MPI=OFF, USE_NCCL=OFF, USE_NNPACK=ON, USE_OPENMP=ON, USE_ROCM=OFF, USE_ROCM_KERNEL_ASSERT=OFF, USE_XCCL=OFF, USE_XPU=OFF, \n"
+      },
+      "created_at": "2026-12-01T09:20:04.491Z",
+      "command": "node scripts/run-mechanism-labs.mjs --only rl-critical-decisions --out-dir artifacts/rl-critical-decisions-20261201",
+      "report": {
+        "path": "artifacts/rl-critical-decisions-20261201/rl-critical-decisions/report.json",
+        "bytes": 24710,
+        "sha256": "e82a192fa55374c26095c65cc91a0455a9bae52121a0d5a8f3fcdd79c101ed0c"
+      },
+      "archive": {
+        "path": "artifacts/rl-critical-decisions-20261201/downloads/rl-critical-decisions-sources.tar.gz",
+        "bytes": 978468,
+        "sha256": "cce1d0fdfb018095926e25385fd34ef45dae0f292b6b2e752b38f3d79e4f6548"
+      },
+      "checksums": {
+        "path": "artifacts/rl-critical-decisions-20261201/rl-critical-decisions/SHA256SUMS",
+        "bytes": 1009,
+        "sha256": "53b1a5e19f1b8338a00b32d6360da52f3eaccedeb36697a9b4e26679680bbcd1"
+      },
+      "source": {
+        "path": "artifacts/rl-critical-decisions-20261201/SOURCE-SHA256SUMS",
+        "bytes": 622,
+        "sha256": "353ccd4dc5d53358e106cbc8cd304f3ba82be5c8529d9f0ae0163c594785a6c0"
+      },
+      "bundle_root": "artifacts/rl-critical-decisions-20261201"
+    },
+    "reasoning-state-tracking": {
+      "id": "reasoning-state-tracking",
+      "title": "状态跟踪中的显式轨迹、占位符与隐藏循环",
+      "pages": [
+        "reasoning-compute"
+      ],
+      "schema": "reasoning-state-tracking-v1",
+      "status": "passed",
+      "runtime": {
+        "python": "3.12.13",
+        "torch": "2.9.0",
+        "numpy": "2.3.4",
+        "platform": "macOS-27.0.1-arm64-arm-64bit",
+        "machine": "arm64",
+        "device": "cpu",
+        "dtype": "float32",
+        "threads": 1,
+        "deterministic_algorithms": true,
+        "torch_build": "PyTorch built with:\n  - GCC 4.2\n  - C++ Version: 201703\n  - clang 15.0.0\n  - OpenMP 201811\n  - LAPACK is enabled (usually provided by MKL)\n  - NNPACK is enabled\n  - CPU capability usage: DEFAULT\n  - Build settings: BLAS_INFO=accelerate, BUILD_TYPE=Release, COMMIT_SHA=0fabc3ba44823f257e70ce397d989c8de5e362c1, CXX_COMPILER=/usr/bin/c++, CXX_FLAGS= -fvisibility-inlines-hidden -DUSE_PTHREADPOOL -DNDEBUG -DUSE_KINETO -DLIBKINETO_NOCUPTI -DLIBKINETO_NOROCTRACER -DLIBKINETO_NOXPUPTI=ON -DUSE_PYTORCH_QNNPACK -DAT_BUILD_ARM_VEC256_WITH_SLEEF -DUSE_XNNPACK -DUSE_PYTORCH_METAL_EXPORT -DSYMBOLICATE_MOBILE_DEBUG_HANDLE -DUSE_COREML_DELEGATE -O2 -fPIC -DC10_NODEPRECATED -Wall -Wextra -Werror=return-type -Werror=non-virtual-dtor -Werror=braced-scalar-init -Werror=range-loop-construct -Werror=bool-operation -Wnarrowing -Wno-missing-field-initializers -Wno-unknown-pragmas -Wno-unused-parameter -Wno-strict-overflow -Wno-strict-aliasing -Wvla-extension -Wsuggest-override -Wnewline-eof -Winconsistent-missing-override -Winconsistent-missing-destructor-override -Wno-pass-failed -Wno-error=old-style-cast -Wconstant-conversion -Qunused-arguments -faligned-new -fno-math-errno -fno-trapping-math -Werror=format -DUSE_MPS -Wno-missing-braces, LAPACK_INFO=accelerate, TORCH_VERSION=2.9.0, USE_CUDA=OFF, USE_CUDNN=OFF, USE_CUSPARSELT=OFF, USE_EIGEN_FOR_BLAS=ON, USE_GFLAGS=OFF, USE_GLOG=OFF, USE_GLOO=ON, USE_MKL=OFF, USE_MKLDNN=OFF, USE_MPI=OFF, USE_NCCL=OFF, USE_NNPACK=ON, USE_OPENMP=ON, USE_ROCM=OFF, USE_ROCM_KERNEL_ASSERT=OFF, USE_XCCL=OFF, USE_XPU=OFF, \n"
+      },
+      "created_at": "2026-12-01T09:19:24.606Z",
+      "command": "node scripts/run-mechanism-labs.mjs --only reasoning-state-tracking --out-dir artifacts/reasoning-state-tracking-20261201",
+      "report": {
+        "path": "artifacts/reasoning-state-tracking-20261201/reasoning-state-tracking/report.json",
+        "bytes": 103321,
+        "sha256": "072588699d9b756a547f2f9013f8effa8a7dffe528f936336a46f2b784a72355"
+      },
+      "archive": {
+        "path": "artifacts/reasoning-state-tracking-20261201/downloads/reasoning-state-tracking-sources.tar.gz",
+        "bytes": 1093007,
+        "sha256": "28cdf5c6c78eb1c7402a20d247f212fe196c5508ded5dc0104f8b692ee76cb8b"
+      },
+      "checksums": {
+        "path": "artifacts/reasoning-state-tracking-20261201/reasoning-state-tracking/SHA256SUMS",
+        "bytes": 1515,
+        "sha256": "f606ef31272c147387ede7751a6bedd60ae3dcf81fabea6605968c04280add08"
+      },
+      "source": {
+        "path": "artifacts/reasoning-state-tracking-20261201/SOURCE-SHA256SUMS",
+        "bytes": 625,
+        "sha256": "5415ea72953fc3da73e809f5b596c3c0d435ff87fe68dcf1843b3523136ef77e"
+      },
+      "bundle_root": "artifacts/reasoning-state-tracking-20261201"
     }
   }
 }

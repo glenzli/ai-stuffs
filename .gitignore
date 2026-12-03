@@ -72,6 +72,8 @@ __pycache__/
 # Accepted experiment bundles (managed by accept-experiment.mjs)
 !/artifacts/accumulation-20261029060154Z/
 !/artifacts/accumulation-20261029060154Z/**
+!/artifacts/context-rule-inference-20261201/
+!/artifacts/context-rule-inference-20261201/**
 !/artifacts/evidence-audit-20261029034521Z/
 /artifacts/evidence-audit-20261029034521Z/*
 !/artifacts/evidence-audit-20261029034521Z/retrieval-comparison/
@@ -88,8 +90,24 @@ __pycache__/
 !/artifacts/extension-20261029T022617Z/retrieval/**
 !/artifacts/filtering-20261029070815Z/
 !/artifacts/filtering-20261029070815Z/**
+!/artifacts/finetuning-attribution-20261201/
+!/artifacts/finetuning-attribution-20261201/**
+!/artifacts/finetuning-linearization-20261201/
+!/artifacts/finetuning-linearization-20261201/**
+!/artifacts/grokking-20261201/
+!/artifacts/grokking-20261201/**
+!/artifacts/model-editing-20261201/
+!/artifacts/model-editing-20261201/**
 !/artifacts/padding-20261029082218Z/
 !/artifacts/padding-20261029082218Z/**
+!/artifacts/parameter-equivalence-20261201/
+!/artifacts/parameter-equivalence-20261201/**
+!/artifacts/reasoning-state-tracking-20261201/
+!/artifacts/reasoning-state-tracking-20261201/**
+!/artifacts/reverse-facts-20261201/
+!/artifacts/reverse-facts-20261201/**
+!/artifacts/rl-critical-decisions-20261201/
+!/artifacts/rl-critical-decisions-20261201/**
 # End accepted experiment bundles
 
 # Reviewed verification evidence; preserve across later experiment adoptions.

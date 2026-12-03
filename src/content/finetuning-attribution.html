@@ -1,0 +1,53 @@
+<div class="modern-page">
+  <section class="page-intro">
+    <div>
+      <h1>微调数据怎样<span class="accent-text">改变模型行为</span></h1>
+      <p class="lede">在一个 checkpoint 上，可以计算一条样本的更新方向。要知道一批数据最终教会了模型什么，还要分别核对行为、训练数据和模型内部的变化。</p>
+    </div>
+    <aside class="intro-aside"><p class="micro-label">小模型实测</p><p>从同一底座分叉，独立改变训练内容和回答格式，再替换训练样本和前向激活。</p></aside>
+  </section>
+
+  <section class="section" aria-labelledby="sample-influence">
+    <div class="section-heading"><h2 id="sample-influence">训练一条样本，另一道题会变好吗？</h2></div>
+    <div class="prose">
+      <p>监督微调（SFT）通常用真实回答前缀预测下一 token，并在有标签的位置计算交叉熵。单个监督位置的 logits 梯度是 <span class="math-inline" data-math="inline">p-e_y</span>。更新由共享网络的反向传播和优化器决定。比较两条样本时，训练样本的梯度给出模型走的方向，评估样本的梯度给出这个方向对它的局部影响。</p>
+    </div>
+    <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
+      g_z &amp;= \nabla_\theta \ell_z(\theta), \qquad g_u=\nabla_\theta\ell_u(\theta),\\
+      \ell_u(\theta-\eta g_z)-\ell_u(\theta) &amp;= -\eta\,g_u^\top g_z + O(\eta^2).
+    \end{aligned}</div><figcaption>固定参数点和训练样本 z，做一次学习率为 η 的普通 SGD。若评估损失在该方向上二阶可导且二阶导有界，余项随 η 二次缩小。正内积预测评估损失下降。</figcaption></figure>
+    <div class="prose">
+      <p>替换 batch 中的一条等权样本时，一阶更新方向由这两条样本的梯度之差决定。样本长度或监督 token 数变化时，先核对损失的归一化分母。梯度余弦另外除以两边的范数，回答的是方向对齐程度。TracIn 沿训练中保存的参数点累加匹配信号，LESS 针对 Adam 与变长指令样本调整了估计方式。它们可以排序大量候选，想知道替换样本在实际多步轨迹上的效应，需要把两条轨迹从共同起点重训并比较。</p>
+      <p>训练历史还可能有多组解释。例如取平方损失 <span class="math-inline" data-math="inline">\ell_y(\theta)=\tfrac12(\theta-y)^2</span>，每个 batch 始终含两条记录。目标值 <span class="math-inline" data-math="inline">(-1,1)</span> 和 <span class="math-inline" data-math="inline">(-2,2)</span> 的等权 batch 梯度都是 <span class="math-inline" data-math="inline">\theta</span>。以同一初值和普通 SGD 更新时，两组数据产生相同的权重轨迹。保存样本 ID、梯度和干预后的结果，会增加可用证据。</p>
+    </div>
+    <div class="reading-links"><a href="finetuning-recipe.html#recipe-record">从训练记录到监督位置</a><a href="lora-mechanics.html">LoRA 怎样约束可训练更新</a><a href="optimization-dynamics.html">从梯度到 AdamW 实际位移</a></div>
+  </section>
+
+  <section class="section" aria-labelledby="finetuning-attribution-results">
+    <div class="section-heading"><h2 id="finetuning-attribution-results">同一个模型，分别教新事实和新格式</h2></div>
+    <p>训练内容和回答格式各有两个水平。同一个种子的四个实验条件从同一底座出发。评估同时关心答出的内容和输出的格式。把加入新事实后的得分与相同格式下的对照相减，就得到该格式中的内容效应。两种格式的内容效应再相减，可以检查这两个训练因素是否相互影响。</p>
+    <figure class="math-block"><div class="math-display" data-math>\Delta_{\mathrm{content}}(f)=m_{1f}-m_{0f}, \qquad
+      \Delta_{\mathrm{interaction}}=(m_{11}-m_{01})-(m_{10}-m_{00}).</div><figcaption>m 是在同一评估拆分和指标上测到的结果，下标依次是是否加入新事实、是否采用新格式。配对在各训练种子内进行。</figcaption></figure>
+    {{finetuningAttributionResults}}
+  </section>
+
+  <section class="section" aria-labelledby="attribution-literature">
+    <div class="section-heading"><h2 id="attribution-literature">研究中怎样把数据、激活和行为连起来？</h2></div>
+    <div class="concept-pairs">
+      <div><h3>给梯度相似度做格式对照</h3><p>Kim 等人在 2026 年 9 月的预印本中独立改变任务和答题格式。同格式数据的校正梯度余弦约为 0.4，同一任务换格式后接近零。样本归因报告可以同时给出跨模板内容得分和格式符合率，避免把格式带来的收益计进内容迁移。</p></div>
+      <div><h3>观察一步更新后的激活</h3><p>Findings EMNLP 2026 的 SMDA 对 Llama‑3.2‑3B‑Instruct 的 200 个 SFT 训练对分别做一步更新，在指定层比较稀疏特征激活和拒答行为的变化。研究报告其中一个 75 特征代理的测试准确率约为 64–70%。适用范围是这个模型、观测层及行为。</p></div>
+      <div><h3>从数据端干预回路形成</h3><p>ICML 2026 的 Mechanistic Data Attribution 在 Pythia 预训练中先用影响函数排序，再定向移除或增补高影响样本，并和随机数据干预比较。改变数据会改变归纳头出现的进程，并伴随上下文学习指标变化。样本内容、回路出现时间和行为测量都可单独比较。</p></div>
+      <div><h3>控制新信息从何处进入模型</h3><p>ICLR 2026 的两阶段实验先训练虚构事实与任意键的对应，再用少量语义问句微调。模型随后能用新措辞提取第二阶段没直接出现的事实。ICML 2026 的 <em>Bits That Count</em> 用可泛化信息量比较调用已有能力与教新能力，在论文的受控任务里，达到相近表现的两种过程所需信息量相差数个数量级。</p></div>
+    </div>
+    <div class="prose">
+      <p>可以按三项观测判断一个微调报告。新格式上答对了多少原题？换询问方式后还能提取多少事实？未见组合还能正确使用多少？前两项有助于定位格式迁移和事实提取，第三项进一步限制可声称的组合泛化范围。在激活替换实验里，把同一输入、同层同位置的向量从供体移植到受体，再用同模型替换核对干预实现。效应的范围由这组输入、替换位置及受体的下游计算共同确定。</p>
+    </div>
+    <div class="reading-links"><a href="learning-mechanisms.html#causal-evidence">检验内部部件的作用</a><a href="paired-evaluation.html">按相同题目配对测量</a><a href="model-editing.html#editing-lab">用同一组 checkpoint 直接编辑权重</a><a href="reverse-facts.html#reverse-facts-experiment">比较正向与反向读取</a><a href="finetuning-linearization.html#linearization-run">用同一底座比较固定雅可比和真实更新</a><a href="learning-run.html">小模型自由生成和长度泛化实测</a></div>
+  </section>
+
+  <section class="section" aria-labelledby="finetuning-attribution-reproduce">
+    <div class="section-heading"><h2 id="finetuning-attribution-reproduce">下载报告并重跑</h2></div>
+    <p>页面表格由保存的完整报告生成。下载内容包含逐题预测、固定训练设置、样本替换记录、干预说明和运行源码。复现环境使用固定的 PyTorch CPU 依赖，重跑产生独立候选。</p>
+    {{experimentSources}}
+  </section>
+</div>

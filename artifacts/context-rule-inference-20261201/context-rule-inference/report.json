@@ -1,0 +1,756 @@
+{
+  "schema": "context-rule-inference-v1",
+  "status": "passed",
+  "runtime": {
+    "python": "3.12.13",
+    "torch": "2.9.0",
+    "numpy": "2.3.4",
+    "platform": "macOS-27.0.1-arm64-arm-64bit",
+    "machine": "arm64",
+    "device": "cpu",
+    "dtype": "float32",
+    "threads": 1,
+    "deterministic_algorithms": true,
+    "torch_build": "PyTorch built with:\n  - GCC 4.2\n  - C++ Version: 201703\n  - clang 15.0.0\n  - OpenMP 201811\n  - LAPACK is enabled (usually provided by MKL)\n  - NNPACK is enabled\n  - CPU capability usage: DEFAULT\n  - Build settings: BLAS_INFO=accelerate, BUILD_TYPE=Release, COMMIT_SHA=0fabc3ba44823f257e70ce397d989c8de5e362c1, CXX_COMPILER=/usr/bin/c++, CXX_FLAGS= -fvisibility-inlines-hidden -DUSE_PTHREADPOOL -DNDEBUG -DUSE_KINETO -DLIBKINETO_NOCUPTI -DLIBKINETO_NOROCTRACER -DLIBKINETO_NOXPUPTI=ON -DUSE_PYTORCH_QNNPACK -DAT_BUILD_ARM_VEC256_WITH_SLEEF -DUSE_XNNPACK -DUSE_PYTORCH_METAL_EXPORT -DSYMBOLICATE_MOBILE_DEBUG_HANDLE -DUSE_COREML_DELEGATE -O2 -fPIC -DC10_NODEPRECATED -Wall -Wextra -Werror=return-type -Werror=non-virtual-dtor -Werror=braced-scalar-init -Werror=range-loop-construct -Werror=bool-operation -Wnarrowing -Wno-missing-field-initializers -Wno-unknown-pragmas -Wno-unused-parameter -Wno-strict-overflow -Wno-strict-aliasing -Wvla-extension -Wsuggest-override -Wnewline-eof -Winconsistent-missing-override -Winconsistent-missing-destructor-override -Wno-pass-failed -Wno-error=old-style-cast -Wconstant-conversion -Qunused-arguments -faligned-new -fno-math-errno -fno-trapping-math -Werror=format -DUSE_MPS -Wno-missing-braces, LAPACK_INFO=accelerate, TORCH_VERSION=2.9.0, USE_CUDA=OFF, USE_CUDNN=OFF, USE_CUSPARSELT=OFF, USE_EIGEN_FOR_BLAS=ON, USE_GFLAGS=OFF, USE_GLOG=OFF, USE_GLOO=ON, USE_MKL=OFF, USE_MKLDNN=OFF, USE_MPI=OFF, USE_NCCL=OFF, USE_NNPACK=ON, USE_OPENMP=ON, USE_ROCM=OFF, USE_ROCM_KERNEL_ASSERT=OFF, USE_XCCL=OFF, USE_XPU=OFF, \n"
+  },
+  "design": {
+    "modulus": 7,
+    "plus_prior_weights": {
+      "plus_prior": 4,
+      "minus_prior": 1
+    },
+    "prior_denominator": 5,
+    "noisy_demo_likelihood": {
+      "correct": 24,
+      "each_incorrect": 1,
+      "denominator": 30
+    },
+    "model": {
+      "vocab_size": 64,
+      "width": 64,
+      "depth": 2,
+      "heads": 4,
+      "context": 5
+    },
+    "parameter_count": 108288,
+    "conditions": [
+      "ambiguous",
+      "supports_plus",
+      "supports_minus",
+      "split_evidence",
+      "split_reversed"
+    ],
+    "updates": 1600,
+    "batch_size": 128,
+    "prefix_tokens": 5,
+    "input_tokens": 1024000,
+    "supervised_tokens": 204800,
+    "optimizer": "AdamW",
+    "learning_rate": 0.0015,
+    "weight_decay": 0.01,
+    "train_layouts": 1008,
+    "held_out_layouts": 504,
+    "training_layout_mixture": [
+      0.25,
+      0.25,
+      0.5
+    ],
+    "vocabulary": [
+      "PAD",
+      "demo(0,0)",
+      "demo(0,1)",
+      "demo(0,2)",
+      "demo(0,3)",
+      "demo(0,4)",
+      "demo(0,5)",
+      "demo(0,6)",
+      "demo(1,0)",
+      "demo(1,1)",
+      "demo(1,2)",
+      "demo(1,3)",
+      "demo(1,4)",
+      "demo(1,5)",
+      "demo(1,6)",
+      "demo(2,0)",
+      "demo(2,1)",
+      "demo(2,2)",
+      "demo(2,3)",
+      "demo(2,4)",
+      "demo(2,5)",
+      "demo(2,6)",
+      "demo(3,0)",
+      "demo(3,1)",
+      "demo(3,2)",
+      "demo(3,3)",
+      "demo(3,4)",
+      "demo(3,5)",
+      "demo(3,6)",
+      "demo(4,0)",
+      "demo(4,1)",
+      "demo(4,2)",
+      "demo(4,3)",
+      "demo(4,4)",
+      "demo(4,5)",
+      "demo(4,6)",
+      "demo(5,0)",
+      "demo(5,1)",
+      "demo(5,2)",
+      "demo(5,3)",
+      "demo(5,4)",
+      "demo(5,5)",
+      "demo(5,6)",
+      "demo(6,0)",
+      "demo(6,1)",
+      "demo(6,2)",
+      "demo(6,3)",
+      "demo(6,4)",
+      "demo(6,5)",
+      "demo(6,6)",
+      "x0",
+      "x1",
+      "x2",
+      "x3",
+      "x4",
+      "x5",
+      "x6",
+      "y0",
+      "y1",
+      "y2",
+      "y3",
+      "y4",
+      "y5",
+      "y6"
+    ],
+    "training_target": "One clean query-answer offset from the anchor label; cross entropy over seven offsets.",
+    "training_sampler": "Identical NumPy streams within each seed, with the slope threshold as the only treatment.",
+    "layout_split": "Query differs from all example inputs; hold out (x1 + x2 + 2 * anchor + query) mod 3 == 0.",
+    "observations": "Independent noise in the first two demonstration labels; clean last anchor and query answer.",
+    "encoding": "Two centered (x,y) pair tokens, two raw anchor tokens, and a centered query x token.",
+    "logits": "Seven logits indexed by absolute answer after undoing the anchor translation.",
+    "fit_readout_examples": 1024
+  },
+  "seeds": [
+    {
+      "seed": 11,
+      "fit": {
+        "plus_prior": {
+          "initial_ce": 1.9771355837583542,
+          "final_ce": 0.2415376454591751
+        },
+        "minus_prior": {
+          "initial_ce": 1.9763740301132202,
+          "final_ce": 0.2512102033942938
+        }
+      },
+      "models": {
+        "plus_prior": {
+          "conditions": {
+            "ambiguous": {
+              "n": 98,
+              "model_plus_mass": 0.7704611697249619,
+              "bayes_plus_mass": 0.7999999999999999,
+              "top_matches_bayes": 98,
+              "mean_tv": 0.1046855836130685,
+              "mean_excess_log_loss": 0.03652159586552156,
+              "top_copies_any_demo": 0,
+              "lookup_matches_bayes": 0
+            },
+            "supports_plus": {
+              "n": 238,
+              "model_plus_mass": 0.9921901988791132,
+              "bayes_plus_mass": 0.9995661605206074,
+              "top_matches_bayes": 238,
+              "mean_tv": 0.007375961641494181,
+              "mean_excess_log_loss": 0.006236314816795329,
+              "top_copies_any_demo": 0,
+              "lookup_matches_bayes": 0
+            },
+            "supports_minus": {
+              "n": 238,
+              "model_plus_mass": 0.023294322614449657,
+              "bayes_plus_mass": 0.006896551724137932,
+              "top_matches_bayes": 238,
+              "mean_tv": 0.01859252826323313,
+              "mean_excess_log_loss": 0.010770321223757299,
+              "top_copies_any_demo": 0,
+              "lookup_matches_bayes": 0
+            },
+            "split_evidence": {
+              "n": 238,
+              "model_plus_mass": 0.8453643104369026,
+              "bayes_plus_mass": 0.8,
+              "top_matches_bayes": 238,
+              "mean_tv": 0.056849781085248685,
+              "mean_excess_log_loss": 0.016984531239988183,
+              "top_copies_any_demo": 0,
+              "lookup_matches_bayes": 0
+            },
+            "split_reversed": {
+              "n": 238,
+              "model_plus_mass": 0.7235090341382832,
+              "bayes_plus_mass": 0.8,
+              "top_matches_bayes": 236,
+              "mean_tv": 0.10464945404408858,
+              "mean_excess_log_loss": 0.046726158117300916,
+              "top_copies_any_demo": 0,
+              "lookup_matches_bayes": 0
+            }
+          },
+          "paired_evidence": {
+            "n": 238,
+            "model_plus_shift": 0.9688958762646636,
+            "bayes_plus_shift": 0.9926696087964693,
+            "both_top_choices_match": 238
+          },
+          "paired_order": {
+            "n": 238,
+            "model_mean_tv": 0.12189048236007884,
+            "bayes_mean_tv": 0.0
+          }
+        },
+        "minus_prior": {
+          "conditions": {
+            "ambiguous": {
+              "n": 98,
+              "model_plus_mass": 0.19132903204931545,
+              "bayes_plus_mass": 0.19999999999999998,
+              "top_matches_bayes": 98,
+              "mean_tv": 0.06928779247746836,
+              "mean_excess_log_loss": 0.026698776973985337,
+              "top_copies_any_demo": 0,
+              "lookup_matches_bayes": 0
+            },
+            "supports_plus": {
+              "n": 238,
+              "model_plus_mass": 0.944180306515594,
+              "bayes_plus_mass": 0.9931034482758622,
+              "top_matches_bayes": 238,
+              "mean_tv": 0.048923141760268005,
+              "mean_excess_log_loss": 0.0378942767467732,
+              "top_copies_any_demo": 0,
+              "lookup_matches_bayes": 0
+            },
+            "supports_minus": {
+              "n": 238,
+              "model_plus_mass": 0.002744718193543255,
+              "bayes_plus_mass": 0.0004338394793926248,
+              "top_matches_bayes": 238,
+              "mean_tv": 0.0031208827894800106,
+              "mean_excess_log_loss": 0.002362611499660078,
+              "top_copies_any_demo": 0,
+              "lookup_matches_bayes": 0
+            },
+            "split_evidence": {
+              "n": 238,
+              "model_plus_mass": 0.21516429235639983,
+              "bayes_plus_mass": 0.2,
+              "top_matches_bayes": 238,
+              "mean_tv": 0.06440667604610399,
+              "mean_excess_log_loss": 0.021796505617361888,
+              "top_copies_any_demo": 0,
+              "lookup_matches_bayes": 0
+            },
+            "split_reversed": {
+              "n": 238,
+              "model_plus_mass": 0.2078573459911508,
+              "bayes_plus_mass": 0.2,
+              "top_matches_bayes": 238,
+              "mean_tv": 0.07510065526997267,
+              "mean_excess_log_loss": 0.02635915100906905,
+              "top_copies_any_demo": 0,
+              "lookup_matches_bayes": 0
+            }
+          },
+          "paired_evidence": {
+            "n": 238,
+            "model_plus_shift": 0.9414355883220509,
+            "bayes_plus_shift": 0.9926696087964693,
+            "both_top_choices_match": 238
+          },
+          "paired_order": {
+            "n": 238,
+            "model_mean_tv": 0.021825008576175843,
+            "bayes_mean_tv": 0.0
+          }
+        }
+      },
+      "paired_prior": {
+        "n": 98,
+        "model_plus_shift": 0.5791321376756465,
+        "bayes_plus_shift": 0.6
+      }
+    },
+    {
+      "seed": 29,
+      "fit": {
+        "plus_prior": {
+          "initial_ce": 1.9454953074455261,
+          "final_ce": 0.20573812536895275
+        },
+        "minus_prior": {
+          "initial_ce": 1.9419718831777573,
+          "final_ce": 0.19669458642601967
+        }
+      },
+      "models": {
+        "plus_prior": {
+          "conditions": {
+            "ambiguous": {
+              "n": 98,
+              "model_plus_mass": 0.798564400149129,
+              "bayes_plus_mass": 0.7999999999999999,
+              "top_matches_bayes": 98,
+              "mean_tv": 0.05005416318664962,
+              "mean_excess_log_loss": 0.011542602443953567,
+              "top_copies_any_demo": 0,
+              "lookup_matches_bayes": 0
+            },
+            "supports_plus": {
+              "n": 238,
+              "model_plus_mass": 0.9930502615921735,
+              "bayes_plus_mass": 0.9995661605206074,
+              "top_matches_bayes": 238,
+              "mean_tv": 0.00651589892843391,
+              "mean_excess_log_loss": 0.005457279939717842,
+              "top_copies_any_demo": 0,
+              "lookup_matches_bayes": 0
+            },
+            "supports_minus": {
+              "n": 238,
+              "model_plus_mass": 0.025462313253752693,
+              "bayes_plus_mass": 0.006896551724137932,
+              "top_matches_bayes": 238,
+              "mean_tv": 0.020335558980102957,
+              "mean_excess_log_loss": 0.011989025266842963,
+              "top_copies_any_demo": 0,
+              "lookup_matches_bayes": 0
+            },
+            "split_evidence": {
+              "n": 238,
+              "model_plus_mass": 0.8047423769164088,
+              "bayes_plus_mass": 0.8,
+              "top_matches_bayes": 238,
+              "mean_tv": 0.04307293855319275,
+              "mean_excess_log_loss": 0.012032658016999803,
+              "top_copies_any_demo": 0,
+              "lookup_matches_bayes": 0
+            },
+            "split_reversed": {
+              "n": 238,
+              "model_plus_mass": 0.8190441135822695,
+              "bayes_plus_mass": 0.8,
+              "top_matches_bayes": 238,
+              "mean_tv": 0.04967405672526543,
+              "mean_excess_log_loss": 0.01394022054550836,
+              "top_copies_any_demo": 0,
+              "lookup_matches_bayes": 0
+            }
+          },
+          "paired_evidence": {
+            "n": 238,
+            "model_plus_shift": 0.9675879483384209,
+            "bayes_plus_shift": 0.9926696087964693,
+            "both_top_choices_match": 238
+          },
+          "paired_order": {
+            "n": 238,
+            "model_mean_tv": 0.028269963535182963,
+            "bayes_mean_tv": 0.0
+          }
+        },
+        "minus_prior": {
+          "conditions": {
+            "ambiguous": {
+              "n": 98,
+              "model_plus_mass": 0.22738869141457937,
+              "bayes_plus_mass": 0.19999999999999998,
+              "top_matches_bayes": 98,
+              "mean_tv": 0.03334183629767825,
+              "mean_excess_log_loss": 0.007527967107718985,
+              "top_copies_any_demo": 0,
+              "lookup_matches_bayes": 0
+            },
+            "supports_plus": {
+              "n": 238,
+              "model_plus_mass": 0.9590331832456165,
+              "bayes_plus_mass": 0.9931034482758622,
+              "top_matches_bayes": 238,
+              "mean_tv": 0.034224457668863846,
+              "mean_excess_log_loss": 0.02432488808590148,
+              "top_copies_any_demo": 0,
+              "lookup_matches_bayes": 0
+            },
+            "supports_minus": {
+              "n": 238,
+              "model_plus_mass": 0.005312762415840095,
+              "bayes_plus_mass": 0.0004338394793926248,
+              "top_matches_bayes": 238,
+              "mean_tv": 0.00554465514657648,
+              "mean_excess_log_loss": 0.004600067209987166,
+              "top_copies_any_demo": 0,
+              "lookup_matches_bayes": 0
+            },
+            "split_evidence": {
+              "n": 238,
+              "model_plus_mass": 0.2318394928166264,
+              "bayes_plus_mass": 0.2,
+              "top_matches_bayes": 238,
+              "mean_tv": 0.056364560499989495,
+              "mean_excess_log_loss": 0.011467594821136429,
+              "top_copies_any_demo": 0,
+              "lookup_matches_bayes": 0
+            },
+            "split_reversed": {
+              "n": 238,
+              "model_plus_mass": 0.24946008263833808,
+              "bayes_plus_mass": 0.2,
+              "top_matches_bayes": 238,
+              "mean_tv": 0.06418947976806344,
+              "mean_excess_log_loss": 0.01573933276782941,
+              "top_copies_any_demo": 0,
+              "lookup_matches_bayes": 0
+            }
+          },
+          "paired_evidence": {
+            "n": 238,
+            "model_plus_shift": 0.9537204208297764,
+            "bayes_plus_shift": 0.9926696087964693,
+            "both_top_choices_match": 238
+          },
+          "paired_order": {
+            "n": 238,
+            "model_mean_tv": 0.02525481686026099,
+            "bayes_mean_tv": 0.0
+          }
+        }
+      },
+      "paired_prior": {
+        "n": 98,
+        "model_plus_shift": 0.5711757087345497,
+        "bayes_plus_shift": 0.6
+      }
+    },
+    {
+      "seed": 47,
+      "fit": {
+        "plus_prior": {
+          "initial_ce": 1.9606424868106842,
+          "final_ce": 0.2230782713741064
+        },
+        "minus_prior": {
+          "initial_ce": 1.9573486149311066,
+          "final_ce": 0.2362787425518036
+        }
+      },
+      "models": {
+        "plus_prior": {
+          "conditions": {
+            "ambiguous": {
+              "n": 98,
+              "model_plus_mass": 0.7999128527042482,
+              "bayes_plus_mass": 0.7999999999999999,
+              "top_matches_bayes": 98,
+              "mean_tv": 0.0470792174946802,
+              "mean_excess_log_loss": 0.010541081823150835,
+              "top_copies_any_demo": 0,
+              "lookup_matches_bayes": 0
+            },
+            "supports_plus": {
+              "n": 238,
+              "model_plus_mass": 0.990566879976987,
+              "bayes_plus_mass": 0.9995661605206074,
+              "top_matches_bayes": 238,
+              "mean_tv": 0.008999280543620407,
+              "mean_excess_log_loss": 0.007883581996403212,
+              "top_copies_any_demo": 0,
+              "lookup_matches_bayes": 0
+            },
+            "supports_minus": {
+              "n": 238,
+              "model_plus_mass": 0.02946665938660698,
+              "bayes_plus_mass": 0.006896551724137932,
+              "top_matches_bayes": 238,
+              "mean_tv": 0.025276752628427334,
+              "mean_excess_log_loss": 0.017788891832018802,
+              "top_copies_any_demo": 0,
+              "lookup_matches_bayes": 0
+            },
+            "split_evidence": {
+              "n": 238,
+              "model_plus_mass": 0.8030152305072623,
+              "bayes_plus_mass": 0.8,
+              "top_matches_bayes": 238,
+              "mean_tv": 0.05925370742624209,
+              "mean_excess_log_loss": 0.01816242443832804,
+              "top_copies_any_demo": 0,
+              "lookup_matches_bayes": 0
+            },
+            "split_reversed": {
+              "n": 238,
+              "model_plus_mass": 0.8082023877215256,
+              "bayes_plus_mass": 0.8,
+              "top_matches_bayes": 238,
+              "mean_tv": 0.059079669768438495,
+              "mean_excess_log_loss": 0.017709068716948304,
+              "top_copies_any_demo": 0,
+              "lookup_matches_bayes": 0
+            }
+          },
+          "paired_evidence": {
+            "n": 238,
+            "model_plus_shift": 0.96110022059038,
+            "bayes_plus_shift": 0.9926696087964693,
+            "both_top_choices_match": 238
+          },
+          "paired_order": {
+            "n": 238,
+            "model_mean_tv": 0.013453684212984445,
+            "bayes_mean_tv": 0.0
+          }
+        },
+        "minus_prior": {
+          "conditions": {
+            "ambiguous": {
+              "n": 98,
+              "model_plus_mass": 0.20521463488513597,
+              "bayes_plus_mass": 0.19999999999999998,
+              "top_matches_bayes": 98,
+              "mean_tv": 0.018014190333806378,
+              "mean_excess_log_loss": 0.002525463001576993,
+              "top_copies_any_demo": 0,
+              "lookup_matches_bayes": 0
+            },
+            "supports_plus": {
+              "n": 238,
+              "model_plus_mass": 0.9490783854916124,
+              "bayes_plus_mass": 0.9931034482758622,
+              "top_matches_bayes": 238,
+              "mean_tv": 0.04402506278424969,
+              "mean_excess_log_loss": 0.03267294165840044,
+              "top_copies_any_demo": 0,
+              "lookup_matches_bayes": 0
+            },
+            "supports_minus": {
+              "n": 238,
+              "model_plus_mass": 0.004127178001423121,
+              "bayes_plus_mass": 0.0004338394793926248,
+              "top_matches_bayes": 238,
+              "mean_tv": 0.00543169767599725,
+              "mean_excess_log_loss": 0.00454649467030428,
+              "top_copies_any_demo": 0,
+              "lookup_matches_bayes": 0
+            },
+            "split_evidence": {
+              "n": 238,
+              "model_plus_mass": 0.35635609502396903,
+              "bayes_plus_mass": 0.2,
+              "top_matches_bayes": 199,
+              "mean_tv": 0.15742963408735905,
+              "mean_excess_log_loss": 0.08544888623778574,
+              "top_copies_any_demo": 0,
+              "lookup_matches_bayes": 0
+            },
+            "split_reversed": {
+              "n": 238,
+              "model_plus_mass": 0.30132435296158167,
+              "bayes_plus_mass": 0.2,
+              "top_matches_bayes": 219,
+              "mean_tv": 0.11060504334702338,
+              "mean_excess_log_loss": 0.05279318015765171,
+              "top_copies_any_demo": 0,
+              "lookup_matches_bayes": 0
+            }
+          },
+          "paired_evidence": {
+            "n": 238,
+            "model_plus_shift": 0.9449512074901893,
+            "bayes_plus_shift": 0.9926696087964693,
+            "both_top_choices_match": 238
+          },
+          "paired_order": {
+            "n": 238,
+            "model_mean_tv": 0.07652827004966017,
+            "bayes_mean_tv": 0.0
+          }
+        }
+      },
+      "paired_prior": {
+        "n": 98,
+        "model_plus_shift": 0.5946982178191121,
+        "bayes_plus_shift": 0.6
+      }
+    }
+  ],
+  "aggregate": {
+    "models": {
+      "plus_prior": {
+        "conditions": {
+          "ambiguous": {
+            "n": 294,
+            "model_plus_mass": 0.7896461408594464,
+            "bayes_plus_mass": 0.7999999999999998,
+            "top_matches_bayes": 294,
+            "mean_tv": 0.06727298809813279,
+            "mean_excess_log_loss": 0.01953509337754199,
+            "top_copies_any_demo": 0,
+            "lookup_matches_bayes": 0
+          },
+          "supports_plus": {
+            "n": 714,
+            "model_plus_mass": 0.9919357801494244,
+            "bayes_plus_mass": 0.9995661605206075,
+            "top_matches_bayes": 714,
+            "mean_tv": 0.007630380371182833,
+            "mean_excess_log_loss": 0.006525725584305462,
+            "top_copies_any_demo": 0,
+            "lookup_matches_bayes": 0
+          },
+          "supports_minus": {
+            "n": 714,
+            "model_plus_mass": 0.02607443175160311,
+            "bayes_plus_mass": 0.006896551724137932,
+            "top_matches_bayes": 714,
+            "mean_tv": 0.02140161329058781,
+            "mean_excess_log_loss": 0.013516079440873019,
+            "top_copies_any_demo": 0,
+            "lookup_matches_bayes": 0
+          },
+          "split_evidence": {
+            "n": 714,
+            "model_plus_mass": 0.8177073059535244,
+            "bayes_plus_mass": 0.7999999999999999,
+            "top_matches_bayes": 714,
+            "mean_tv": 0.053058809021561175,
+            "mean_excess_log_loss": 0.015726537898438676,
+            "top_copies_any_demo": 0,
+            "lookup_matches_bayes": 0
+          },
+          "split_reversed": {
+            "n": 714,
+            "model_plus_mass": 0.7835851784806925,
+            "bayes_plus_mass": 0.7999999999999999,
+            "top_matches_bayes": 712,
+            "mean_tv": 0.0711343935125975,
+            "mean_excess_log_loss": 0.026125149126585864,
+            "top_copies_any_demo": 0,
+            "lookup_matches_bayes": 0
+          }
+        },
+        "paired_evidence": {
+          "n": 714,
+          "model_plus_shift": 0.9658613483978215,
+          "bayes_plus_shift": 0.9926696087964693,
+          "both_top_choices_match": 714
+        },
+        "paired_order": {
+          "n": 714,
+          "model_mean_tv": 0.05453804336941541,
+          "bayes_mean_tv": 0.0
+        }
+      },
+      "minus_prior": {
+        "conditions": {
+          "ambiguous": {
+            "n": 294,
+            "model_plus_mass": 0.20797745278301027,
+            "bayes_plus_mass": 0.19999999999999996,
+            "top_matches_bayes": 294,
+            "mean_tv": 0.040214606369651,
+            "mean_excess_log_loss": 0.012250735694427105,
+            "top_copies_any_demo": 0,
+            "lookup_matches_bayes": 0
+          },
+          "supports_plus": {
+            "n": 714,
+            "model_plus_mass": 0.9507639584176075,
+            "bayes_plus_mass": 0.993103448275862,
+            "top_matches_bayes": 714,
+            "mean_tv": 0.04239088740446052,
+            "mean_excess_log_loss": 0.03163070216369171,
+            "top_copies_any_demo": 0,
+            "lookup_matches_bayes": 0
+          },
+          "supports_minus": {
+            "n": 714,
+            "model_plus_mass": 0.0040615528702688235,
+            "bayes_plus_mass": 0.0004338394793926247,
+            "top_matches_bayes": 714,
+            "mean_tv": 0.004699078537351247,
+            "mean_excess_log_loss": 0.003836391126650508,
+            "top_copies_any_demo": 0,
+            "lookup_matches_bayes": 0
+          },
+          "split_evidence": {
+            "n": 714,
+            "model_plus_mass": 0.2677866267323318,
+            "bayes_plus_mass": 0.19999999999999998,
+            "top_matches_bayes": 675,
+            "mean_tv": 0.0927336235444842,
+            "mean_excess_log_loss": 0.03957099555876135,
+            "top_copies_any_demo": 0,
+            "lookup_matches_bayes": 0
+          },
+          "split_reversed": {
+            "n": 714,
+            "model_plus_mass": 0.25288059386369016,
+            "bayes_plus_mass": 0.19999999999999998,
+            "top_matches_bayes": 695,
+            "mean_tv": 0.08329839279501983,
+            "mean_excess_log_loss": 0.03163055464485006,
+            "top_copies_any_demo": 0,
+            "lookup_matches_bayes": 0
+          }
+        },
+        "paired_evidence": {
+          "n": 714,
+          "model_plus_shift": 0.946702405547339,
+          "bayes_plus_shift": 0.9926696087964693,
+          "both_top_choices_match": 714
+        },
+        "paired_order": {
+          "n": 714,
+          "model_mean_tv": 0.041202698495365675,
+          "bayes_mean_tv": 0.0
+        }
+      }
+    },
+    "paired_prior": {
+      "n": 294,
+      "model_plus_shift": 0.5816686880764361,
+      "bayes_plus_shift": 0.6
+    }
+  },
+  "snapshots": {
+    "checkpoints/seed-11-plus_prior.pt": {
+      "bytes": 444877,
+      "sha256": "e7108df634f608b8019184c3b73e6d3d53d17e827ad5d801f216bdc560618e9c"
+    },
+    "checkpoints/seed-11-minus_prior.pt": {
+      "bytes": 444912,
+      "sha256": "6e2d9e9b75037496defb8ec35eb0ad1c324fd77cb00dba8e5162f7362ab5d339"
+    },
+    "checkpoints/seed-29-plus_prior.pt": {
+      "bytes": 444877,
+      "sha256": "ba2a7b6c954e8bda62e9d5dda2f24d5877bfac5bacef0e68dd5a10067ad5dcda"
+    },
+    "checkpoints/seed-29-minus_prior.pt": {
+      "bytes": 444912,
+      "sha256": "d7bcf918d3e88fdfabc6bece942ab676a714fe7b4a6f86dd17cf28004397b3c3"
+    },
+    "checkpoints/seed-47-plus_prior.pt": {
+      "bytes": 444877,
+      "sha256": "30599137becf5472c2b6924aa7c31f40af11304f90996c5c5c27070f27786b8e"
+    },
+    "checkpoints/seed-47-minus_prior.pt": {
+      "bytes": 444912,
+      "sha256": "b6531337f96238d717ed8c8e6d2f92ea5befcf061e21edd918c046193e153ae2"
+    }
+  },
+  "raw_files": {
+    "evaluation.jsonl": {
+      "bytes": 1747914,
+      "sha256": "f6cd8d429725e5199f366fd5f7ae4784a884e383810d21361c6e1ff7b9e5e717",
+      "records": 3150
+    }
+  }
+}

@@ -1,0 +1,186 @@
+export const sectionSearchEntries = [
+  {
+    href: "reproducibility-lab.html#offline-checks",
+    title: "按问题选择一个离线复算",
+    aliases: ["离线复算", "复算索引", "复现实验索引", "offline replay", "evidence index"],
+  },
+  {
+    href: "data-tokenizer.html#streaming-resume",
+    title: "流式训练断点，哪些样本还没更新过？",
+    aliases: ["流式训练断点", "流式数据恢复", "数据流续训", "预取 游标", "streaming resume", "shuffle buffer resume"],
+  },
+  {
+    href: "training-failures.html#loss-mixture-shift",
+    title: "换了训练数据，loss 升高该怎么解释？",
+    aliases: ["loss 配比", "loss配比", "来源配比", "损失 配比", "loss mixture", "mixture shift"],
+  },
+  {
+    href: "architecture-variants.html#qsa-indexer",
+    title: "QSA 的块索引怎样训练，漏选又怎样测？",
+    aliases: ["QSA", "QSA 块索引", "块索引 覆盖", "block indexer"],
+  },
+  {
+    href: "architecture-variants.html#moe-routing-capacity",
+    title: "全局负载均衡时，MoE 为什么还会丢 token？",
+    aliases: ["MoE 专家容量", "MoE专家容量", "专家容量", "路由组 容量", "expert capacity", "MoE routing capacity"],
+  },
+  {
+    href: "posttraining.html#deletion-tuning",
+    title: "权重数值固定，只学习删哪些",
+    aliases: ["Deletion Tuning", "置零数对照", "权重置零"],
+  },
+  {
+    href: "posttraining-deep.html#dpo-likelihood",
+    title: "DPO 的 margin 上升时，chosen 概率为何还能下降？",
+    aliases: ["DPO 似然位移", "DPO 概率下降", "DPO margin", "likelihood displacement"],
+  },
+  {
+    href: "distillation-data.html#distillation-tail",
+    title: "教师只给 Top-k 时，蒸馏保留了什么？",
+    aliases: ["蒸馏 尾部", "蒸馏尾部概率", "Top-k 蒸馏", "top k distillation", "distillation tail"],
+  },
+  {
+    href: "model-evaluation.html#reward-overoptimization",
+    title: "选最高分的回答，任务完成率怎样变化？",
+    aliases: ["代理奖励", "奖励过度优化", "reward overoptimization", "best-of-n"],
+  },
+  {
+    href: "model-evaluation.html#split-overlap",
+    title: "近重复候选齐不齐，分组能否守住切分？",
+    aliases: ["近重复检查", "训练评测重叠", "评测泄漏", "near duplicate", "split overlap", "dataset contamination"],
+  },
+  {
+    href: "model-evaluation.html#zero-failure-bound",
+    title: "评测零失败，能排除多大的失败率？",
+    aliases: ["零失败", "失败率上界", "zero failure", "binomial upper bound"],
+  },
+  {
+    href: "paired-evaluation.html#pe-budget-allocation",
+    title: "评估预算该花在更多题目，还是同题多次生成？",
+    aliases: ["评估预算", "同题重复预算", "评估 重复采样", "evaluation budget", "repeat allocation"],
+  },
+  {
+    href: "model-evaluation.html#pass-at-k-protocol",
+    title: "Pass@1 一样，Pass@k 为什么能差很多？",
+    aliases: ["Pass@k", "Pass@1", "pass at k", "采样协议 题间聚合"],
+  },
+  {
+    href: "uncertainty-calibration.html#conformal-coverage",
+    title: "预测集合达到 90% 覆盖，少数任务也有 90% 吗？",
+    aliases: ["共形预测", "保形预测", "稀有组覆盖", "split conformal", "conformal prediction"],
+  },
+  {
+    href: "training-systems-deep.html#elastic-checkpoint-resume",
+    title: "从两个 rank 恢复到一个，下一步还一样吗？",
+    aliases: ["弹性续训", "rank 数变化", "分布式 checkpoint 恢复", "elastic resume", "checkpoint resharding"],
+  },
+  {
+    href: "activation-checkpointing.html#checkpoint-placement",
+    title: "检查点分段，怎样利用反向释放的空间？",
+    aliases: ["检查点 位置", "激活检查点 位置", "检查点分段", "checkpoint placement", "activation checkpoint placement"],
+  },
+  {
+    href: "scaling-laws.html#lifetime-flops",
+    title: "推理多少 token 后，小模型多训练才省 FLOPs？",
+    aliases: ["生命周期 FLOPs", "生命周期算力", "推理预算 小模型", "lifetime flops", "inference compute crossover"],
+  },
+  {
+    href: "scaling-laws.html#data-reuse-scaling",
+    title: "训练数据用完后，再跑一遍还有多少收益？",
+    aliases: ["重复训练 边际", "重复训练边际收益", "数据复用", "data reuse", "data repetition", "multi-epoch scaling"],
+  },
+  {
+    href: "performance-analysis.html#serving-load",
+    title: "压测客户端在等待时，排队时延去了哪里？",
+    aliases: ["开环压测", "闭环压测", "压测 排队", "open-loop load", "closed-loop load", "coordinated omission"],
+  },
+  {
+    href: "inference-engine.html#prefill-stalls",
+    title: "平均出字速度一样，为什么还是会卡一下？",
+    aliases: ["分块 prefill", "分块预填充", "出字停顿", "chunked prefill", "ITL 尾延迟", "Sarathi-Serve"],
+  },
+  {
+    href: "performance-analysis.html#distserve-attainment",
+    title: "公开压测可以怎样换算成达标请求数？",
+    aliases: ["DistServe", "达标吞吐", "SLO 达标", "goodput", "SLO attainment"],
+  },
+  {
+    href: "inference-engine.html#kv-prefix-tail",
+    title: "整个 prompt 都能命中，为什么还会重算一段？",
+    aliases: ["前缀 尾段", "前缀缓存 尾段", "前缀缓存 重算", "prefix cache tail"],
+  },
+  {
+    href: "efficient-inference.html#kv-cache-quantization",
+    title: "同样是 2 bit，KV 缓存为什么要分开选分组？",
+    aliases: ["KV 量化", "KV缓存量化", "KV 缓存量化", "KV分组量化", "KV cache quantization", "KIVI"],
+  },
+  {
+    href: "decoding-algorithms.html#grammar-conditioning",
+    title: "每步都保留合法候选，为什么仍会改变合法输出的比例？",
+    aliases: ["语法 条件采样", "语法条件采样", "语法掩码", "grammar conditioning", "grammar-aligned decoding", "ASAp"],
+  },
+  {
+    href: "generation-mechanisms.html#diffusion-guidance",
+    title: "CFG 的逐步分布能预测采样终点吗？",
+    aliases: ["CFG", "无分类器引导", "扩散 引导", "classifier-free guidance", "classifier free guidance"],
+  },
+  {
+    href: "model-evaluation.html#release-decision",
+    title: "主指标变好，关键切片有把握一起过线吗？",
+    aliases: ["发布验收", "发布门槛", "非劣效", "允许退化", "non-inferiority", "release gate", "release decision"],
+  },
+  {
+    href: "generation-mechanisms.html#flow-matching",
+    title: "Flow Matching 怎样从配对样本学到速度场？",
+    aliases: ["Flow Matching", "流匹配", "条件流匹配", "CFM", "速度场", "概率路径", "样本配对", "Flow Matching ODE"],
+  },
+  {
+    href: "retrieval-project.html#rag-evidence-chain",
+    title: "检索命中以后，答案能用到那条证据吗？",
+    aliases: ["RAG 证据链", "RAG证据链", "上下文截断", "逐条引用", "证据归因", "RAG grounding", "retrieved evidence"],
+  },
+];
+
+function normalize(value) {
+  return value.normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\p{Dash_Punctuation}−]/gu, "-")
+    .replace(/\s+/gu, " ")
+    .trim();
+}
+
+export function createWikiSearch(pageIndex) {
+  const orderedPages = [...pageIndex].sort((a, b) => b.priority - a.priority);
+  const pageTitles = new Map(orderedPages.map(({ href, title }) => [href, title]));
+  const pages = orderedPages.map(entry => ({
+    entry,
+    text: normalize([entry.title, entry.summary, entry.terms].join(" ")),
+  }));
+  const sections = sectionSearchEntries.map(({ href, title, aliases }) => {
+    const [page] = href.split("#");
+    const summary = pageTitles.get(page) ?? "";
+    const phrases = [title, ...aliases].map(normalize);
+    return {
+      entry: { href, title, summary },
+      phrases,
+      text: [...phrases, normalize(summary)].join(" "),
+    };
+  });
+
+  return query => {
+    const key = normalize(query);
+    if (!key) return orderedPages;
+
+    const terms = key.split(" ");
+    const matches = ({ text }) => terms.every(term => text.includes(term));
+    const directSections = [];
+    const otherSections = [];
+    for (const section of sections.filter(matches)) {
+      const group = section.phrases.includes(key) ? directSections : otherSections;
+      group.push(section.entry);
+    }
+
+    const matchedPages = pages.filter(matches).map(({ entry }) => entry);
+    return [...directSections, ...matchedPages, ...otherSections];
+  };
+}

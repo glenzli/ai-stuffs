@@ -31,7 +31,7 @@ export const learningPath = [
     focus: "先比较同一道题训练前后的生成，再看学习曲线、独立测试与未见长度。",
     prerequisite: "知道模型按监督目标更新参数。",
     checkpoint: "能分别解释 teacher-forced loss、自由生成和长度外推的结果。",
-    further: [["generalization-analysis.html", "诊断长度外推失败"], ["text-training-project.html", "完成自然语言小模型项目"], ["model-evaluation.html#generalization", "训练、验证与泛化"], ["paired-evaluation.html", "配对比较结果"]],
+    further: [["generalization-analysis.html", "诊断长度外推失败"], ["grokking.html", "追踪模加法的延迟泛化"], ["text-training-project.html", "完成自然语言小模型项目"], ["model-evaluation.html#generalization", "训练、验证与泛化"], ["paired-evaluation.html", "配对比较结果"]],
   },
   {
     id: "reproduce", title: "稳定与复现", href: "model-artifacts.html", label: "保存、恢复并定位故障",
@@ -52,7 +52,7 @@ export const learningPath = [
 ];
 
 export const learningBranches = [
-  { title: "微调与后训练", href: "posttraining.html", description: "沿 SFT、LoRA、偏好优化、RL 与蒸馏继续改变模型。", links: [["finetuning-recipe.html", "拆解微调配方"], ["rl-posttraining.html", "RL 后训练"]] },
+  { title: "微调与后训练", href: "posttraining.html", description: "沿 SFT、LoRA、偏好优化、RL 与蒸馏继续改变模型。", links: [["finetuning-recipe.html", "拆解微调配方"], ["finetuning-attribution.html", "微调数据归因实测"], ["finetuning-linearization.html", "检验微调的一阶近似"], ["reverse-facts.html", "事实的正向与反向读出"], ["model-editing.html", "直接编辑权重"], ["rl-posttraining.html", "RL 后训练"]] },
   { title: "生成与检索服务", href: "inference-engine.html", description: "沿 prefill、decode、缓存、解码与检索组织运行过程。", links: [["retrieval-project.html", "真实中文检索实战"], ["lab.html", "检索沙盘"], ["efficient-inference.html", "量化与投机解码"]] },
   { title: "模型能力与应用", href: "frontier.html", description: "按生成机制、多模态、推理解题或 Agent 的具体问题选读。", links: [["reasoning-compute.html", "推理计算"], ["multimodal.html", "多模态"], ["agents-context.html", "工具与上下文"]] },
 ];
@@ -61,7 +61,7 @@ const introductory = new Set([
   "training-engineer-guide", "deep-dive", "index", "engineering-check", "representation", "training",
   "transformer-lab", "posttraining", "engineering", "model-artifacts", "model-evaluation", "lab", "frontier", "learning-run",
 ]);
-const reportPages = new Set(["retrieval-project","learning-run", "training-failures", "initialization-width", "batch-noise", "chunked-cross-entropy", "generalization-analysis", "text-training-project", "reproducibility-lab", "training-step-profile"]);
+const reportPages = new Set(["retrieval-project", "grokking", "reverse-facts","learning-run", "finetuning-attribution", "model-editing", "finetuning-linearization", "training-failures", "initialization-width", "batch-noise", "chunked-cross-entropy", "generalization-analysis", "text-training-project", "reproducibility-lab", "training-step-profile"]);
 const navigationPages = new Set(["training-engineer-guide", "deep-dive", "frontier", "transformer-lab"]);
 const calculationPages = new Set([
   "representation-deep", "training-deep", "backpropagation", "numerical-computing", "tensor-layout",
@@ -79,6 +79,9 @@ export function readingProfile(slug) {
 
 // Extensions have a primary learning stage and an optional next practical task.
 export const learningAttachments = {
+  "finetuning-linearization": { stage: "evidence", next: "model-editing", checkpoint: "能区分沿真实位移的一阶分析、固定雅可比训练和只更新输出头。" },
+  "grokking": { stage: "evidence", next: "learning-mechanisms", checkpoint: "能区分训练拟合、未见题准确率和实际权重中的周期结构，并用消融检验其作用。" },
+  "reverse-facts": { stage: "evidence", next: "model-editing", checkpoint: "能分别检验正向回答、直接反问和使用正向概率的候选检索。" },
   "generalization-analysis": { stage: "evidence", next: "text-training-project", checkpoint: "能区分训练长度覆盖与真正的新长度外推。" },
   "text-training-project": { stage: "evidence", next: "reproducibility-lab", checkpoint: "能用简单基线、完整评估和实际生成分别判断学习结果。" },
   "reproducibility-lab": { stage: "reproduce", next: "training-step-profile", checkpoint: "能先对齐输入与状态，再定位首次可观察差异。" },

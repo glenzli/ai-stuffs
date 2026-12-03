@@ -9,7 +9,7 @@ q&amp;=\operatorname{clip}\!\left(\operatorname{round}(x/s)+z,\;q_{\min},q_{\max
     <div class="compare-wrap"><table><thead><tr><th>配置</th><th>减少什么</th><th>还需要什么</th><th>额外检查</th></tr></thead><tbody>
       <tr><td>Weight-only / W4A16</td><td>权重用低位格式存储，激活保持较高精度。</td><td>group scale、打包格式、支持的矩阵乘 kernel。</td><td>计算精度由 kernel 决定；长上下文 KV 占用另行计算。</td></tr>
       <tr><td>W8A8 / FP8</td><td>权重与部分激活的存储、带宽或矩阵乘成本。</td><td>动态范围管理、scale、累加精度及硬件支持。</td><td>FP8 使用浮点格式，INT8 使用整数格式；实际收益取决于 kernel。</td></tr>
-      <tr><td>KV 量化</td><td>随请求数、序列长度增长的缓存。</td><td>K/V 校准或动态 scale、解量化与 attention kernel。</td><td>权重量化后 KV 不会自动变小；长程误差需单独测。</td></tr>
+      <tr><td><a href="#kv-cache-quantization">KV 量化</a></td><td>随请求数、序列长度增长的缓存。</td><td>K/V 校准或动态 scale、解量化与 attention kernel。</td><td>权重量化后 KV 不会自动变小；长程误差需单独测。</td></tr>
       <tr><td>PTQ / QAT</td><td>PTQ 在已有模型上校准/转换；QAT 在训练中暴露量化误差。</td><td>PTQ 可能重构局部输出；QAT 常用 fake quant 和近似梯度。</td><td>确认 PTQ 的校准方案，以及 QAT 中前向模拟和反传使用的精度。</td></tr>
     </tbody></table></div>
   </section>
@@ -19,6 +19,39 @@ q&amp;=\operatorname{clip}\!\left(\operatorname{round}(x/s)+z,\;q_{\min},q_{\max
   <section class="section" aria-labelledby="quantization-engineering"><div class="section-heading"><span class="section-number">03 / CALIBRATION</span><h2 id="quantization-engineering">从已有模型到可部署工件</h2></div>
     <div class="mechanism-flow"><div><span>01 / BASELINE</span><h3>固定原模型</h3><p>revision、tokenizer、processor、精度与评估协议。先记录质量与时延基线。</p></div><div><span>02 / CALIBRATE</span><h3>覆盖实际输入</h3><p>采集层激活/输出，用代表性语言、长度、工具和多模态样本校准。</p></div><div><span>03 / CONVERT</span><h3>选择量化粒度</h3><p>per-tensor/channel/group、对称/非对称、保留高精度层、kernel 打包格式。</p></div><div><span>04 / MEASURE</span><h3>真实引擎回归</h3><p>验证长上下文、perplexity、任务质量、TTFT/ITL、显存、吞吐与并发。</p></div></div>
     <div class="prose"><p>GPTQ 类方法利用校准输入近似局部重构重要性；AWQ 利用激活信息调整权重缩放。不同实现的 group、层白名单与 kernel 有差异。导出时应保存量化配置、scale、打包版本与底座标识；加载后继续检查 kernel 选择，并对比校准时的数值结果。</p></div>
+  </section>
+  <section class="section" aria-labelledby="kv-cache-quantization">
+    <div class="section-heading"><h2 id="kv-cache-quantization">同样是 2 bit，KV 缓存为什么要分开选分组？</h2><p>K 的误差会改写注意力权重，V 的误差会改变被加权的向量。看量化前后的张量误差，还要看这些误差沿注意力传到了哪里。</p></div>
+    <p>把一个 KV 头看成「token × 通道」矩阵。按 token 分组是在同一个位置的若干通道间共享刻度，按通道分组是在同一个通道的若干位置间共享刻度。KIVI 根据模型中观察到的误差分布，对 K 采用按通道分组，对 V 采用按 token 分组。K 的一组横跨多个到达时刻，算法先保留高精度尾段，攒足后再按完整组量化。<a href="https://arxiv.org/html/2402.02750v2#S3">Liu 等，KIVI，ICML 2024，§3.2–3.3</a></p>
+    <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
+    \ell_i&amp;=\frac{q^\top k_i}{\sqrt d},\qquad
+    \delta_i=\frac{q^\top(\hat k_i-k_i)}{\sqrt d},\\
+    p&amp;=\operatorname{softmax}(\ell),\qquad \hat p=\operatorname{softmax}(\ell+\delta),\\
+    \hat o-o&amp;=\sum_i(\hat p_i-p_i)v_i+\sum_i\hat p_i(\hat v_i-v_i).
+    \end{aligned}</div><figcaption>固定一次 query q、头维度 d 和相同的可见位置。第一项是 K 改变权重后的影响，第二项用新权重衡量 V 的误差。若所有 δᵢ 相同，softmax 权重保持一致。</figcaption></figure>
+    <details class="math-derivation"><summary>用 logit 误差的范围给输出偏差设上界</summary>
+      <p>记 ρ=maxᵢ δᵢ−minᵢ δᵢ，Dᵥ=maxᵢⱼ ∥vᵢ−vⱼ∥，后者是 V 向量的最大两两距离。对任意向量范数，总变差 TV 为两组权重绝对差之和的一半。把差分权重的正项和负项各自归一化，就得到两个 V 的凸组合，它们的距离至多为 Dᵥ。</p>
+      <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
+      \|\hat o-o\|&amp;\le D_v\,\operatorname{TV}(\hat p,p)+\max_i\|\hat v_i-v_i\|\\
+      &amp;\le D_v\tanh(\rho/4)+\max_i\|\hat v_i-v_i\|.
+      \end{aligned}</div><figcaption>给 V 误差加权时使用的是归一化的非负权重，因此第二项可以用最大误差控制。上界只针对这一次注意力输出。</figcaption></figure>
+      <p>设 rᵢ=e<sup>δᵢ−minⱼδⱼ</sup>，M=e<sup>ρ</sup>，m=Σᵢpᵢrᵢ。若 M=1，权重不变。否则 rᵢ 在 [1,M] 内，TV=Σᵢpᵢ|rᵢ−m|/(2m)。用 |r−m| 在区间两端的连线给凸函数取上界，得到 TV≤(M−m)(m−1)/(m(M−1))。右侧在 m=√M 处最大，值为 (√M−1)/(√M+1)=tanh(ρ/4)。</p>
+    </details>
+    <h3>用同样四个刻度，只换刻度的共享方向</h3>
+    <p>固定 q=(0,0,2,0)，四行 K 为 (0,15,i,0)，依次取 i=0、1、2、3。四行 V 的第一通道依次为 15、1、3、0，其余通道为零。每个组以自己的最小值和最大值为端点取四个等距刻度，舍入到最近的刻度。按行和按列的组大小都为 4，组数也相同。</p>
+    <div class="compare-wrap" role="region" aria-label="KV 量化分组的注意力对照" tabindex="0"><table>
+      <thead><tr><th scope="col">K 分组 / V 分组</th><th scope="col">四个注意力 logit</th><th scope="col">最后位置权重</th><th scope="col">输出第一通道</th></tr></thead><tbody>
+        <tr data-kv-axes="full"><th scope="row">原始数值</th><td>0, 1, 2, 3</td><td>0.6439</td><td>1.2787</td></tr>
+        <tr data-kv-axes="token-token"><th scope="row">token / token</th><td>0, 0, 0, 5</td><td>0.9802</td><td>0.1255</td></tr>
+        <tr data-kv-axes="channel-token"><th scope="row">通道 / token</th><td>0, 1, 2, 3</td><td>0.6439</td><td>1.2787</td></tr>
+        <tr data-kv-axes="channel-channel"><th scope="row">通道 / 通道</th><td>0, 1, 2, 3</td><td>0.6439</td><td>1.6653</td></tr>
+      </tbody></table></div>
+    <p>K 按 token 时，15 把每个组的刻度拉开，query 读取的另一通道变粗，注意力更集中到最后一个位置。V 按通道时，第一通道重建成 15、0、5、0，注意力权重保持原值，输出仍会变动。KIVI 表 2 的 Llama‑2‑13B 数据也显示指标排序可反转。V 张量的相对误差按 token 和按通道分别为 <span data-kivipaper="value-token">4.57</span>、<span data-kivipaper="value-channel">3.73</span>。应用注意力权重之后，论文定义的输出误差分别为 <span data-kivipaper="output-token">3.55</span>、<span data-kivipaper="output-channel">49.89</span>。两行采用论文各自的误差定义。<a href="https://arxiv.org/html/2402.02750v2#S3.T2">KIVI v2，表 2</a></p>
+    <h3>把刻度元数据和 FP16 尾段也计入字节</h3>
+    <p>以单请求、单层为例，K 和 V 各有 H 个头、每头 d 个通道，缓存 T 个位置。其中 r 个位置保留 FP16，其余都量化成完整的 G 元素组。每元素 b bit，每组有 m 字节元数据。假定数据紧密打包，存储量由两部分相加得到。</p>
+    <figure class="math-block"><div class="math-display" data-math>B=2Hd\left[2r+(T-r)\left(\frac b8+\frac mG\right)\right]\ \text{bytes}</div><figcaption>前面的 2 计入 K 和 V，括号中的 2 为每个 FP16 值的字节数。这里假定两者使用相同组大小和位宽。</figcaption></figure>
+    <p>取 T=4096、H=8、d=128、r=128、b=2、G=32。若每组用两个 FP16 数保存最小值和步长，则 m=4。全 FP16 是 <strong data-kv-bytes="fp16">16 MiB</strong>，量化版为 <strong data-kv-bytes="quantized">3.40625 MiB</strong>，约缩小 <strong data-kv-bytes="ratio">4.70 倍</strong>。这笔账只计缓存的数值和元数据。测引擎显存和速度时，还要计分页对齐、解量化与其他张量。<a href="inference-engine.html#kv-title">KV 缓存容量的基本账本</a></p>
+    <details><summary>离线重算注意力与存储量</summary><p>在仓库根目录运行。脚本核对四种分组的数值、误差拆分和完整组计费。</p><pre class="decision-code"><code>python3 -B docs/evidence/kv-cache-quantization/check.py</code></pre></details>
   </section>
   <section class="section" aria-labelledby="speculative-decoding"><div class="section-heading"><span class="section-number">04 / SPECULATIVE DECODING</span><h2 id="speculative-decoding">小模型先写草稿，大模型并行验收</h2></div>
     <div class="prose"><p>draft model 先自回归提出 k 个候选，target model 在一次前向中计算这些位置的条件分布。验收从左到右进行；第一次拒绝后，后续草稿的前缀已经不成立，需要丢弃并修正。这能减少 target 的串行调用，但增加草稿计算、验证工作量和缓存管理。</p></div>

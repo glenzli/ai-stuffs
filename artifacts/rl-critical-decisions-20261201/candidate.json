@@ -1,0 +1,49 @@
+{
+  "schema": "experiment-candidate-v1",
+  "base_manifest_sha256": "ab9148e0763ca85dedb96a6112bfea5d99d2e99efbeda86eac114cac728303a6",
+  "bundle_root": "artifacts/rl-critical-decisions-20261201",
+  "entry": {
+    "id": "rl-critical-decisions",
+    "title": "可验证奖励、逐步策略替换与预算匹配的搜索",
+    "pages": [
+      "rl-posttraining"
+    ],
+    "schema": "rl-critical-decisions-v1",
+    "status": "passed",
+    "runtime": {
+      "python": "3.12.13",
+      "torch": "2.9.0",
+      "numpy": "2.3.4",
+      "platform": "macOS-27.0.1-arm64-arm-64bit",
+      "machine": "arm64",
+      "device": "cpu",
+      "dtype": "float32",
+      "threads": 1,
+      "deterministic_algorithms": true,
+      "torch_build": "PyTorch built with:\n  - GCC 4.2\n  - C++ Version: 201703\n  - clang 15.0.0\n  - OpenMP 201811\n  - LAPACK is enabled (usually provided by MKL)\n  - NNPACK is enabled\n  - CPU capability usage: DEFAULT\n  - Build settings: BLAS_INFO=accelerate, BUILD_TYPE=Release, COMMIT_SHA=0fabc3ba44823f257e70ce397d989c8de5e362c1, CXX_COMPILER=/usr/bin/c++, CXX_FLAGS= -fvisibility-inlines-hidden -DUSE_PTHREADPOOL -DNDEBUG -DUSE_KINETO -DLIBKINETO_NOCUPTI -DLIBKINETO_NOROCTRACER -DLIBKINETO_NOXPUPTI=ON -DUSE_PYTORCH_QNNPACK -DAT_BUILD_ARM_VEC256_WITH_SLEEF -DUSE_XNNPACK -DUSE_PYTORCH_METAL_EXPORT -DSYMBOLICATE_MOBILE_DEBUG_HANDLE -DUSE_COREML_DELEGATE -O2 -fPIC -DC10_NODEPRECATED -Wall -Wextra -Werror=return-type -Werror=non-virtual-dtor -Werror=braced-scalar-init -Werror=range-loop-construct -Werror=bool-operation -Wnarrowing -Wno-missing-field-initializers -Wno-unknown-pragmas -Wno-unused-parameter -Wno-strict-overflow -Wno-strict-aliasing -Wvla-extension -Wsuggest-override -Wnewline-eof -Winconsistent-missing-override -Winconsistent-missing-destructor-override -Wno-pass-failed -Wno-error=old-style-cast -Wconstant-conversion -Qunused-arguments -faligned-new -fno-math-errno -fno-trapping-math -Werror=format -DUSE_MPS -Wno-missing-braces, LAPACK_INFO=accelerate, TORCH_VERSION=2.9.0, USE_CUDA=OFF, USE_CUDNN=OFF, USE_CUSPARSELT=OFF, USE_EIGEN_FOR_BLAS=ON, USE_GFLAGS=OFF, USE_GLOG=OFF, USE_GLOO=ON, USE_MKL=OFF, USE_MKLDNN=OFF, USE_MPI=OFF, USE_NCCL=OFF, USE_NNPACK=ON, USE_OPENMP=ON, USE_ROCM=OFF, USE_ROCM_KERNEL_ASSERT=OFF, USE_XCCL=OFF, USE_XPU=OFF, \n"
+    },
+    "created_at": "2026-12-01T09:20:04.491Z",
+    "command": "node scripts/run-mechanism-labs.mjs --only rl-critical-decisions --out-dir artifacts/rl-critical-decisions-20261201",
+    "report": {
+      "path": "artifacts/rl-critical-decisions-20261201/rl-critical-decisions/report.json",
+      "bytes": 24710,
+      "sha256": "e82a192fa55374c26095c65cc91a0455a9bae52121a0d5a8f3fcdd79c101ed0c"
+    },
+    "archive": {
+      "path": "artifacts/rl-critical-decisions-20261201/downloads/rl-critical-decisions-sources.tar.gz",
+      "bytes": 978468,
+      "sha256": "cce1d0fdfb018095926e25385fd34ef45dae0f292b6b2e752b38f3d79e4f6548"
+    },
+    "checksums": {
+      "path": "artifacts/rl-critical-decisions-20261201/rl-critical-decisions/SHA256SUMS",
+      "bytes": 1009,
+      "sha256": "53b1a5e19f1b8338a00b32d6360da52f3eaccedeb36697a9b4e26679680bbcd1"
+    },
+    "source": {
+      "path": "artifacts/rl-critical-decisions-20261201/SOURCE-SHA256SUMS",
+      "bytes": 622,
+      "sha256": "353ccd4dc5d53358e106cbc8cd304f3ba82be5c8529d9f0ae0163c594785a6c0"
+    },
+    "bundle_root": "artifacts/rl-critical-decisions-20261201"
+  }
+}

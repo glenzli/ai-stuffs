@@ -27,4 +27,28 @@
     <div class="prose"><p>把某个旧任务相对其历史最好表现的下降记为遗忘指标时，最好点也可能受噪声影响。保留逐任务结果、样本量和阶段信息，不用一个平均数掩盖关键能力。顺序 A→B 与 B→A、同预算联合训练、不同重放比例都是有价值的对照。</p></div>
     <div class="reading-links"><a href="finetuning-recipe.html#recipe-data">微调数据与覆盖</a><a href="distillation-data.html#on-policy-distillation">旧模型作为教师</a><a href="model-evaluation.html#reliability-title">配对评估与不确定性</a><a href="optimization-dynamics.html">优化器与实际位移</a></div>
   </section>
+  <section class="section" aria-labelledby="unlearning">
+    <div class="section-heading">
+      <h2 id="unlearning">机器遗忘怎样验证删样本的效果？</h2>
+      <p>持续学习中的遗忘是旧任务表现意外下降。对特定问法减少复述是一种行为变化。机器遗忘关心删去指定训练记录后，模型会如何表现。</p>
+    </div>
+    <figure class="math-block">
+      <div class="math-display" data-math>D_R=D\setminus D_F,\qquad M_{\mathrm{full}}=\mathcal A(D),\qquad M_{\mathrm{ref}}=\mathcal A(D_R)</div>
+      <figcaption>从训练集 D 中去掉遗忘集 D<sub>F</sub> 得到保留集 D<sub>R</sub>。候选模型从完整数据训练出的 M<sub>full</sub> 更新。重训参照 M<sub>ref</sub> 采用原训练方案和起点，只用保留数据。</figcaption>
+    </figure>
+    <div class="prose">
+      <p>精确删除的目标是让遗忘流程产生的模型分布与重训相同。有限测试衡量所选读数与参照的差距。如果底座或保留数据也涵盖某项事实，重训参照仍可能答对。TOFU 用虚构作者问答构造遗忘集与保留集，并提供仅用保留集微调的参照。 <a href="https://locuslab.github.io/open-unlearning/">Maini 等，TOFU</a></p>
+    </div>
+    <div class="compare-wrap"><table>
+      <thead><tr><th scope="col">检查项</th><th scope="col">在原模型、候选模型与重训参照上比较</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">目标回忆</th><td>用未参与更新的提示分别测逐字复述和不同问法的事实回忆。</td></tr>
+        <tr><th scope="row">保留效用</th><td>分别回测其他虚构作者的留出题和通用任务，核对预先设定的效用门槛。</td></tr>
+        <tr><th scope="row">成员可辨性</th><td>用已知成员与非成员作对照，测量遗忘记录的训练成员身份仍有多容易被推断。</td></tr>
+        <tr><th scope="row">持续性</th><td>在连续删除请求后复测同一批留出题与保留对照。</td></tr>
+      </tbody>
+    </table></div>
+    <p class="source-note">MUSE 还改变删除请求的规模。其测试中，多数方法减少了逐字或知识回忆，八种方法中仅一种未出现严重的隐私泄露。 <a href="https://proceedings.iclr.cc/paper_files/paper/2025/hash/4556f5398bd2c61bd7500e306b4e560a-Abstract-Conference.html">Shi 等，ICLR 2025</a></p>
+    <div class="reading-links"><a href="model-editing.html#preserve-keys">检查写入时的保留输入</a><a href="model-artifacts.html#task-vectors">任务向量的加法与取反</a></div>
+  </section>
 </div>

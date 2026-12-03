@@ -66,7 +66,7 @@
     </tbody></table></div>
     <div class="prose"><p>曲线应来自实际独立评测，并报告样本数、区间和关键切片。格式满分而事实错误多，优先看答案依据；训练 loss 很低但新模板失败，优先看覆盖与泄漏；验证集和训练集都差，再检查标签、模板、优化和底座能力。这里提供实验设计，真实模型的曲线留给观测。</p></div>
     <details><summary>一份可复查的微调报告应包含哪些字段？</summary><p>底座 revision；数据来源、独立记录数和切分规则；模板与 tokenizer；截断前后长度、有效监督 token 与 mask；packing 与采样；DP/microbatch/accumulation；epoch/max_steps；学习率、日程与精度；全参或 LoRA 的目标模块、rank、alpha；随机种子；所选 checkpoint；独立任务和保留能力；部署工件与运行成本。</p></details>
-    <div class="reading-links"><a href="data-tokenizer.html#cleaning-operations">数据清洗与覆盖</a><a href="posttraining-deep.html#sft-title">标签、mask 与梯度</a><a href="model-evaluation.html#generalization">泛化与发布证据</a><a href="distillation-data.html#on-policy-distillation">学生轨迹上的教师监督</a></div>
+    <div class="reading-links"><a href="data-tokenizer.html#cleaning-operations">数据清洗与覆盖</a><a href="posttraining-deep.html#sft-title">标签、mask 与梯度</a><a href="model-evaluation.html#generalization">泛化与发布证据</a><a href="finetuning-attribution.html">实测新事实、回答格式与样本影响</a><a href="distillation-data.html#on-policy-distillation">学生轨迹上的教师监督</a></div>
   </section>
   <!-- learning-dynamics contextual links -->
 <div class="reading-links"><a href="batch-noise.html">在相同消费 token 预算下比较 batch、更新次数与真实学习曲线</a><a href="learning-run.html">核对 teacher-forced loss 与自由生成的实际差别</a></div>

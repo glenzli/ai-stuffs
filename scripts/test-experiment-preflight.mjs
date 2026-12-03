@@ -30,13 +30,17 @@ async function fixture(t, id = "learning") {
   return { root, saved, entry };
 }
 
-test("preflight covers thirteen source groups and identifies actual upstream inputs", () => {
+test("preflight covers all registered source groups and identifies actual upstream inputs", () => {
   assert.deepEqual(Object.keys(experimentPrerequisites).sort(), Object.keys(manifest.experiments).sort());
   assert.deepEqual(experimentPrerequisites.practice.inputs, ["learning"]);
   assert.deepEqual(experimentPrerequisites["matched-budget"].inputs, ["practice", "learning"]);
   assert.deepEqual(experimentPrerequisites["text-evaluation-audit"].inputs, ["practice", "language-baselines"]);
   assert.equal(experimentPrerequisites.retrieval.environment, "RETRIEVAL_PYTHON");
   assert.equal(experimentPrerequisites.accumulation.gloo, true);
+  assert.deepEqual(experimentPrerequisites["parameter-equivalence"].inputs, ["model-editing"]);
+  assert.deepEqual(experimentPrerequisites.grokking.inputs, []);
+  assert.deepEqual(experimentPrerequisites["reverse-facts"].inputs, []);
+  assert.deepEqual(experimentPrerequisites["finetuning-linearization"].inputs, ["finetuning-attribution"]);
 });
 
 test("CLI rejects unknown, ambiguous and unsafe requests before any probing", () => {
@@ -126,7 +130,7 @@ test("NumPy-only filtering does not request Torch; Gloo capability and environme
 test("bulk inspection reuses equal probes and checks each source without changing any manifest", async () => {
   let calls = 0;
   const result = await checkExperimentReadiness({ probe: async args => { calls++; return referenceProbe(args); } });
-  assert.equal(result.status, "ready"); assert.equal(result.studies.length, 13);
+  assert.equal(result.status, "ready"); assert.equal(result.studies.length, 22);
   assert.equal(calls, 4, "framework, dynamics, retrieval and NumPy-only environments");
   assert.equal(result.manifest_sha256, hash(await readFile("src/experiment-sources.json")));
 });

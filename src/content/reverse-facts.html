@@ -1,0 +1,65 @@
+<div class="modern-page">
+  <section class="page-intro">
+    <div>
+      <h1>模型知道 A 对应 B，<span class="accent-text">能从 B 找回 A</span> 吗？</h1>
+      <p class="lede">一个人和一个编号一一对应。给模型换掉这批编号，分别试直接反问和逐个候选核对，再用等预算的双向微调作对照。</p>
+    </div>
+    <aside class="intro-aside"><p class="micro-label">小模型实测</p><p>同一底座起点、同一批新事实。分别比较知道哪个值、用哪种问法能读出，以及候选集搜索的代价。</p></aside>
+  </section>
+
+  <section class="section" aria-labelledby="reverse-facts-objective">
+    <div class="section-heading"><h2 id="reverse-facts-objective">一个双射，对应两种预测条件</h2></div>
+    <div class="prose">
+      <p>假设 <code>name-07</code> 的编号是 <code>code-12</code>。把事实作为正向问答训练，交叉熵在 <code>lookup-code name-07</code> 后监督 <code>code-12</code>。反过来问 <code>lookup-name code-12</code>，要求模型在另一个前缀后输出 <code>name-07</code>。由于模型共享权重，正向更新可能会影响反向分布，方向改变后的预测仍需单独检验。</p>
+    </div>
+    <figure class="math-block">
+      <div class="math-display" data-math>-\log p_\theta\bigl(y\mid q_{\to}(x)\bigr),\qquad
+        -\log p_\theta\bigl(x\mid q_{\leftarrow}(y)\bigr)</div>
+      <figcaption>记录内容是同一条配对关系。两种训练数据分别让模型在不同前缀上预测一个答案标签，再生成终止符。</figcaption>
+    </figure>
+    <div class="prose">
+      <p>Berglund 等把这种训练与测试之间的方向差异称为 Reversal Curse。Samarskyi 与 Bojar 又沿 OLMo 3 及其可查训练语料，考察自然文本里正反方向的暴露量与模型表现，关系措辞、实体出现顺序和问法能解释其中一部分。这里可以直接规定配对关系与两种训练方向，再比较几种读出。 <a href="https://proceedings.iclr.cc/paper_files/paper/2024/hash/5178b2f2d7c44aa390c0777dc77b3f0c-Abstract-Conference.html">Berglund 等，ICLR 2024</a> · <a href="https://aclanthology.org/2026.blackboxnlp-1.23/">Samarskyi 与 Bojar，BlackboxNLP 2026</a></p>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="reverse-facts-experiment">
+    <div class="section-heading"><h2 id="reverse-facts-experiment">按相同步数更新，只改变两条监督来自哪里</h2></div>
+    <div class="prose">
+      <p>每个种子随机生成 24 个人名到 24 个编号的双射。先训练同一架构的两层 decoder，旧配对的正反两个方向各有两种模板。然后重新分配编号，保证每个名字的配对都变化。从同一旧底座复制出两组微调，重置优化器，保留相同的批量、学习率、位置与监督长度。</p>
+    </div>
+    <div class="compare-wrap" tabindex="0" role="region" aria-label="两组配对微调条件">
+      <table class="research-compact-table">
+        <thead><tr><th scope="col">微调组</th><th scope="col">每条新事实的两条训练记录</th><th scope="col">每条监督</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">仅正向</th><td>同一个正向主问法出现两次。</td><td>编号、EOS</td></tr>
+          <tr><th scope="row">双向</th><td>正向和反向的主问法各出现一次。</td><td>编号、EOS；人名、EOS</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>两组微调的数据只使用主问法。改写问法在旧配对的底座训练阶段出现过，检验的是已见过的提示模板能否读出新配对。直接回答取两个位置的贪心输出，要求正确标签和 EOS。</p>
+
+    <h3>反向检索只使用正向得分</h3>
+    <figure class="math-block">
+      <div class="math-display" data-math>\widehat{x}(y)=\underset{x\in\mathcal C}{\operatorname*{arg\,max}}\;\log p_\theta\bigl(y\mid q_{\to}(x)\bigr)</div>
+      <figcaption>逐个询问候选姓名的编号，比较目标编号在全词表归一化后的概率。不同前缀的归一化常数不同，因此不能直接比较原始 logit。</figcaption>
+    </figure>
+    <p>候选集是所有 24 个名字，包含正确的人名。打分只使用正向问法和待反查的编号，评分时才读取正确的逆映射。每个候选前缀的全词表概率可供其他编号查询复用。</p>
+    {{reverseFactsResults}}
+  </section>
+
+  <section class="section" aria-labelledby="reverse-facts-meaning">
+    <div class="section-heading"><h2 id="reverse-facts-meaning">该怎样解释「模型知道」？</h2></div>
+    <div class="prose">
+      <p>只做正向微调时，直接反问仍取不到新对应关系，候选检索却可以。这把两个问题分开了。正向函数能否区分配对，可以用固定候选反查来测。一个新前缀能否触发反向生成，要直接测这个前缀。加入反向监督后再测，可以检查反向性能是否受训练方向支配。</p>
+      <p>本实验提供完整候选集、单 token 的名字与编号，以及定义明确的双射。开放问题中的候选覆盖、别名、多值关系与是否有足够上下文是额外变量。编辑一条事实后，也可以分别评估原问法、反问、组合查询和旧事实保留。</p>
+    </div>
+    <div class="reading-links"><a href="finetuning-attribution.html#finetuning-attribution-results">区分事实与回答格式</a><a href="model-editing.html#editing-lab">直接改权重后怎样核验</a></div>
+  </section>
+
+  <section class="section" aria-labelledby="reverse-facts-reproduce">
+    <div class="section-heading"><h2 id="reverse-facts-reproduce">下载事实、权重与逐题结果</h2></div>
+    <p>下载包包含底座及两组微调权重、配对和训练样本，以及两个问法下逐题生成和全部候选得分。解压后运行下列命令可重算保存的 checkpoint 的读出结果。</p>
+    <pre class="chain-code"><code>python -B source/scripts/reverse-facts-lab.py --verify reverse-facts</code></pre>
+    {{experimentSources}}
+  </section>
+</div>

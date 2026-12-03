@@ -21,7 +21,8 @@ export function initEngineerGuide() {
         title: "loss 突然尖峰或出现 NaN",
         observe: "定位 step、数据样本、精度溢出、grad_norm、被跳过的 optimizer step 与异常长度。",
         cause: "异常数据、数值溢出、mask/长度异常、学习率过高、精度累加不足、梯度爆炸。",
-        next: "回放 spike 前后 batch，检查 per-token loss 最大值；对比 BF16/FP32 累加并临时开启裁剪。",
+        next: "有限的尖峰先拆各来源的有效 token 和 NLL。出现 NaN 时，从尖峰前的快照回放同一批样本，找第一个非有限张量。",
+        reading: { href: "training-failures.html#loss-mixture-shift", label: "复算配比造成的 loss 上升" },
         avoid: "裁剪可限制梯度幅度，触发尖峰的样本仍需回放检查。",
       },
       {
@@ -85,6 +86,17 @@ export function initEngineerGuide() {
         avoid: "结合生成样本检查监督目标，再决定是否继续训练。",
       },
       {
+        id: "streaming-stall",
+        category: "serving",
+        label: "推理出字突然停顿",
+        title: "平均出字速度正常，单个请求却会卡顿",
+        observe: "记录请求到达、首 token、各 token 到达与执行迭代的时间戳，按迭代核对 prefill 工作量。",
+        cause: "长 prefill 和已在生成的请求共享迭代、请求排队或对外输出缓冲。",
+        next: "固定到达过程和长度分布，对照两种 prefill 块预算，核对最长出字间隔是否与混合批次重合。",
+        avoid: "同时报告 TTFT、ITL 尾部和达标吞吐，保留超时或取消的数据。",
+        reading: { href: "inference-engine.html#prefill-stalls", label: "复算长输入插入后的出字间隔" },
+      },
+      {
         id: "retrieval",
         category: "serving",
         label: "后训练后检索退化",
@@ -131,7 +143,14 @@ export function initEngineerGuide() {
       $("[data-problem-title]").textContent = selectedProblem.title;
       $("[data-problem-observe]").textContent = selectedProblem.observe;
       $("[data-problem-cause]").textContent = selectedProblem.cause;
-      $("[data-problem-next]").textContent = selectedProblem.next;
+      const next = $("[data-problem-next]");
+      next.textContent = selectedProblem.next;
+      if (selectedProblem.reading) {
+        const link = document.createElement("a");
+        link.href = selectedProblem.reading.href;
+        link.textContent = selectedProblem.reading.label;
+        next.append(" ", link);
+      }
       $("[data-problem-avoid]").textContent = selectedProblem.avoid;
     };
     $$("[data-problem-category]").forEach((button) => {

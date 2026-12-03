@@ -17,7 +17,7 @@
 
 ## 来源与运行前检查
 
-从 `deep-dive.html#verified-experiments` 可按症状查找当前十三组实测来源，
+从 `deep-dive.html#verified-experiments` 可按症状查找当前十五组实测来源，
 查看参考对象、结论边界、运行条件和完整下载。支持用 `?verify=padding` 等链接
 保存搜索条件；关闭 JavaScript 后仍可展开阅读全部来源。
 独立重跑命令输出到新目录，来源清单登记的复现示例另行保留原文。
@@ -30,15 +30,15 @@
 npm run check:experiment -- --only padding-inference --out-dir artifacts/padding-inference-verify-run
 ```
 
-省略 `--only` 检查全部十三组；`node scripts/check-experiment.mjs --json` 提供机器可读结果。
+省略 `--only` 检查全部十五组。`node scripts/check-experiment.mjs --json` 提供机器可读结果。
 环境准备、退出码与检查边界见 [复现前检查](experiment-preflight-2026-10-29.md)。
 
 `decoding-algorithms.html#sampling-state` 提供固定分布的随机流账本：
 比较全局流、批次槽位和请求 ID 的分配，并核对暂停后的游标恢复。
-输入清单全部公开，输出由浏览器直接计算；它是计算演示，独立于十三组模型实测。
+输入清单全部公开，输出由浏览器直接计算。
 边界与核验见 [随机流与请求身份](sampling-state-2026-10-29.md)。
 
-当前十三组实测来源登记在 `src/experiment-sources.json`。学习、故障回放、
+当前十五组实测来源登记在 `src/experiment-sources.json`。学习、故障回放、
 初始化/宽度/Batch、分块交叉熵已重新运行，报告与原始工件保存在
 `artifacts/reproduced-20261028T115030Z/`。页面提供完整报告、源码与原始工件包、
 SHA-256 校验表；构建前核对这些文件，缺失或被修改时停止构建。
@@ -93,6 +93,87 @@ python3 artifacts/gated-attention-20261030T125431Z/check-mechanisms.py
 这类检查器默认比较保存结果，不覆盖旧实验；具体 flags 以各轮说明为准。
 历史验收记录中的 README、源码和全站构建哈希对应当时的提交；需要核对整个历史
 快照时应检出对应提交。后续文档更新不会改写旧归档的哈希记录。
+
+## 微调数据归因与激活替换
+
+`finetuning-attribution.html` 比较从同一底座出发的事实与格式四种条件，保留三个 seed 的逐题生成、
+梯度排序、固定样本替换和激活替换记录。使用 `scripts/framework-requirements.txt` 对应的
+CPU 环境。每次运行重新训练并写入新目录，生成完整报告、源码与权重工件包及待核验候选。
+
+```bash
+npm run check:experiment -- --only finetuning-attribution --out-dir artifacts/finetuning-attribution-verify-run
+npm run lab:finetuning-attribution -- --out-dir artifacts/finetuning-attribution-verify-run
+.venv-framework/bin/python -B scripts/finetuning-attribution.py --verify artifacts/finetuning-attribution-verify-run/finetuning-attribution
+npm run test:finetuning-attribution
+```
+
+`--verify` 从逐题记录复算得分、归因对照及聚合指标，并加载各 seed 的底座和两个微调 checkpoint 核对
+权重与激活替换结果。解压下载包后，可通过其中的 `source/scripts/finetuning-attribution.py`
+对同目录下的 `finetuning-attribution/` 执行相同验证。来源清单接受的是已核验的固定报告。
+
+## 权重编辑与保留约束
+
+`model-editing.html` 从已登记的微调归因实验取三份 C0F1 checkpoint 和对应的合成数据。
+运行器先核对输入身份并复制冻结源码，再用 PyTorch CPU float64 重算两种秩一编辑。
+报告附自由生成、固定键的完整 logits 和编辑因子。复验从原权重重新计算这些读数。
+
+```bash
+npm run check:experiment -- --only model-editing --out-dir artifacts/model-editing-verify-run
+npm run lab:model-editing -- --out-dir artifacts/model-editing-verify-run
+npm run check
+npm run test:model-editing
+```
+
+在下载包的解压根目录，可用已准备的固定 PyTorch 环境运行
+`python -B source/scripts/model-editing-lab.py --input-dir source/inputs --verify model-editing`。
+工件内的输入、执行源码和输出各有 SHA-256 清单。
+
+## 参数等价、模加法与事实反向读出
+
+三组使用同一个固定 CPU 框架环境。参数等价实验从已登记的权重编辑工件取三份 C0F1 权重。
+模加法和事实读出会按固定种子重新训练。每次重跑传入一个新目录，生成单独的核验候选。
+
+```bash
+for mechanism_id in parameter-equivalence grokking reverse-facts; do
+  npm run check:experiment -- --only "$mechanism_id" --out-dir "artifacts/$mechanism_id-verify-run"
+  npm run lab:mechanisms -- --only "$mechanism_id" --out-dir "artifacts/$mechanism_id-verify-run"
+done
+npm run check
+npm run test:mechanisms
+```
+
+各下载包保存实际执行的 Python 源码、权重及逐题结果。分别在各自的解压根目录，用同一 PyTorch 环境运行相应命令。
+
+```bash
+python -B source/scripts/parameter-equivalence-lab.py --input-dir source/inputs --verify parameter-equivalence
+python -B source/scripts/grokking-lab.py --verify grokking
+python -B source/scripts/reverse-facts-lab.py --verify reverse-facts
+```
+
+参数等价复验从冻结的输入权重重算重排与合并。模加法与正反事实的 `--verify` 从保存的训练
+快照重算读数、比较原始逐题记录与报告。需要重走参数更新时，使用上面的重跑命令。
+
+## 微调线性化、上下文规则、RL 决策与 CoT 状态
+
+使用 `scripts/framework-requirements.txt` 的固定 CPU 环境。微调线性化从已经登记的微调归因工件取三个种子的底座与微调权重，再从底座训练三个对照条件。其余三组分别生成合成任务并重走各自的训练。每次使用新的输出目录。
+
+```bash
+for mechanism_id in finetuning-linearization context-rule-inference rl-critical-decisions reasoning-state-tracking; do
+  npm run check:experiment -- --only "$mechanism_id" --out-dir "artifacts/$mechanism_id-verify-run"
+  npm run lab:mechanisms -- --only "$mechanism_id" --out-dir "artifacts/$mechanism_id-verify-run"
+done
+npm run check
+npm run test:mechanisms
+```
+
+各下载包保存实际执行的源码、输入和权重，以及逐题或逐轨迹的读数。在对应下载包的解压根目录，用固定 PyTorch 环境运行其复验命令。
+
+```bash
+python -B source/scripts/finetuning-linearization-lab.py --input-dir source/inputs --verify finetuning-linearization
+python -B source/scripts/context-rule-inference-lab.py --verify context-rule-inference
+python -B source/scripts/rl-critical-decisions-lab.py --verify rl-critical-decisions
+python -B source/scripts/reasoning-state-tracking-lab.py --verify reasoning-state-tracking
+```
 
 ## CPU 训练与恢复实验
 

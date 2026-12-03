@@ -1,0 +1,35 @@
+{
+  "started_at": "2026-12-01T07:23:20.704Z",
+  "runtime": {
+    "deterministic_algorithms": true,
+    "device": "cpu",
+    "dtype": "float64",
+    "machine": "arm64",
+    "numpy": "2.3.4",
+    "platform": "macOS-27.0.1-arm64-arm-64bit",
+    "python": "3.12.13",
+    "threads": 1,
+    "torch": "2.9.0",
+    "torch_build": "PyTorch built with:\n  - GCC 4.2\n  - C++ Version: 201703\n  - clang 15.0.0\n  - OpenMP 201811\n  - LAPACK is enabled (usually provided by MKL)\n  - NNPACK is enabled\n  - CPU capability usage: DEFAULT\n  - Build settings: BLAS_INFO=accelerate, BUILD_TYPE=Release, COMMIT_SHA=0fabc3ba44823f257e70ce397d989c8de5e362c1, CXX_COMPILER=/usr/bin/c++, CXX_FLAGS= -fvisibility-inlines-hidden -DUSE_PTHREADPOOL -DNDEBUG -DUSE_KINETO -DLIBKINETO_NOCUPTI -DLIBKINETO_NOROCTRACER -DLIBKINETO_NOXPUPTI=ON -DUSE_PYTORCH_QNNPACK -DAT_BUILD_ARM_VEC256_WITH_SLEEF -DUSE_XNNPACK -DUSE_PYTORCH_METAL_EXPORT -DSYMBOLICATE_MOBILE_DEBUG_HANDLE -DUSE_COREML_DELEGATE -O2 -fPIC -DC10_NODEPRECATED -Wall -Wextra -Werror=return-type -Werror=non-virtual-dtor -Werror=braced-scalar-init -Werror=range-loop-construct -Werror=bool-operation -Wnarrowing -Wno-missing-field-initializers -Wno-unknown-pragmas -Wno-unused-parameter -Wno-strict-overflow -Wno-strict-aliasing -Wvla-extension -Wsuggest-override -Wnewline-eof -Winconsistent-missing-override -Winconsistent-missing-destructor-override -Wno-pass-failed -Wno-error=old-style-cast -Wconstant-conversion -Qunused-arguments -faligned-new -fno-math-errno -fno-trapping-math -Werror=format -DUSE_MPS -Wno-missing-braces, LAPACK_INFO=accelerate, TORCH_VERSION=2.9.0, USE_CUDA=OFF, USE_CUDNN=OFF, USE_CUSPARSELT=OFF, USE_EIGEN_FOR_BLAS=ON, USE_GFLAGS=OFF, USE_GLOG=OFF, USE_GLOO=ON, USE_MKL=OFF, USE_MKLDNN=OFF, USE_MPI=OFF, USE_NCCL=OFF, USE_NNPACK=ON, USE_OPENMP=ON, USE_ROCM=OFF, USE_ROCM_KERNEL_ASSERT=OFF, USE_XCCL=OFF, USE_XPU=OFF, \n"
+  },
+  "base_manifest_sha256": "346912a718250fc035ba32901bdc52b55522c70b1cc336bc50bec90c26c80095",
+  "parent_report": {
+    "path": "artifacts/finetuning-attribution-20261201/finetuning-attribution/report.json",
+    "bytes": 319344,
+    "sha256": "6068ad4771fe72a73993c26004caf2e6ccaa3b8141724232674a259087e85183"
+  },
+  "frozen_sha256": {
+    "scripts/model-editing-lab.py": "eeca5c26416fc2ad5e4b6c56c50a884e989ad162131462a95dcd1268e0fa4fb0",
+    "scripts/run-model-editing-lab.mjs": "9b0836e279a4fbed0096f1ddb85af141d26d62501f9fcf3e6cce11fa71357af4",
+    "scripts/experiment-bundles.mjs": "0a729b6574fa785ddc1565b890a6ff9747a4506d0e06c2f11da20335e94e6284",
+    "scripts/finetuning-attribution.py": "0daaebd2fc0cdedd6fb6c16ff2f6f3c21411e6eab6d8769d190888c934850887",
+    "scripts/text_training_core.py": "6b658cec0783c6a5bf9f8269c6f8427ca9fd49fec109ce8f28054359218635d5",
+    "scripts/learning_core.py": "f3d8cdfc21a2ec13ab829787bf0662063d45667848df02f1811987574571bfc7",
+    "scripts/framework-requirements.txt": "30e7809ec2e383a3b17db667db22953caec8e19e2167584d1820fe8086295862",
+    "inputs/report.json": "6068ad4771fe72a73993c26004caf2e6ccaa3b8141724232674a259087e85183",
+    "inputs/datasets.json": "f5209d650e5d160c20942171978caabde3b563213ab363163c6d3aa38c87482f",
+    "inputs/checkpoints/seed-11-C0F1.pt": "8b17e062e6836f5c780bc00345ac1413ee087a30164e3dbe23cb97f75235794c",
+    "inputs/checkpoints/seed-29-C0F1.pt": "b262612c9944b193c0a5c6fb0f03e7d05dfec81f52e089e3bad6bbd1c42f7763",
+    "inputs/checkpoints/seed-47-C0F1.pt": "44d6d4952313aa9aaa4ced6127b1d42dd81b8d0c8b92d5f63627b20bf497627b"
+  }
+}

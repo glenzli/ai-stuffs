@@ -20,6 +20,32 @@
     <div class="metric-row"><div><span>全体 Brier</span><strong data-uc-brier></strong></div><div><span>全体 ECE</span><strong data-uc-ece></strong></div></div><div class="compare-wrap"><table class="research-compact-table"><thead><tr><th>分数区间</th><th>样本数</th><th>平均分数</th><th>实际正确率</th></tr></thead><tbody data-uc-bins></tbody></table></div>
     <details><summary>Temperature scaling 与生成温度有什么关系？</summary><p>两者都可能对 logits 除以温度，但目的不同。分类校准在独立校准集上拟合温度，再检查概率质量；生成温度改变采样分布。开放回答还需要定义答案事件和正确标签，仅把 token 分布变平并不能获得校准的事实正确率。ECE 的分箱选择、样本数量和分布变化也需报告。</p></details>
   </section>
+  <section class="section" aria-labelledby="conformal-coverage">
+    <div class="section-heading"><h2 id="conformal-coverage">预测集合达到 90% 覆盖，少数任务也有 90% 吗？</h2><p>分割共形预测（split conformal prediction）用独立校准集确定保留哪些标签。有限样本保证针对校准集和新样本共同随机时的整体覆盖。</p></div>
+    <p>固定有限标签集，用先前数据拟合分类器，再冻结评分。例如取不符合度 s(x,y)=1−p̂(y∣x)，分数越大，标签 y 越不符合输入 x。用 n 个校准样本的真实标签计算分数 sᵢ，按从小到大排序。校准样本与新样本在给定已拟合评分器后须可交换，即重排样本的联合分布保持一致。同分布独立抽样满足这一条件。<a href="https://arxiv.org/pdf/1609.00451v2#page=21">Sadinle、Lei 与 Wasserman，§4.3</a></p>
+    <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
+    k&amp;=\big\lceil(n+1)(1-\alpha)\big\rceil,\qquad
+    t=\begin{cases}s_{(k)}&amp;k\le n,\\ +\infty&amp;k=n+1,\end{cases}\\
+    C(x)&amp;=\{y:s(x,y)\le t\},\qquad
+    \Pr\big(Y_{\mathrm{new}}\in C(X_{\mathrm{new}})\big)\ge 1-\alpha.
+    \end{aligned}</div><figcaption>α∈(0,1) 是希望控制的漏覆盖率。s₍ₖ₎ 只在 n 条校准分数里找第 k 小。k=n+1 时返回全部候选。这里的覆盖统计真实标签是否位于预测集合，前文的回答覆盖率统计系统选择作答的比例。</figcaption></figure>
+    <details class="math-derivation"><summary>为什么阈值用 n+1，而排序只用 n 条记录？</summary>
+      <p>在证明里把新样本的真实标签分数和 n 条校准分数放在一起。分数互异时，可交换性让新样本的秩在 1 到 n+1 均匀分布。当 k≤n 且分数互异时，新样本通过恰好等价于它的秩不超过 k。分数相等时，用独立连续随机数为相等值排先后以分析秩，前 k 个秩仍会通过实际的 ≤ 规则，恰等于阈值的其他样本也可能通过。由此得到 k/(n+1) 的下界。无并列时覆盖恰为 k/(n+1)。k=n+1 时所有标签均保留，覆盖为 1。</p>
+    </details>
+    <h3>整体覆盖够用时，稀有组可以漏掉多少？</h3>
+    <p>取 α=0.10、n=9，因此 k=9，用校准分数的最大值作阈值。构造二分类器。常见组的真实标签分数恒为 0.1，稀有组恒为 0.9，两组的另一标签分别为 0.9、0.1。校准集中每条记录独立地以 10% 概率来自稀有组。只要校准中出现至少一个稀有样本，阈值为 0.9，两组均返回两个标签。否则阈值为 0.1，稀有组的真实标签会被排除。</p>
+    <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
+    \Pr(\text{覆盖}\mid\text{稀有组})&amp;=1-0.9^9,\\
+    \Pr(\text{覆盖})&amp;=1-u\cdot0.9^9.
+    \end{aligned}</div><figcaption>u 是新样本属于稀有组的概率，新样本与校准集独立。常见组的覆盖为 100%。表中每个概率都对可能抽到的校准集取平均。</figcaption></figure>
+    <div class="compare-wrap" role="region" aria-label="共形预测整体与稀有组覆盖" tabindex="0"><table>
+      <thead><tr><th scope="col">新样本分布</th><th scope="col">稀有组占比 u</th><th scope="col">整体覆盖</th><th scope="col">稀有组覆盖</th></tr></thead><tbody>
+        <tr data-conformal-case="same-mix"><th scope="row">与校准分布相同</th><td>10%</td><td>96.13%</td><td>61.26%</td></tr>
+        <tr data-conformal-case="rare-more"><th scope="row">稀有组变多</th><td>50%</td><td>80.63%</td><td>61.26%</td></tr>
+      </tbody></table></div>
+    <p>第一行满足可交换性，整体保证成立，稀有组覆盖仍低于 90%。第二行只改变新样本的组别比例，校准与测试已不再同分布，整体覆盖可以低于 90%。若业务有明确的关键组，可事先定义分组，检查组内抽样与部署数据的可比性，并同时报告覆盖和集合大小。按组单独校准时，某组只有 8 条记录且要求 90% 覆盖，k=9，规则会返回全部标签。<a href="https://proceedings.neurips.cc/paper_files/paper/2020/file/244edd7e85dc81602b7615cd705545f5-Paper.pdf#page=4">Romano、Sesia 与 Candès，NeurIPS 2020，§2.2 与定理 1</a></p>
+    <details><summary>离线重算秩与两种覆盖率</summary><p>在仓库根目录运行。脚本枚举新分数的不同秩和校准集可能抽到的稀有组个数，核对并列及样本不足时的结果。</p><pre class="decision-code"><code>python3 -B docs/evidence/conformal-coverage/check.py</code></pre></details>
+  </section>
   <section class="section" aria-labelledby="semantic-entropy"><div class="section-heading"><span class="section-number">04 / SEMANTIC ENTROPY</span><h2 id="semantic-entropy">换一种说法，和换一个答案，怎样区分？</h2></div>
     <figure class="math-block"><div class="math-display" data-math>\hat H_{\mathrm{semantic}}=-\sum_c\hat p_c\log\hat p_c,\qquad\hat p_c=n_c/N</div><figcaption>本例把 6 次采样按人工标注的含义聚类，再用次数比例计算经验熵（自然对数）。研究还使用概率加权与语义蕴含判断等估计方式；有限采样和聚类误差影响结果。</figcaption></figure>
     <div class="experiment"><div class="experiment-head"><h3>同一问题的六个回答</h3><span class="assumption">固定文本与人工语义簇</span></div><div class="experiment-body"><div class="experiment-controls"><label><span>“中国的首都是哪里？”</span><select data-uc-semantic><option value="paraphrase">同义改写，都答北京</option><option value="conflict">出现多个不同答案</option><option value="stablewrong">每次都答上海</option></select></label></div><div class="experiment-view" aria-live="polite"><div class="metric-row"><div><span>经验语义熵</span><strong data-uc-entropy></strong></div><div><span>已知标签下的正确率</span><strong data-uc-semantic-accuracy></strong></div></div><div class="compare-wrap"><table class="research-compact-table"><thead><tr><th>输出</th><th>含义簇</th><th>次数</th></tr></thead><tbody data-uc-meanings></tbody></table></div><p class="experiment-note" data-uc-note></p></div></div></div>

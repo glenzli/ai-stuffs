@@ -1,0 +1,49 @@
+{
+  "schema": "experiment-candidate-v1",
+  "base_manifest_sha256": "99bcee63fa30accfede0ba25bea359fc65c586db1cb1c605382b0a327612b6e0",
+  "bundle_root": "artifacts/grokking-20261201",
+  "entry": {
+    "id": "grokking",
+    "title": "模加法的延迟泛化与傅里叶干预",
+    "pages": [
+      "grokking"
+    ],
+    "schema": "grokking-v1",
+    "status": "passed",
+    "runtime": {
+      "python": "3.12.13",
+      "torch": "2.9.0",
+      "numpy": "2.3.4",
+      "platform": "macOS-27.0.1-arm64-arm-64bit",
+      "machine": "arm64",
+      "device": "cpu",
+      "dtype": "float32 train / float64 eval",
+      "threads": 1,
+      "deterministic_algorithms": true,
+      "torch_build": "PyTorch built with:\n  - GCC 4.2\n  - C++ Version: 201703\n  - clang 15.0.0\n  - OpenMP 201811\n  - LAPACK is enabled (usually provided by MKL)\n  - NNPACK is enabled\n  - CPU capability usage: DEFAULT\n  - Build settings: BLAS_INFO=accelerate, BUILD_TYPE=Release, COMMIT_SHA=0fabc3ba44823f257e70ce397d989c8de5e362c1, CXX_COMPILER=/usr/bin/c++, CXX_FLAGS= -fvisibility-inlines-hidden -DUSE_PTHREADPOOL -DNDEBUG -DUSE_KINETO -DLIBKINETO_NOCUPTI -DLIBKINETO_NOROCTRACER -DLIBKINETO_NOXPUPTI=ON -DUSE_PYTORCH_QNNPACK -DAT_BUILD_ARM_VEC256_WITH_SLEEF -DUSE_XNNPACK -DUSE_PYTORCH_METAL_EXPORT -DSYMBOLICATE_MOBILE_DEBUG_HANDLE -DUSE_COREML_DELEGATE -O2 -fPIC -DC10_NODEPRECATED -Wall -Wextra -Werror=return-type -Werror=non-virtual-dtor -Werror=braced-scalar-init -Werror=range-loop-construct -Werror=bool-operation -Wnarrowing -Wno-missing-field-initializers -Wno-unknown-pragmas -Wno-unused-parameter -Wno-strict-overflow -Wno-strict-aliasing -Wvla-extension -Wsuggest-override -Wnewline-eof -Winconsistent-missing-override -Winconsistent-missing-destructor-override -Wno-pass-failed -Wno-error=old-style-cast -Wconstant-conversion -Qunused-arguments -faligned-new -fno-math-errno -fno-trapping-math -Werror=format -DUSE_MPS -Wno-missing-braces, LAPACK_INFO=accelerate, TORCH_VERSION=2.9.0, USE_CUDA=OFF, USE_CUDNN=OFF, USE_CUSPARSELT=OFF, USE_EIGEN_FOR_BLAS=ON, USE_GFLAGS=OFF, USE_GLOG=OFF, USE_GLOO=ON, USE_MKL=OFF, USE_MKLDNN=OFF, USE_MPI=OFF, USE_NCCL=OFF, USE_NNPACK=ON, USE_OPENMP=ON, USE_ROCM=OFF, USE_ROCM_KERNEL_ASSERT=OFF, USE_XCCL=OFF, USE_XPU=OFF, \n"
+    },
+    "created_at": "2026-12-01T08:36:54.955Z",
+    "command": "node scripts/run-mechanism-labs.mjs --only grokking --out-dir artifacts/grokking-20261201",
+    "report": {
+      "path": "artifacts/grokking-20261201/grokking/report.json",
+      "bytes": 151689,
+      "sha256": "2e5400038fb5bab67d3b3f3ff1ceddefbbfc8c8f97659f51d79a38ffe3289b7b"
+    },
+    "archive": {
+      "path": "artifacts/grokking-20261201/downloads/grokking-sources.tar.gz",
+      "bytes": 4811657,
+      "sha256": "e20dad15aee91c8fbed199ee779552b621d5d7b4c1cc58c5fa0328043ef7c902"
+    },
+    "checksums": {
+      "path": "artifacts/grokking-20261201/grokking/SHA256SUMS",
+      "bytes": 603,
+      "sha256": "6abf78780f40d1f5285e3e4d0d1841250a671cfa65a769b339d4204214208aef"
+    },
+    "source": {
+      "path": "artifacts/grokking-20261201/SOURCE-SHA256SUMS",
+      "bytes": 609,
+      "sha256": "59bc973dfa7ac2c5f12377e80f0d52bf5a6f9c3eed0785988921375e3bdc3783"
+    },
+    "bundle_root": "artifacts/grokking-20261201"
+  }
+}

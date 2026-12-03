@@ -12,6 +12,49 @@
     <div class="prose"><p>分段更细会保留更多边界，分段更粗会在重算时同时保留更多内部值，峰值不必随段长单调变化。实际内存优化还要看张量大小、存活区间、工作空间和通信缓冲；省下激活后，能否扩大 microbatch 以及端到端是否变快，需要测量。</p></div>
     <div class="reading-links"><a href="backpropagation.html">反传需要的中间值</a><a href="model-artifacts.html#checkpoint-title">训练恢复 checkpoint</a><a href="performance-analysis.html#execution-path">重算与关键路径</a></div>
   </section>
+  <section class="section" aria-labelledby="checkpoint-placement">
+    <div class="section-heading"><h2 id="checkpoint-placement">检查点分段，怎样利用反向释放的空间？</h2></div>
+    <div class="prose">
+      <p>反向从靠近输出的段开始。重算最后一段时，前面各段的边界输入仍在内存里。处理完一段，就可以释放它的边界输入，把腾出的空间留给前一段。</p>
+      <p>考虑由 L ≥ 1 层组成的串行链，第 i 层接收 xᵢ₋₁，输出 xᵢ。每层反向只依赖自己的输入、对应参数和上游梯度。把层按前向顺序分成 B 个非空段，第 j 段有 ℓⱼ 层。各层输入等大、独立存储，首次前向只保留每段的首个输入（包括 x₀）。账本只统计留给重算或反向的层输入，层内工作区、终点输出、权重和梯度另计。</p>
+      <p>重算第 j 段时，还有第 1 到第 j 段的 j 份边界输入。沿这一段前向执行 ℓⱼ−1 层，就得到其余 ℓⱼ−1 个层输入。等本段开始反向时，这些输入同时存活。反向逐个用掉它们，最后释放本段边界。首次前向最多保存 B 份边界，已包含在下式的峰值里。</p>
+    </div>
+    <figure class="math-block">
+      <div class="math-display" data-math>\begin{aligned}
+M_{\mathrm{peak}}&amp;=\max_{1\le j\le B}(j+\ell_j-1),\\
+R&amp;=\sum_{j=1}^{B}(\ell_j-1)=L-B.
+\end{aligned}</div>
+      <figcaption>R 统计首次前向之后补跑的层调用。重算到段尾那一层的输入即可开始反向。</figcaption>
+    </figure>
+    <div class="prose">
+      <h3>给定保存预算，反推各段最多能有多长</h3>
+      <p>若最多同时保存 M 份输入，第 j 段至多容纳 M−j+1 层，且 B≤M。把各段容量相加，可得固定段数时的上限。段长都是正整数，因此从每段一层开始填入剩余层数，只要总容量够就能构造出符合预算的分段。</p>
+    </div>
+    <figure class="math-block">
+      <div class="math-display" data-math>\begin{aligned}
+L&amp;\le \sum_{j=1}^{B}(M-j+1)=\frac{B(2M-B+1)}{2}
+\le \frac{M(M+1)}{2},\\
+M_{\min}&amp;=\left\lceil\frac{\sqrt{8L+1}-1}{2}\right\rceil.
+\end{aligned}</div>
+      <figcaption>预算可行且 L≥M 时，令 B=M，使各段容量之和达到上界。若 L&lt;M，每层各作一段。两种情形都取到了允许的最大段数，额外前向次数随之降到 L−B。</figcaption>
+    </figure>
+    <div class="compare-wrap">
+      <table>
+        <caption>64 层链的三种分段，段长按前向顺序给出</caption>
+        <thead><tr><th scope="col">方案</th><th scope="col">各段层数</th><th scope="col">峰值保存输入数</th><th scope="col">额外前向层调用</th></tr></thead>
+        <tbody>
+          <tr data-checkpoint-plan="uniform"><th scope="row">等长 8 段</th><td>8、8、8、8、8、8、8、8</td><td>15</td><td>56</td></tr>
+          <tr data-checkpoint-plan="uneven-eight"><th scope="row">不等长 8 段</th><td>12、11、10、9、8、7、6、1</td><td>12</td><td>56</td></tr>
+          <tr data-checkpoint-plan="uneven-eleven"><th scope="row">不等长 11 段</th><td>10、9、9、8、7、6、5、4、3、2、1</td><td>11</td><td>53</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="prose">
+      <p>固定 8 段时，预算 M=11 最多容纳 60 层，所以同为 56 次补跑，峰值 12 已经最小。段数可选时，预算 10 最多容纳 55 层，预算 11 可容纳 66 层，因此最小峰值降至 11。可先按这个结果选候选分段，再用实际的保存张量大小、引用寿命与算子耗时筛选。含跳连、层输出依赖或重复重算的计算图，需要按对应依赖重做账本。</p>
+      <p>分段重算背景见 Chen 等在 §4.1 的算法 1 与 §4.3 的等分渐近分析。上面的峰值、调用数与最优划分来自本节声明的计数模型。<a href="https://arxiv.org/pdf/1604.06174v2#page=5">Training Deep Nets with Sublinear Memory Cost，v2</a></p>
+      <p>在仓库根目录运行 <code>python3 docs/evidence/checkpoint-placement/check.py</code>，可逐事件复算表格，并穷举小规模分段核对上限。</p>
+    </div>
+  </section>
   <section class="section" aria-labelledby="gradient-cache-lab"><div class="section-heading"><span class="section-number">04 / GRADIENT CACHE</span><h2 id="gradient-cache-lab">放不下全局负例池，怎样分块回传同一个目标？</h2></div>
     <p>四个 query 和四个 document 经过同一个小编码器：三维输入 → 四维 tanh → dropout → 二维表示。全局损失使用 4×4 点积候选矩阵，正例在对角线，温度为 1。先无图编码并保存表示，再对表示计算全局梯度，最后重算各块编码器。</p>
     <figure class="math-block"><div class="math-display" data-math>\begin{aligned}

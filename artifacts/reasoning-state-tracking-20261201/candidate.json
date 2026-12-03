@@ -1,0 +1,49 @@
+{
+  "schema": "experiment-candidate-v1",
+  "base_manifest_sha256": "ab9148e0763ca85dedb96a6112bfea5d99d2e99efbeda86eac114cac728303a6",
+  "bundle_root": "artifacts/reasoning-state-tracking-20261201",
+  "entry": {
+    "id": "reasoning-state-tracking",
+    "title": "状态跟踪中的显式轨迹、占位符与隐藏循环",
+    "pages": [
+      "reasoning-compute"
+    ],
+    "schema": "reasoning-state-tracking-v1",
+    "status": "passed",
+    "runtime": {
+      "python": "3.12.13",
+      "torch": "2.9.0",
+      "numpy": "2.3.4",
+      "platform": "macOS-27.0.1-arm64-arm-64bit",
+      "machine": "arm64",
+      "device": "cpu",
+      "dtype": "float32",
+      "threads": 1,
+      "deterministic_algorithms": true,
+      "torch_build": "PyTorch built with:\n  - GCC 4.2\n  - C++ Version: 201703\n  - clang 15.0.0\n  - OpenMP 201811\n  - LAPACK is enabled (usually provided by MKL)\n  - NNPACK is enabled\n  - CPU capability usage: DEFAULT\n  - Build settings: BLAS_INFO=accelerate, BUILD_TYPE=Release, COMMIT_SHA=0fabc3ba44823f257e70ce397d989c8de5e362c1, CXX_COMPILER=/usr/bin/c++, CXX_FLAGS= -fvisibility-inlines-hidden -DUSE_PTHREADPOOL -DNDEBUG -DUSE_KINETO -DLIBKINETO_NOCUPTI -DLIBKINETO_NOROCTRACER -DLIBKINETO_NOXPUPTI=ON -DUSE_PYTORCH_QNNPACK -DAT_BUILD_ARM_VEC256_WITH_SLEEF -DUSE_XNNPACK -DUSE_PYTORCH_METAL_EXPORT -DSYMBOLICATE_MOBILE_DEBUG_HANDLE -DUSE_COREML_DELEGATE -O2 -fPIC -DC10_NODEPRECATED -Wall -Wextra -Werror=return-type -Werror=non-virtual-dtor -Werror=braced-scalar-init -Werror=range-loop-construct -Werror=bool-operation -Wnarrowing -Wno-missing-field-initializers -Wno-unknown-pragmas -Wno-unused-parameter -Wno-strict-overflow -Wno-strict-aliasing -Wvla-extension -Wsuggest-override -Wnewline-eof -Winconsistent-missing-override -Winconsistent-missing-destructor-override -Wno-pass-failed -Wno-error=old-style-cast -Wconstant-conversion -Qunused-arguments -faligned-new -fno-math-errno -fno-trapping-math -Werror=format -DUSE_MPS -Wno-missing-braces, LAPACK_INFO=accelerate, TORCH_VERSION=2.9.0, USE_CUDA=OFF, USE_CUDNN=OFF, USE_CUSPARSELT=OFF, USE_EIGEN_FOR_BLAS=ON, USE_GFLAGS=OFF, USE_GLOG=OFF, USE_GLOO=ON, USE_MKL=OFF, USE_MKLDNN=OFF, USE_MPI=OFF, USE_NCCL=OFF, USE_NNPACK=ON, USE_OPENMP=ON, USE_ROCM=OFF, USE_ROCM_KERNEL_ASSERT=OFF, USE_XCCL=OFF, USE_XPU=OFF, \n"
+    },
+    "created_at": "2026-12-01T09:19:24.606Z",
+    "command": "node scripts/run-mechanism-labs.mjs --only reasoning-state-tracking --out-dir artifacts/reasoning-state-tracking-20261201",
+    "report": {
+      "path": "artifacts/reasoning-state-tracking-20261201/reasoning-state-tracking/report.json",
+      "bytes": 103321,
+      "sha256": "072588699d9b756a547f2f9013f8effa8a7dffe528f936336a46f2b784a72355"
+    },
+    "archive": {
+      "path": "artifacts/reasoning-state-tracking-20261201/downloads/reasoning-state-tracking-sources.tar.gz",
+      "bytes": 1093007,
+      "sha256": "28cdf5c6c78eb1c7402a20d247f212fe196c5508ded5dc0104f8b692ee76cb8b"
+    },
+    "checksums": {
+      "path": "artifacts/reasoning-state-tracking-20261201/reasoning-state-tracking/SHA256SUMS",
+      "bytes": 1515,
+      "sha256": "f606ef31272c147387ede7751a6bedd60ae3dcf81fabea6605968c04280add08"
+    },
+    "source": {
+      "path": "artifacts/reasoning-state-tracking-20261201/SOURCE-SHA256SUMS",
+      "bytes": 625,
+      "sha256": "5415ea72953fc3da73e809f5b596c3c0d435ff87fe68dcf1843b3523136ef77e"
+    },
+    "bundle_root": "artifacts/reasoning-state-tracking-20261201"
+  }
+}

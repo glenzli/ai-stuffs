@@ -71,7 +71,7 @@
           <span>GENERATION</span>
           <h3>Pass@k / rubric / pairwise</h3>
           <div class="math-display" data-math>\widehat{\operatorname{pass}@k}=1-\frac{\binom{n-c}{k}}{\binom nk}</div>
-          <p>每题生成 n ≥ k 个候选，c 个通过，按题估计 k 次采样至少一次成功的概率后取平均；n−c &lt; k 时值为 1。固定采样协议、token/工具预算与验证器，增大 k 会增加尝试次数；单次回答质量和从候选中选出正确答案的能力需分别评价。</p>
+          <p>每题生成 n ≥ k 个候选，c 个通过，按题估计 k 次采样至少一次成功的概率后取平均；n−c &lt; k 时值为 1。固定采样协议、token/工具预算与验证器，增大 k 会增加尝试次数；单次回答质量和从候选中选出正确答案的能力需分别评价。<a href="#pass-at-k-protocol">查看题目难度与尝试相关性的影响</a></p>
         </article>
         <article>
           <span>LANGUAGE MODEL</span>
@@ -80,6 +80,28 @@
           <p>NLL 使用自然对数；bits/token 则除以 token 数。BPB 提供共同字节单位，但要固定原文、规范化、上下文窗口与特殊 token 的计分规则。token ID 必须与模型权重匹配，更换 tokenizer 需要相应的模型适配。</p>
         </article>
       </div>
+    </section>
+
+    <section class="section" aria-labelledby="pass-at-k-protocol">
+      <div class="section-heading"><h2 id="pass-at-k-protocol">Pass@1 一样，Pass@k 为什么能差很多？</h2></div>
+      <p>先固定题目 j 和判分规则。如果对这道题独立地尝试 k 次，每次正确率为 pⱼ，那么至少一次正确的概率是 1−(1−pⱼ)<sup>k</sup>。评估 m 道等权题时，先对每道题应用这个函数，再平均。记 p̄ 为各题单次成功率的平均值。</p>
+      <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
+      \overline{\operatorname{pass}@k}
+      &amp;=\frac{1}{m}\sum_{j=1}^{m}\big[1-(1-p_j)^k\big]\\
+      &amp;\le 1-(1-\bar p)^k .
+      \end{aligned}</div><figcaption>对整数 k≥1，函数 1−(1−p)ᵏ 在 [0,1] 上是凹的，因此 Jensen 不等式给出上界。等式第一行依赖同题的独立同分布尝试。若每次从题库重新抽题，则对应另一种协议。</figcaption></figure>
+      <p>固定两道等权题和四次尝试。前两行在同一道题内独立抽样，第三行的四次尝试共享一个等概率的成败状态。这些是构造的概率，判分器总能认出正确结果。</p>
+      <div class="compare-wrap" role="region" aria-label="相同 Pass@1 下的候选覆盖" tabindex="0"><table>
+        <thead><tr><th scope="col">尝试安排</th><th scope="col">两题单次正确率</th><th scope="col">Pass@1</th><th scope="col">Pass@4</th></tr></thead><tbody>
+          <tr data-pass-case="homogeneous"><th scope="row">同难度，各次独立</th><td>50% / 50%</td><td>50%</td><td>93.75%</td></tr>
+          <tr data-pass-case="heterogeneous"><th scope="row">难度不同，各次独立</th><td>10% / 90%</td><td>50%</td><td>67.19%</td></tr>
+          <tr data-pass-case="shared"><th scope="row">同一道题的四次成败一致</th><td>50% / 50%</td><td>50%</td><td>50.00%</td></tr>
+        </tbody></table></div>
+      <h3>从已生成的 n 条结果中估计 k 次</h3>
+      <p>上面的组合公式，计算的是从 n 个尝试位置均匀取 k 个且不放回时，至少取到一个成功的比例。共有 C(n,k) 个子集，全部失败的子集有 C(n−c,k) 个。若同题的 n 条结果可交换，每个大小为 k 的子集的成功事件都与前 k 条的成功事件同分布，因而对子集取平均得到该概率的无偏估计。同题独立同分布是论文附录的特例。解释为实际的 k 次预算时，还要确认生成 n 条的前 k 次与部署只跑 k 次采用同一协议。<a href="https://arxiv.org/pdf/2107.03374v2#page=3">Chen 等，HumanEval 论文 v2，§2.1</a> · <a href="https://arxiv.org/pdf/2107.03374v2#page=19">附录 A</a></p>
+      <p>如果某个按顺序执行的流程从第四次才换用新策略，且日志恒为「错、错、错、对」，抽两个位置的六种子集里有三个命中，所以公式给出 <strong data-pass-order="subset">50%</strong>，实际前两次的成功率为 <strong data-pass-order="prefix">0%</strong>。评估有序搜索、修订或跨温度调度时，保留步序，直接按目标预算截取执行轨迹并报告结果。</p>
+      <div class="reading-links"><a href="reasoning-compute.html#reasoning-budget">候选覆盖与最终选中率</a><a href="paired-evaluation.html#pe-budget-allocation">同题重复与扩充题量</a></div>
+      <details><summary>离线复算三种重复协议</summary><p>在仓库根目录运行。脚本枚举每种成败序列，核对页面概率和组合公式。</p><pre class="decision-code"><code>python3 -B docs/evidence/pass-at-k/check.py</code></pre></details>
     </section>
 
     <section class="section" aria-labelledby="slice-title">
@@ -190,7 +212,41 @@
         <div><span>03</span><h3>邻近任务未越过回归线</h3><p>语言、长度、领域、检索、生成质量都在允许范围内。</p></div>
         <div><span>04</span><h3>系统成本可接受</h3><p>延迟、显存、索引更新、部署版本与回滚路径全部验证。</p></div>
       </div>
-      <div class="reading-links"><a href="#zero-failure-bound">根据目标失败率算所需样本量</a></div>
+      <div class="reading-links"><a href="#release-decision">用区间和时延作出发布判断</a><a href="#zero-failure-bound">根据目标失败率算所需样本量</a></div>
+    </section>
+
+    <section class="section" aria-labelledby="release-decision">
+      <div class="section-heading">
+        <h2 id="release-decision">主指标变好，关键切片有把握一起过线吗？</h2>
+        <p>先锁定候选、抽样单位、质量底线与时延预算。同一个差值可能支持通过、明确未达标或证据不足。</p>
+      </div>
+      <p>评分在 0 至 1 之间，差值取候选减基线，正值表示改善。每道题用同题的新旧评分配对。来自同一文档的题先在来源组内平均，本例按来源组等权，每个组贡献一个取值在 [−1,1] 的差值。主指标要求至少提升 2 个百分点，关键切片允许最多退化 1 个百分点。这样两道质量底线分别是 +2 pp 和 −1 pp。</p>
+      <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
+      \widehat\Delta_j&amp;=\frac{1}{n_j}\sum_{i=1}^{n_j}d_{ji},
+      \qquad r_j=\sqrt{\frac{2\log(2m/\alpha)}{n_j}},\\
+      [L_j,U_j]&amp;=[\widehat\Delta_j-r_j,\widehat\Delta_j+r_j]\cap[-1,1].
+      \end{aligned}</div><figcaption>第 j 项质量指标的目标是来源组差值的期望，n<sub>j</sub> 是该项独立抽取的来源组数。各指标可共享来源组。由两侧 Hoeffding 界，每项区间漏掉目标的概率至多 α/m。并集界给出至少 1−α 的联合覆盖。本例 m=2、α=0.05。</figcaption></figure>
+      <p>当每项指标的下界都达到各自底线，且资源预算满足时，可以通过。任一质量上界低于底线，可以判定该项明确未达标。以下时延验收也会拦下超过 200 ms 的固定轨迹 P95 TTFT。区间跨过底线或关键记录缺失时，尚需证据才能通过。若关键切片的区间是 [−3,+2] pp，底线 −1 pp 落在区间内，结论就是证据不足。</p>
+      <div class="compare-wrap" role="region" aria-label="固定配对数据与时延的发布判断" tabindex="0">
+        <table class="deep-table">
+          <thead><tr><th scope="col">条件</th><th scope="col">关键组数</th><th scope="col">主指标区间／pp</th><th scope="col">关键切片点差／pp</th><th scope="col">关键切片区间／pp</th><th scope="col">P95 TTFT／ms</th><th scope="col">结论</th></tr></thead>
+          <tbody>
+            <tr data-release-case="pass"><th scope="row">质量与时延均达标</th><td>2,000</td><td>[+3.04, +8.96]</td><td>+6.00</td><td>[−0.62, +12.62]</td><td>180</td><td>通过</td></tr>
+            <tr data-release-case="insufficient"><th scope="row">关键组样本较少</th><td>200</td><td>[+3.04, +8.96]</td><td>+6.00</td><td>[−14.93, +26.93]</td><td>180</td><td>证据不足</td></tr>
+            <tr data-release-case="regression"><th scope="row">关键切片明确退化</th><td>2,000</td><td>[+3.04, +8.96]</td><td>−8.00</td><td>[−14.62, −1.38]</td><td>180</td><td>不通过（质量）</td></tr>
+            <tr data-release-case="latency"><th scope="row">首 token 时延过高</th><td>2,000</td><td>[+3.04, +8.96]</td><td>+6.00</td><td>[−0.62, +12.62]</td><td>220</td><td>不通过（时延）</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>表中使用构造数据，四行主指标均有 10,000 个来源组。每条时延轨迹含 20 个同协议请求，P95 取排序后的第 19 项。真实服务验收要固定到达过程、长度分布、硬件和超时处理，并针对目标负载重新测时延尾部。</p>
+      <details>
+        <summary>联合区间、候选选择与真实检索对照</summary>
+        <p>先声明所有质量切片。如果唯一的统计决定是通过全部质量指标，那么至少一项实际低于底线时，误放行意味着该项被误判通过。该项的有效单侧检验即可约束整体误放行率。这里同时需要各项的双侧区间与明确退化判断，因此采用联合区间。固定比较多个候选时，应把计划报告的候选和质量指标纳入同一覆盖范围。从数据上择优后，可在另一份独立样本上对所选候选和冻结门槛作发布验收。</p>
+        <p>真实检索归档提供一个点差核验。固定的 <span data-release-retrieval="questions">24</span> 道题来自 <span data-release-retrieval="groups">12</span> 个来源组。Flat 命中 <span data-release-retrieval="flat">17</span> 道，两路并集 RRF 命中 <span data-release-retrieval="rrf">22</span> 道，指定证据 Hit@10 相差 <span data-release-retrieval="delta">+20.83</span> pp。这是原项目的探索性比较。按发布流程还要取得独立样本、预先固定的切片和匹配负载的时延证据。<a href="retrieval-project.html#retrieval-hybrid">检索工件与配对数据</a></p>
+        <pre style="overflow-x: auto" role="region" aria-label="复算发布门槛" tabindex="0"><code>python3 -B docs/evidence/release-decision/check.py</code></pre>
+      </details>
+      <p class="source-note">组差值的有限样本区间来自有界独立变量的集中不等式。全部固定门槛同时通过的误差控制可用交并检验理解。<a href="https://www.cs.rpi.edu/academics/courses/spring06/random/hoefding.pdf#page=5">Hoeffding 1963，定理 2</a> · <a href="https://www.public.asu.edu/~rlberge1/papers/statsci96.pdf#page=6">Berger 与 Hsu 1996，§3</a></p>
+      <div class="reading-links"><a href="paired-evaluation.html#pe-interpretation">怎样核对配对区间的假设</a><a href="performance-analysis.html#distserve-attainment">用达标率读取服务预算</a></div>
     </section>
 
     <section class="section" aria-labelledby="zero-failure-bound">

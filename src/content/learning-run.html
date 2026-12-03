@@ -66,6 +66,6 @@ node scripts/run-learning-lab.mjs --revalidate-report {{learningReportPath}}</co
     <p>复用 PyTorch 2.9.0 / NumPy 2.3.4 的 <code>.venv-framework</code>，启动时强制核对版本。每次创建独立目录并拒绝覆盖，保存完整 splits、冻结配置、每步记录 IDs/loss/token 计数、初始/中途/最终 checkpoint、曲线、全部预测、来源和 SHA-256。默认页面取自 <code>{{learningReportPath}}</code>。</p>
     {{experimentSources}}
     <p class="learning-source">机制核对实际读取范围：Vaswani 等原论文 v7 的 decoder 因果 mask、缩放点积与正弦位置章节；本机官方 PyTorch 2.9.0 的 SDPA、CE、LayerNorm、AdamW、CPU RNG 与 save/load docstrings；固定 v2.9.0 的 Numerical accuracy 中浮点非结合性与 batch/slice 段落。Xiong 等 ICML 2020 仅核对摘要与出版元数据，不从本实验推导通用 warmup 结论。</p>
-    <div class="reading-links"><a href="training.html">训练回路</a><a href="position-cache.html">位置与缓存</a><a href="model-artifacts.html">保存与恢复工件</a><a href="model-evaluation.html">模型评估</a><a href="paired-evaluation.html">配对评估</a><a href="training-failures.html">同核心的训练故障回放</a><a href="batch-noise.html">样本梯度与 batch</a></div>
+    <div class="reading-links"><a href="training.html">训练回路</a><a href="position-cache.html">位置与缓存</a><a href="model-artifacts.html">保存与恢复工件</a><a href="model-evaluation.html">模型评估</a><a href="paired-evaluation.html">配对评估</a><a href="training-failures.html">同核心的训练故障回放</a><a href="batch-noise.html">样本梯度与 batch</a><a href="finetuning-attribution.html">共用底座的微调数据对照</a><a href="grokking.html#modular-addition-run">模加法的延迟泛化与频率</a></div>
   </section>
 </div>

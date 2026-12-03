@@ -1,0 +1,3528 @@
+{
+  "schema": "reasoning-state-tracking-v1",
+  "status": "passed",
+  "runtime": {
+    "python": "3.12.13",
+    "torch": "2.9.0",
+    "numpy": "2.3.4",
+    "platform": "macOS-27.0.1-arm64-arm-64bit",
+    "machine": "arm64",
+    "device": "cpu",
+    "dtype": "float32",
+    "threads": 1,
+    "deterministic_algorithms": true,
+    "torch_build": "PyTorch built with:\n  - GCC 4.2\n  - C++ Version: 201703\n  - clang 15.0.0\n  - OpenMP 201811\n  - LAPACK is enabled (usually provided by MKL)\n  - NNPACK is enabled\n  - CPU capability usage: DEFAULT\n  - Build settings: BLAS_INFO=accelerate, BUILD_TYPE=Release, COMMIT_SHA=0fabc3ba44823f257e70ce397d989c8de5e362c1, CXX_COMPILER=/usr/bin/c++, CXX_FLAGS= -fvisibility-inlines-hidden -DUSE_PTHREADPOOL -DNDEBUG -DUSE_KINETO -DLIBKINETO_NOCUPTI -DLIBKINETO_NOROCTRACER -DLIBKINETO_NOXPUPTI=ON -DUSE_PYTORCH_QNNPACK -DAT_BUILD_ARM_VEC256_WITH_SLEEF -DUSE_XNNPACK -DUSE_PYTORCH_METAL_EXPORT -DSYMBOLICATE_MOBILE_DEBUG_HANDLE -DUSE_COREML_DELEGATE -O2 -fPIC -DC10_NODEPRECATED -Wall -Wextra -Werror=return-type -Werror=non-virtual-dtor -Werror=braced-scalar-init -Werror=range-loop-construct -Werror=bool-operation -Wnarrowing -Wno-missing-field-initializers -Wno-unknown-pragmas -Wno-unused-parameter -Wno-strict-overflow -Wno-strict-aliasing -Wvla-extension -Wsuggest-override -Wnewline-eof -Winconsistent-missing-override -Winconsistent-missing-destructor-override -Wno-pass-failed -Wno-error=old-style-cast -Wconstant-conversion -Qunused-arguments -faligned-new -fno-math-errno -fno-trapping-math -Werror=format -DUSE_MPS -Wno-missing-braces, LAPACK_INFO=accelerate, TORCH_VERSION=2.9.0, USE_CUDA=OFF, USE_CUDNN=OFF, USE_CUSPARSELT=OFF, USE_EIGEN_FOR_BLAS=ON, USE_GFLAGS=OFF, USE_GLOG=OFF, USE_GLOO=ON, USE_MKL=OFF, USE_MKLDNN=OFF, USE_MPI=OFF, USE_NCCL=OFF, USE_NNPACK=ON, USE_OPENMP=ON, USE_ROCM=OFF, USE_ROCM_KERNEL_ASSERT=OFF, USE_XCCL=OFF, USE_XPU=OFF, \n"
+  },
+  "design": {
+    "model_parameters": 17830,
+    "width": 32,
+    "depth": 2,
+    "heads": 4,
+    "ff_multiplier": 2,
+    "position_distance_slopes": [
+      0.0,
+      0.15,
+      0.4,
+      1.0
+    ],
+    "state_count": 5,
+    "operations": [
+      [
+        1,
+        2,
+        3,
+        4,
+        0
+      ],
+      [
+        4,
+        0,
+        1,
+        2,
+        3
+      ],
+      [
+        0,
+        2,
+        1,
+        4,
+        3
+      ],
+      [
+        2,
+        1,
+        3,
+        0,
+        4
+      ],
+      [
+        3,
+        0,
+        4,
+        2,
+        1
+      ],
+      [
+        3,
+        4,
+        0,
+        1,
+        2
+      ],
+      [
+        4,
+        2,
+        3,
+        1,
+        0
+      ],
+      [
+        1,
+        4,
+        0,
+        3,
+        2
+      ]
+    ],
+    "filler_id": 5,
+    "held_adjacent_pairs": [
+      [
+        0,
+        3
+      ],
+      [
+        2,
+        6
+      ],
+      [
+        5,
+        1
+      ],
+      [
+        7,
+        4
+      ]
+    ],
+    "arms": [
+      "direct",
+      "state_tokens",
+      "fillers",
+      "latent"
+    ],
+    "train_lengths": [
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "data_seed": 20261201,
+    "training": {
+      "epochs": 10,
+      "batch_size": 96,
+      "optimizer": "AdamW",
+      "learning_rate": 0.003,
+      "weight_decay": 0.01,
+      "updates": 780,
+      "distinct_examples": 7440,
+      "examples_seen": 74400,
+      "arms": {
+        "direct": {
+          "supervised_positions": 74400,
+          "decoder_positions": 74400
+        },
+        "state_tokens": {
+          "supervised_positions": 336000,
+          "decoder_positions": 336000
+        },
+        "fillers": {
+          "supervised_positions": 336000,
+          "decoder_positions": 336000
+        },
+        "latent": {
+          "supervised_positions": 74400,
+          "decoder_positions": 336000
+        }
+      }
+    },
+    "inference": {
+      "2": {
+        "direct": {
+          "prompt_positions": 3,
+          "decoder_positions": 1,
+          "visible_tokens": 1,
+          "serial_slots": 1,
+          "causal_pairs_per_block": 10
+        },
+        "state_tokens": {
+          "prompt_positions": 3,
+          "decoder_positions": 2,
+          "visible_tokens": 2,
+          "serial_slots": 2,
+          "causal_pairs_per_block": 15
+        },
+        "fillers": {
+          "prompt_positions": 3,
+          "decoder_positions": 2,
+          "visible_tokens": 2,
+          "serial_slots": 2,
+          "causal_pairs_per_block": 15
+        },
+        "latent": {
+          "prompt_positions": 3,
+          "decoder_positions": 2,
+          "visible_tokens": 1,
+          "serial_slots": 2,
+          "causal_pairs_per_block": 14
+        }
+      },
+      "3": {
+        "direct": {
+          "prompt_positions": 4,
+          "decoder_positions": 1,
+          "visible_tokens": 1,
+          "serial_slots": 1,
+          "causal_pairs_per_block": 15
+        },
+        "state_tokens": {
+          "prompt_positions": 4,
+          "decoder_positions": 3,
+          "visible_tokens": 3,
+          "serial_slots": 3,
+          "causal_pairs_per_block": 28
+        },
+        "fillers": {
+          "prompt_positions": 4,
+          "decoder_positions": 3,
+          "visible_tokens": 3,
+          "serial_slots": 3,
+          "causal_pairs_per_block": 28
+        },
+        "latent": {
+          "prompt_positions": 4,
+          "decoder_positions": 3,
+          "visible_tokens": 1,
+          "serial_slots": 3,
+          "causal_pairs_per_block": 25
+        }
+      },
+      "4": {
+        "direct": {
+          "prompt_positions": 5,
+          "decoder_positions": 1,
+          "visible_tokens": 1,
+          "serial_slots": 1,
+          "causal_pairs_per_block": 21
+        },
+        "state_tokens": {
+          "prompt_positions": 5,
+          "decoder_positions": 4,
+          "visible_tokens": 4,
+          "serial_slots": 4,
+          "causal_pairs_per_block": 45
+        },
+        "fillers": {
+          "prompt_positions": 5,
+          "decoder_positions": 4,
+          "visible_tokens": 4,
+          "serial_slots": 4,
+          "causal_pairs_per_block": 45
+        },
+        "latent": {
+          "prompt_positions": 5,
+          "decoder_positions": 4,
+          "visible_tokens": 1,
+          "serial_slots": 4,
+          "causal_pairs_per_block": 39
+        }
+      },
+      "5": {
+        "direct": {
+          "prompt_positions": 6,
+          "decoder_positions": 1,
+          "visible_tokens": 1,
+          "serial_slots": 1,
+          "causal_pairs_per_block": 28
+        },
+        "state_tokens": {
+          "prompt_positions": 6,
+          "decoder_positions": 5,
+          "visible_tokens": 5,
+          "serial_slots": 5,
+          "causal_pairs_per_block": 66
+        },
+        "fillers": {
+          "prompt_positions": 6,
+          "decoder_positions": 5,
+          "visible_tokens": 5,
+          "serial_slots": 5,
+          "causal_pairs_per_block": 66
+        },
+        "latent": {
+          "prompt_positions": 6,
+          "decoder_positions": 5,
+          "visible_tokens": 1,
+          "serial_slots": 5,
+          "causal_pairs_per_block": 56
+        }
+      },
+      "6": {
+        "direct": {
+          "prompt_positions": 7,
+          "decoder_positions": 1,
+          "visible_tokens": 1,
+          "serial_slots": 1,
+          "causal_pairs_per_block": 36
+        },
+        "state_tokens": {
+          "prompt_positions": 7,
+          "decoder_positions": 6,
+          "visible_tokens": 6,
+          "serial_slots": 6,
+          "causal_pairs_per_block": 91
+        },
+        "fillers": {
+          "prompt_positions": 7,
+          "decoder_positions": 6,
+          "visible_tokens": 6,
+          "serial_slots": 6,
+          "causal_pairs_per_block": 91
+        },
+        "latent": {
+          "prompt_positions": 7,
+          "decoder_positions": 6,
+          "visible_tokens": 1,
+          "serial_slots": 6,
+          "causal_pairs_per_block": 76
+        }
+      },
+      "8": {
+        "direct": {
+          "prompt_positions": 9,
+          "decoder_positions": 1,
+          "visible_tokens": 1,
+          "serial_slots": 1,
+          "causal_pairs_per_block": 55
+        },
+        "state_tokens": {
+          "prompt_positions": 9,
+          "decoder_positions": 8,
+          "visible_tokens": 8,
+          "serial_slots": 8,
+          "causal_pairs_per_block": 153
+        },
+        "fillers": {
+          "prompt_positions": 9,
+          "decoder_positions": 8,
+          "visible_tokens": 8,
+          "serial_slots": 8,
+          "causal_pairs_per_block": 153
+        },
+        "latent": {
+          "prompt_positions": 9,
+          "decoder_positions": 8,
+          "visible_tokens": 1,
+          "serial_slots": 8,
+          "causal_pairs_per_block": 125
+        }
+      },
+      "12": {
+        "direct": {
+          "prompt_positions": 13,
+          "decoder_positions": 1,
+          "visible_tokens": 1,
+          "serial_slots": 1,
+          "causal_pairs_per_block": 105
+        },
+        "state_tokens": {
+          "prompt_positions": 13,
+          "decoder_positions": 12,
+          "visible_tokens": 12,
+          "serial_slots": 12,
+          "causal_pairs_per_block": 325
+        },
+        "fillers": {
+          "prompt_positions": 13,
+          "decoder_positions": 12,
+          "visible_tokens": 12,
+          "serial_slots": 12,
+          "causal_pairs_per_block": 325
+        },
+        "latent": {
+          "prompt_positions": 13,
+          "decoder_positions": 12,
+          "visible_tokens": 1,
+          "serial_slots": 12,
+          "causal_pairs_per_block": 259
+        }
+      },
+      "24": {
+        "direct": {
+          "prompt_positions": 25,
+          "decoder_positions": 1,
+          "visible_tokens": 1,
+          "serial_slots": 1,
+          "causal_pairs_per_block": 351
+        },
+        "state_tokens": {
+          "prompt_positions": 25,
+          "decoder_positions": 24,
+          "visible_tokens": 24,
+          "serial_slots": 24,
+          "causal_pairs_per_block": 1225
+        },
+        "fillers": {
+          "prompt_positions": 25,
+          "decoder_positions": 24,
+          "visible_tokens": 24,
+          "serial_slots": 24,
+          "causal_pairs_per_block": 1225
+        },
+        "latent": {
+          "prompt_positions": 25,
+          "decoder_positions": 24,
+          "visible_tokens": 1,
+          "serial_slots": 24,
+          "causal_pairs_per_block": 949
+        }
+      }
+    }
+  },
+  "seeds": [
+    {
+      "seed": 11,
+      "results": {
+        "train_probe": {
+          "all_lengths": {
+            "n": 600,
+            "step_n": 2400,
+            "copy_start": 137,
+            "arms": {
+              "direct": {
+                "terminal": 150
+              },
+              "state_tokens": {
+                "terminal": 600,
+                "teacher_terminal": 600,
+                "teacher_steps": 2400,
+                "free_steps": 2400,
+                "trajectory": 600,
+                "local_steps": 2400,
+                "valid_trajectory": 600,
+                "terminal_wrong_trace": 0
+              },
+              "fillers": {
+                "terminal": 124,
+                "scheduled_terminal": 124,
+                "generated_format": 600
+              },
+              "latent": {
+                "terminal": 137
+              }
+            },
+            "intervention": {
+              "eligible": 600,
+              "follows_terminal": 600,
+              "follows_suffix": 600,
+              "original_terminal": 0
+            }
+          },
+          "by_length": {
+            "2": {
+              "n": 120,
+              "step_n": 240,
+              "copy_start": 31,
+              "arms": {
+                "direct": {
+                  "terminal": 31
+                },
+                "state_tokens": {
+                  "terminal": 120,
+                  "teacher_terminal": 120,
+                  "teacher_steps": 240,
+                  "free_steps": 240,
+                  "trajectory": 120,
+                  "local_steps": 240,
+                  "valid_trajectory": 120,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 27,
+                  "scheduled_terminal": 27,
+                  "generated_format": 120
+                },
+                "latent": {
+                  "terminal": 28
+                }
+              },
+              "intervention": {
+                "eligible": 120,
+                "follows_terminal": 120,
+                "follows_suffix": 120,
+                "original_terminal": 0
+              }
+            },
+            "3": {
+              "n": 120,
+              "step_n": 360,
+              "copy_start": 21,
+              "arms": {
+                "direct": {
+                  "terminal": 31
+                },
+                "state_tokens": {
+                  "terminal": 120,
+                  "teacher_terminal": 120,
+                  "teacher_steps": 360,
+                  "free_steps": 360,
+                  "trajectory": 120,
+                  "local_steps": 360,
+                  "valid_trajectory": 120,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 24,
+                  "scheduled_terminal": 24,
+                  "generated_format": 120
+                },
+                "latent": {
+                  "terminal": 24
+                }
+              },
+              "intervention": {
+                "eligible": 120,
+                "follows_terminal": 120,
+                "follows_suffix": 120,
+                "original_terminal": 0
+              }
+            },
+            "4": {
+              "n": 120,
+              "step_n": 480,
+              "copy_start": 27,
+              "arms": {
+                "direct": {
+                  "terminal": 28
+                },
+                "state_tokens": {
+                  "terminal": 120,
+                  "teacher_terminal": 120,
+                  "teacher_steps": 480,
+                  "free_steps": 480,
+                  "trajectory": 120,
+                  "local_steps": 480,
+                  "valid_trajectory": 120,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 24,
+                  "scheduled_terminal": 24,
+                  "generated_format": 120
+                },
+                "latent": {
+                  "terminal": 26
+                }
+              },
+              "intervention": {
+                "eligible": 120,
+                "follows_terminal": 120,
+                "follows_suffix": 120,
+                "original_terminal": 0
+              }
+            },
+            "5": {
+              "n": 120,
+              "step_n": 600,
+              "copy_start": 31,
+              "arms": {
+                "direct": {
+                  "terminal": 32
+                },
+                "state_tokens": {
+                  "terminal": 120,
+                  "teacher_terminal": 120,
+                  "teacher_steps": 600,
+                  "free_steps": 600,
+                  "trajectory": 120,
+                  "local_steps": 600,
+                  "valid_trajectory": 120,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 25,
+                  "scheduled_terminal": 25,
+                  "generated_format": 120
+                },
+                "latent": {
+                  "terminal": 28
+                }
+              },
+              "intervention": {
+                "eligible": 120,
+                "follows_terminal": 120,
+                "follows_suffix": 120,
+                "original_terminal": 0
+              }
+            },
+            "6": {
+              "n": 120,
+              "step_n": 720,
+              "copy_start": 27,
+              "arms": {
+                "direct": {
+                  "terminal": 28
+                },
+                "state_tokens": {
+                  "terminal": 120,
+                  "teacher_terminal": 120,
+                  "teacher_steps": 720,
+                  "free_steps": 720,
+                  "trajectory": 120,
+                  "local_steps": 720,
+                  "valid_trajectory": 120,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 24,
+                  "scheduled_terminal": 24,
+                  "generated_format": 120
+                },
+                "latent": {
+                  "terminal": 31
+                }
+              },
+              "intervention": {
+                "eligible": 120,
+                "follows_terminal": 120,
+                "follows_suffix": 120,
+                "original_terminal": 0
+              }
+            }
+          }
+        },
+        "held_compositions": {
+          "all_lengths": {
+            "n": 980,
+            "step_n": 4320,
+            "copy_start": 192,
+            "arms": {
+              "direct": {
+                "terminal": 197
+              },
+              "state_tokens": {
+                "terminal": 980,
+                "teacher_terminal": 980,
+                "teacher_steps": 4320,
+                "free_steps": 4320,
+                "trajectory": 980,
+                "local_steps": 4320,
+                "valid_trajectory": 980,
+                "terminal_wrong_trace": 0
+              },
+              "fillers": {
+                "terminal": 196,
+                "scheduled_terminal": 196,
+                "generated_format": 980
+              },
+              "latent": {
+                "terminal": 192
+              }
+            },
+            "intervention": {
+              "eligible": 980,
+              "follows_terminal": 980,
+              "follows_suffix": 980,
+              "original_terminal": 0
+            }
+          },
+          "by_length": {
+            "2": {
+              "n": 60,
+              "step_n": 120,
+              "copy_start": 12,
+              "arms": {
+                "direct": {
+                  "terminal": 13
+                },
+                "state_tokens": {
+                  "terminal": 60,
+                  "teacher_terminal": 60,
+                  "teacher_steps": 120,
+                  "free_steps": 120,
+                  "trajectory": 60,
+                  "local_steps": 120,
+                  "valid_trajectory": 60,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 12,
+                  "scheduled_terminal": 12,
+                  "generated_format": 60
+                },
+                "latent": {
+                  "terminal": 10
+                }
+              },
+              "intervention": {
+                "eligible": 60,
+                "follows_terminal": 60,
+                "follows_suffix": 60,
+                "original_terminal": 0
+              }
+            },
+            "3": {
+              "n": 200,
+              "step_n": 600,
+              "copy_start": 35,
+              "arms": {
+                "direct": {
+                  "terminal": 34
+                },
+                "state_tokens": {
+                  "terminal": 200,
+                  "teacher_terminal": 200,
+                  "teacher_steps": 600,
+                  "free_steps": 600,
+                  "trajectory": 200,
+                  "local_steps": 600,
+                  "valid_trajectory": 200,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 39,
+                  "scheduled_terminal": 39,
+                  "generated_format": 200
+                },
+                "latent": {
+                  "terminal": 34
+                }
+              },
+              "intervention": {
+                "eligible": 200,
+                "follows_terminal": 200,
+                "follows_suffix": 200,
+                "original_terminal": 0
+              }
+            },
+            "4": {
+              "n": 240,
+              "step_n": 960,
+              "copy_start": 53,
+              "arms": {
+                "direct": {
+                  "terminal": 56
+                },
+                "state_tokens": {
+                  "terminal": 240,
+                  "teacher_terminal": 240,
+                  "teacher_steps": 960,
+                  "free_steps": 960,
+                  "trajectory": 240,
+                  "local_steps": 960,
+                  "valid_trajectory": 240,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 49,
+                  "scheduled_terminal": 49,
+                  "generated_format": 240
+                },
+                "latent": {
+                  "terminal": 54
+                }
+              },
+              "intervention": {
+                "eligible": 240,
+                "follows_terminal": 240,
+                "follows_suffix": 240,
+                "original_terminal": 0
+              }
+            },
+            "5": {
+              "n": 240,
+              "step_n": 1200,
+              "copy_start": 56,
+              "arms": {
+                "direct": {
+                  "terminal": 44
+                },
+                "state_tokens": {
+                  "terminal": 240,
+                  "teacher_terminal": 240,
+                  "teacher_steps": 1200,
+                  "free_steps": 1200,
+                  "trajectory": 240,
+                  "local_steps": 1200,
+                  "valid_trajectory": 240,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 48,
+                  "scheduled_terminal": 48,
+                  "generated_format": 240
+                },
+                "latent": {
+                  "terminal": 44
+                }
+              },
+              "intervention": {
+                "eligible": 240,
+                "follows_terminal": 240,
+                "follows_suffix": 240,
+                "original_terminal": 0
+              }
+            },
+            "6": {
+              "n": 240,
+              "step_n": 1440,
+              "copy_start": 36,
+              "arms": {
+                "direct": {
+                  "terminal": 50
+                },
+                "state_tokens": {
+                  "terminal": 240,
+                  "teacher_terminal": 240,
+                  "teacher_steps": 1440,
+                  "free_steps": 1440,
+                  "trajectory": 240,
+                  "local_steps": 1440,
+                  "valid_trajectory": 240,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 48,
+                  "scheduled_terminal": 48,
+                  "generated_format": 240
+                },
+                "latent": {
+                  "terminal": 50
+                }
+              },
+              "intervention": {
+                "eligible": 240,
+                "follows_terminal": 240,
+                "follows_suffix": 240,
+                "original_terminal": 0
+              }
+            }
+          }
+        },
+        "held_pairs": {
+          "all_lengths": {
+            "n": 620,
+            "step_n": 2800,
+            "copy_start": 135,
+            "arms": {
+              "direct": {
+                "terminal": 115
+              },
+              "state_tokens": {
+                "terminal": 620,
+                "teacher_terminal": 620,
+                "teacher_steps": 2800,
+                "free_steps": 2800,
+                "trajectory": 620,
+                "local_steps": 2800,
+                "valid_trajectory": 620,
+                "terminal_wrong_trace": 0
+              },
+              "fillers": {
+                "terminal": 125,
+                "scheduled_terminal": 125,
+                "generated_format": 620
+              },
+              "latent": {
+                "terminal": 119
+              }
+            },
+            "intervention": {
+              "eligible": 620,
+              "follows_terminal": 620,
+              "follows_suffix": 620,
+              "original_terminal": 0
+            }
+          },
+          "by_length": {
+            "2": {
+              "n": 20,
+              "step_n": 40,
+              "copy_start": 4,
+              "arms": {
+                "direct": {
+                  "terminal": 6
+                },
+                "state_tokens": {
+                  "terminal": 20,
+                  "teacher_terminal": 20,
+                  "teacher_steps": 40,
+                  "free_steps": 40,
+                  "trajectory": 20,
+                  "local_steps": 40,
+                  "valid_trajectory": 20,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 4,
+                  "scheduled_terminal": 4,
+                  "generated_format": 20
+                },
+                "latent": {
+                  "terminal": 5
+                }
+              },
+              "intervention": {
+                "eligible": 20,
+                "follows_terminal": 20,
+                "follows_suffix": 20,
+                "original_terminal": 0
+              }
+            },
+            "3": {
+              "n": 120,
+              "step_n": 360,
+              "copy_start": 23,
+              "arms": {
+                "direct": {
+                  "terminal": 23
+                },
+                "state_tokens": {
+                  "terminal": 120,
+                  "teacher_terminal": 120,
+                  "teacher_steps": 360,
+                  "free_steps": 360,
+                  "trajectory": 120,
+                  "local_steps": 360,
+                  "valid_trajectory": 120,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 24,
+                  "scheduled_terminal": 24,
+                  "generated_format": 120
+                },
+                "latent": {
+                  "terminal": 24
+                }
+              },
+              "intervention": {
+                "eligible": 120,
+                "follows_terminal": 120,
+                "follows_suffix": 120,
+                "original_terminal": 0
+              }
+            },
+            "4": {
+              "n": 160,
+              "step_n": 640,
+              "copy_start": 34,
+              "arms": {
+                "direct": {
+                  "terminal": 29
+                },
+                "state_tokens": {
+                  "terminal": 160,
+                  "teacher_terminal": 160,
+                  "teacher_steps": 640,
+                  "free_steps": 640,
+                  "trajectory": 160,
+                  "local_steps": 640,
+                  "valid_trajectory": 160,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 32,
+                  "scheduled_terminal": 32,
+                  "generated_format": 160
+                },
+                "latent": {
+                  "terminal": 30
+                }
+              },
+              "intervention": {
+                "eligible": 160,
+                "follows_terminal": 160,
+                "follows_suffix": 160,
+                "original_terminal": 0
+              }
+            },
+            "5": {
+              "n": 160,
+              "step_n": 800,
+              "copy_start": 35,
+              "arms": {
+                "direct": {
+                  "terminal": 26
+                },
+                "state_tokens": {
+                  "terminal": 160,
+                  "teacher_terminal": 160,
+                  "teacher_steps": 800,
+                  "free_steps": 800,
+                  "trajectory": 160,
+                  "local_steps": 800,
+                  "valid_trajectory": 160,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 32,
+                  "scheduled_terminal": 32,
+                  "generated_format": 160
+                },
+                "latent": {
+                  "terminal": 30
+                }
+              },
+              "intervention": {
+                "eligible": 160,
+                "follows_terminal": 160,
+                "follows_suffix": 160,
+                "original_terminal": 0
+              }
+            },
+            "6": {
+              "n": 160,
+              "step_n": 960,
+              "copy_start": 39,
+              "arms": {
+                "direct": {
+                  "terminal": 31
+                },
+                "state_tokens": {
+                  "terminal": 160,
+                  "teacher_terminal": 160,
+                  "teacher_steps": 960,
+                  "free_steps": 960,
+                  "trajectory": 160,
+                  "local_steps": 960,
+                  "valid_trajectory": 160,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 33,
+                  "scheduled_terminal": 33,
+                  "generated_format": 160
+                },
+                "latent": {
+                  "terminal": 30
+                }
+              },
+              "intervention": {
+                "eligible": 160,
+                "follows_terminal": 160,
+                "follows_suffix": 160,
+                "original_terminal": 0
+              }
+            }
+          }
+        },
+        "longer": {
+          "all_lengths": {
+            "n": 720,
+            "step_n": 10560,
+            "copy_start": 138,
+            "arms": {
+              "direct": {
+                "terminal": 158
+              },
+              "state_tokens": {
+                "terminal": 720,
+                "teacher_terminal": 720,
+                "teacher_steps": 10560,
+                "free_steps": 10560,
+                "trajectory": 720,
+                "local_steps": 10560,
+                "valid_trajectory": 720,
+                "terminal_wrong_trace": 0
+              },
+              "fillers": {
+                "terminal": 144,
+                "scheduled_terminal": 144,
+                "generated_format": 720
+              },
+              "latent": {
+                "terminal": 126
+              }
+            },
+            "intervention": {
+              "eligible": 720,
+              "follows_terminal": 720,
+              "follows_suffix": 720,
+              "original_terminal": 0
+            }
+          },
+          "by_length": {
+            "8": {
+              "n": 240,
+              "step_n": 1920,
+              "copy_start": 50,
+              "arms": {
+                "direct": {
+                  "terminal": 48
+                },
+                "state_tokens": {
+                  "terminal": 240,
+                  "teacher_terminal": 240,
+                  "teacher_steps": 1920,
+                  "free_steps": 1920,
+                  "trajectory": 240,
+                  "local_steps": 1920,
+                  "valid_trajectory": 240,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 48,
+                  "scheduled_terminal": 48,
+                  "generated_format": 240
+                },
+                "latent": {
+                  "terminal": 35
+                }
+              },
+              "intervention": {
+                "eligible": 240,
+                "follows_terminal": 240,
+                "follows_suffix": 240,
+                "original_terminal": 0
+              }
+            },
+            "12": {
+              "n": 240,
+              "step_n": 2880,
+              "copy_start": 45,
+              "arms": {
+                "direct": {
+                  "terminal": 58
+                },
+                "state_tokens": {
+                  "terminal": 240,
+                  "teacher_terminal": 240,
+                  "teacher_steps": 2880,
+                  "free_steps": 2880,
+                  "trajectory": 240,
+                  "local_steps": 2880,
+                  "valid_trajectory": 240,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 48,
+                  "scheduled_terminal": 48,
+                  "generated_format": 240
+                },
+                "latent": {
+                  "terminal": 47
+                }
+              },
+              "intervention": {
+                "eligible": 240,
+                "follows_terminal": 240,
+                "follows_suffix": 240,
+                "original_terminal": 0
+              }
+            },
+            "24": {
+              "n": 240,
+              "step_n": 5760,
+              "copy_start": 43,
+              "arms": {
+                "direct": {
+                  "terminal": 52
+                },
+                "state_tokens": {
+                  "terminal": 240,
+                  "teacher_terminal": 240,
+                  "teacher_steps": 5760,
+                  "free_steps": 5760,
+                  "trajectory": 240,
+                  "local_steps": 5760,
+                  "valid_trajectory": 240,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 48,
+                  "scheduled_terminal": 48,
+                  "generated_format": 240
+                },
+                "latent": {
+                  "terminal": 44
+                }
+              },
+              "intervention": {
+                "eligible": 240,
+                "follows_terminal": 240,
+                "follows_suffix": 240,
+                "original_terminal": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "seed": 29,
+      "results": {
+        "train_probe": {
+          "all_lengths": {
+            "n": 600,
+            "step_n": 2400,
+            "copy_start": 137,
+            "arms": {
+              "direct": {
+                "terminal": 126
+              },
+              "state_tokens": {
+                "terminal": 600,
+                "teacher_terminal": 600,
+                "teacher_steps": 2400,
+                "free_steps": 2400,
+                "trajectory": 600,
+                "local_steps": 2400,
+                "valid_trajectory": 600,
+                "terminal_wrong_trace": 0
+              },
+              "fillers": {
+                "terminal": 122,
+                "scheduled_terminal": 122,
+                "generated_format": 600
+              },
+              "latent": {
+                "terminal": 120
+              }
+            },
+            "intervention": {
+              "eligible": 600,
+              "follows_terminal": 600,
+              "follows_suffix": 600,
+              "original_terminal": 0
+            }
+          },
+          "by_length": {
+            "2": {
+              "n": 120,
+              "step_n": 240,
+              "copy_start": 31,
+              "arms": {
+                "direct": {
+                  "terminal": 24
+                },
+                "state_tokens": {
+                  "terminal": 120,
+                  "teacher_terminal": 120,
+                  "teacher_steps": 240,
+                  "free_steps": 240,
+                  "trajectory": 120,
+                  "local_steps": 240,
+                  "valid_trajectory": 120,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 25,
+                  "scheduled_terminal": 25,
+                  "generated_format": 120
+                },
+                "latent": {
+                  "terminal": 27
+                }
+              },
+              "intervention": {
+                "eligible": 120,
+                "follows_terminal": 120,
+                "follows_suffix": 120,
+                "original_terminal": 0
+              }
+            },
+            "3": {
+              "n": 120,
+              "step_n": 360,
+              "copy_start": 21,
+              "arms": {
+                "direct": {
+                  "terminal": 26
+                },
+                "state_tokens": {
+                  "terminal": 120,
+                  "teacher_terminal": 120,
+                  "teacher_steps": 360,
+                  "free_steps": 360,
+                  "trajectory": 120,
+                  "local_steps": 360,
+                  "valid_trajectory": 120,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 25,
+                  "scheduled_terminal": 25,
+                  "generated_format": 120
+                },
+                "latent": {
+                  "terminal": 22
+                }
+              },
+              "intervention": {
+                "eligible": 120,
+                "follows_terminal": 120,
+                "follows_suffix": 120,
+                "original_terminal": 0
+              }
+            },
+            "4": {
+              "n": 120,
+              "step_n": 480,
+              "copy_start": 27,
+              "arms": {
+                "direct": {
+                  "terminal": 22
+                },
+                "state_tokens": {
+                  "terminal": 120,
+                  "teacher_terminal": 120,
+                  "teacher_steps": 480,
+                  "free_steps": 480,
+                  "trajectory": 120,
+                  "local_steps": 480,
+                  "valid_trajectory": 120,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 24,
+                  "scheduled_terminal": 24,
+                  "generated_format": 120
+                },
+                "latent": {
+                  "terminal": 27
+                }
+              },
+              "intervention": {
+                "eligible": 120,
+                "follows_terminal": 120,
+                "follows_suffix": 120,
+                "original_terminal": 0
+              }
+            },
+            "5": {
+              "n": 120,
+              "step_n": 600,
+              "copy_start": 31,
+              "arms": {
+                "direct": {
+                  "terminal": 25
+                },
+                "state_tokens": {
+                  "terminal": 120,
+                  "teacher_terminal": 120,
+                  "teacher_steps": 600,
+                  "free_steps": 600,
+                  "trajectory": 120,
+                  "local_steps": 600,
+                  "valid_trajectory": 120,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 24,
+                  "scheduled_terminal": 24,
+                  "generated_format": 120
+                },
+                "latent": {
+                  "terminal": 20
+                }
+              },
+              "intervention": {
+                "eligible": 120,
+                "follows_terminal": 120,
+                "follows_suffix": 120,
+                "original_terminal": 0
+              }
+            },
+            "6": {
+              "n": 120,
+              "step_n": 720,
+              "copy_start": 27,
+              "arms": {
+                "direct": {
+                  "terminal": 29
+                },
+                "state_tokens": {
+                  "terminal": 120,
+                  "teacher_terminal": 120,
+                  "teacher_steps": 720,
+                  "free_steps": 720,
+                  "trajectory": 120,
+                  "local_steps": 720,
+                  "valid_trajectory": 120,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 24,
+                  "scheduled_terminal": 24,
+                  "generated_format": 120
+                },
+                "latent": {
+                  "terminal": 24
+                }
+              },
+              "intervention": {
+                "eligible": 120,
+                "follows_terminal": 120,
+                "follows_suffix": 120,
+                "original_terminal": 0
+              }
+            }
+          }
+        },
+        "held_compositions": {
+          "all_lengths": {
+            "n": 980,
+            "step_n": 4320,
+            "copy_start": 192,
+            "arms": {
+              "direct": {
+                "terminal": 193
+              },
+              "state_tokens": {
+                "terminal": 980,
+                "teacher_terminal": 980,
+                "teacher_steps": 4320,
+                "free_steps": 4320,
+                "trajectory": 980,
+                "local_steps": 4320,
+                "valid_trajectory": 980,
+                "terminal_wrong_trace": 0
+              },
+              "fillers": {
+                "terminal": 196,
+                "scheduled_terminal": 196,
+                "generated_format": 980
+              },
+              "latent": {
+                "terminal": 186
+              }
+            },
+            "intervention": {
+              "eligible": 980,
+              "follows_terminal": 980,
+              "follows_suffix": 980,
+              "original_terminal": 0
+            }
+          },
+          "by_length": {
+            "2": {
+              "n": 60,
+              "step_n": 120,
+              "copy_start": 12,
+              "arms": {
+                "direct": {
+                  "terminal": 13
+                },
+                "state_tokens": {
+                  "terminal": 60,
+                  "teacher_terminal": 60,
+                  "teacher_steps": 120,
+                  "free_steps": 120,
+                  "trajectory": 60,
+                  "local_steps": 120,
+                  "valid_trajectory": 60,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 13,
+                  "scheduled_terminal": 13,
+                  "generated_format": 60
+                },
+                "latent": {
+                  "terminal": 9
+                }
+              },
+              "intervention": {
+                "eligible": 60,
+                "follows_terminal": 60,
+                "follows_suffix": 60,
+                "original_terminal": 0
+              }
+            },
+            "3": {
+              "n": 200,
+              "step_n": 600,
+              "copy_start": 35,
+              "arms": {
+                "direct": {
+                  "terminal": 40
+                },
+                "state_tokens": {
+                  "terminal": 200,
+                  "teacher_terminal": 200,
+                  "teacher_steps": 600,
+                  "free_steps": 600,
+                  "trajectory": 200,
+                  "local_steps": 600,
+                  "valid_trajectory": 200,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 41,
+                  "scheduled_terminal": 41,
+                  "generated_format": 200
+                },
+                "latent": {
+                  "terminal": 42
+                }
+              },
+              "intervention": {
+                "eligible": 200,
+                "follows_terminal": 200,
+                "follows_suffix": 200,
+                "original_terminal": 0
+              }
+            },
+            "4": {
+              "n": 240,
+              "step_n": 960,
+              "copy_start": 53,
+              "arms": {
+                "direct": {
+                  "terminal": 47
+                },
+                "state_tokens": {
+                  "terminal": 240,
+                  "teacher_terminal": 240,
+                  "teacher_steps": 960,
+                  "free_steps": 960,
+                  "trajectory": 240,
+                  "local_steps": 960,
+                  "valid_trajectory": 240,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 45,
+                  "scheduled_terminal": 45,
+                  "generated_format": 240
+                },
+                "latent": {
+                  "terminal": 47
+                }
+              },
+              "intervention": {
+                "eligible": 240,
+                "follows_terminal": 240,
+                "follows_suffix": 240,
+                "original_terminal": 0
+              }
+            },
+            "5": {
+              "n": 240,
+              "step_n": 1200,
+              "copy_start": 56,
+              "arms": {
+                "direct": {
+                  "terminal": 47
+                },
+                "state_tokens": {
+                  "terminal": 240,
+                  "teacher_terminal": 240,
+                  "teacher_steps": 1200,
+                  "free_steps": 1200,
+                  "trajectory": 240,
+                  "local_steps": 1200,
+                  "valid_trajectory": 240,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 49,
+                  "scheduled_terminal": 49,
+                  "generated_format": 240
+                },
+                "latent": {
+                  "terminal": 38
+                }
+              },
+              "intervention": {
+                "eligible": 240,
+                "follows_terminal": 240,
+                "follows_suffix": 240,
+                "original_terminal": 0
+              }
+            },
+            "6": {
+              "n": 240,
+              "step_n": 1440,
+              "copy_start": 36,
+              "arms": {
+                "direct": {
+                  "terminal": 46
+                },
+                "state_tokens": {
+                  "terminal": 240,
+                  "teacher_terminal": 240,
+                  "teacher_steps": 1440,
+                  "free_steps": 1440,
+                  "trajectory": 240,
+                  "local_steps": 1440,
+                  "valid_trajectory": 240,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 48,
+                  "scheduled_terminal": 48,
+                  "generated_format": 240
+                },
+                "latent": {
+                  "terminal": 50
+                }
+              },
+              "intervention": {
+                "eligible": 240,
+                "follows_terminal": 240,
+                "follows_suffix": 240,
+                "original_terminal": 0
+              }
+            }
+          }
+        },
+        "held_pairs": {
+          "all_lengths": {
+            "n": 620,
+            "step_n": 2800,
+            "copy_start": 135,
+            "arms": {
+              "direct": {
+                "terminal": 130
+              },
+              "state_tokens": {
+                "terminal": 620,
+                "teacher_terminal": 620,
+                "teacher_steps": 2800,
+                "free_steps": 2800,
+                "trajectory": 620,
+                "local_steps": 2800,
+                "valid_trajectory": 620,
+                "terminal_wrong_trace": 0
+              },
+              "fillers": {
+                "terminal": 119,
+                "scheduled_terminal": 120,
+                "generated_format": 619
+              },
+              "latent": {
+                "terminal": 128
+              }
+            },
+            "intervention": {
+              "eligible": 620,
+              "follows_terminal": 620,
+              "follows_suffix": 620,
+              "original_terminal": 0
+            }
+          },
+          "by_length": {
+            "2": {
+              "n": 20,
+              "step_n": 40,
+              "copy_start": 4,
+              "arms": {
+                "direct": {
+                  "terminal": 7
+                },
+                "state_tokens": {
+                  "terminal": 20,
+                  "teacher_terminal": 20,
+                  "teacher_steps": 40,
+                  "free_steps": 40,
+                  "trajectory": 20,
+                  "local_steps": 40,
+                  "valid_trajectory": 20,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 5,
+                  "scheduled_terminal": 5,
+                  "generated_format": 20
+                },
+                "latent": {
+                  "terminal": 3
+                }
+              },
+              "intervention": {
+                "eligible": 20,
+                "follows_terminal": 20,
+                "follows_suffix": 20,
+                "original_terminal": 0
+              }
+            },
+            "3": {
+              "n": 120,
+              "step_n": 360,
+              "copy_start": 23,
+              "arms": {
+                "direct": {
+                  "terminal": 21
+                },
+                "state_tokens": {
+                  "terminal": 120,
+                  "teacher_terminal": 120,
+                  "teacher_steps": 360,
+                  "free_steps": 360,
+                  "trajectory": 120,
+                  "local_steps": 360,
+                  "valid_trajectory": 120,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 22,
+                  "scheduled_terminal": 22,
+                  "generated_format": 120
+                },
+                "latent": {
+                  "terminal": 25
+                }
+              },
+              "intervention": {
+                "eligible": 120,
+                "follows_terminal": 120,
+                "follows_suffix": 120,
+                "original_terminal": 0
+              }
+            },
+            "4": {
+              "n": 160,
+              "step_n": 640,
+              "copy_start": 34,
+              "arms": {
+                "direct": {
+                  "terminal": 33
+                },
+                "state_tokens": {
+                  "terminal": 160,
+                  "teacher_terminal": 160,
+                  "teacher_steps": 640,
+                  "free_steps": 640,
+                  "trajectory": 160,
+                  "local_steps": 640,
+                  "valid_trajectory": 160,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 32,
+                  "scheduled_terminal": 32,
+                  "generated_format": 160
+                },
+                "latent": {
+                  "terminal": 34
+                }
+              },
+              "intervention": {
+                "eligible": 160,
+                "follows_terminal": 160,
+                "follows_suffix": 160,
+                "original_terminal": 0
+              }
+            },
+            "5": {
+              "n": 160,
+              "step_n": 800,
+              "copy_start": 35,
+              "arms": {
+                "direct": {
+                  "terminal": 34
+                },
+                "state_tokens": {
+                  "terminal": 160,
+                  "teacher_terminal": 160,
+                  "teacher_steps": 800,
+                  "free_steps": 800,
+                  "trajectory": 160,
+                  "local_steps": 800,
+                  "valid_trajectory": 160,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 31,
+                  "scheduled_terminal": 31,
+                  "generated_format": 160
+                },
+                "latent": {
+                  "terminal": 33
+                }
+              },
+              "intervention": {
+                "eligible": 160,
+                "follows_terminal": 160,
+                "follows_suffix": 160,
+                "original_terminal": 0
+              }
+            },
+            "6": {
+              "n": 160,
+              "step_n": 960,
+              "copy_start": 39,
+              "arms": {
+                "direct": {
+                  "terminal": 35
+                },
+                "state_tokens": {
+                  "terminal": 160,
+                  "teacher_terminal": 160,
+                  "teacher_steps": 960,
+                  "free_steps": 960,
+                  "trajectory": 160,
+                  "local_steps": 960,
+                  "valid_trajectory": 160,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 29,
+                  "scheduled_terminal": 30,
+                  "generated_format": 159
+                },
+                "latent": {
+                  "terminal": 33
+                }
+              },
+              "intervention": {
+                "eligible": 160,
+                "follows_terminal": 160,
+                "follows_suffix": 160,
+                "original_terminal": 0
+              }
+            }
+          }
+        },
+        "longer": {
+          "all_lengths": {
+            "n": 720,
+            "step_n": 10560,
+            "copy_start": 138,
+            "arms": {
+              "direct": {
+                "terminal": 136
+              },
+              "state_tokens": {
+                "terminal": 720,
+                "teacher_terminal": 720,
+                "teacher_steps": 10560,
+                "free_steps": 10560,
+                "trajectory": 720,
+                "local_steps": 10560,
+                "valid_trajectory": 720,
+                "terminal_wrong_trace": 0
+              },
+              "fillers": {
+                "terminal": 125,
+                "scheduled_terminal": 144,
+                "generated_format": 524
+              },
+              "latent": {
+                "terminal": 127
+              }
+            },
+            "intervention": {
+              "eligible": 720,
+              "follows_terminal": 720,
+              "follows_suffix": 720,
+              "original_terminal": 0
+            }
+          },
+          "by_length": {
+            "8": {
+              "n": 240,
+              "step_n": 1920,
+              "copy_start": 50,
+              "arms": {
+                "direct": {
+                  "terminal": 46
+                },
+                "state_tokens": {
+                  "terminal": 240,
+                  "teacher_terminal": 240,
+                  "teacher_steps": 1920,
+                  "free_steps": 1920,
+                  "trajectory": 240,
+                  "local_steps": 1920,
+                  "valid_trajectory": 240,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 46,
+                  "scheduled_terminal": 48,
+                  "generated_format": 234
+                },
+                "latent": {
+                  "terminal": 37
+                }
+              },
+              "intervention": {
+                "eligible": 240,
+                "follows_terminal": 240,
+                "follows_suffix": 240,
+                "original_terminal": 0
+              }
+            },
+            "12": {
+              "n": 240,
+              "step_n": 2880,
+              "copy_start": 45,
+              "arms": {
+                "direct": {
+                  "terminal": 45
+                },
+                "state_tokens": {
+                  "terminal": 240,
+                  "teacher_terminal": 240,
+                  "teacher_steps": 2880,
+                  "free_steps": 2880,
+                  "trajectory": 240,
+                  "local_steps": 2880,
+                  "valid_trajectory": 240,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 41,
+                  "scheduled_terminal": 48,
+                  "generated_format": 188
+                },
+                "latent": {
+                  "terminal": 45
+                }
+              },
+              "intervention": {
+                "eligible": 240,
+                "follows_terminal": 240,
+                "follows_suffix": 240,
+                "original_terminal": 0
+              }
+            },
+            "24": {
+              "n": 240,
+              "step_n": 5760,
+              "copy_start": 43,
+              "arms": {
+                "direct": {
+                  "terminal": 45
+                },
+                "state_tokens": {
+                  "terminal": 240,
+                  "teacher_terminal": 240,
+                  "teacher_steps": 5760,
+                  "free_steps": 5760,
+                  "trajectory": 240,
+                  "local_steps": 5760,
+                  "valid_trajectory": 240,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 38,
+                  "scheduled_terminal": 48,
+                  "generated_format": 102
+                },
+                "latent": {
+                  "terminal": 45
+                }
+              },
+              "intervention": {
+                "eligible": 240,
+                "follows_terminal": 240,
+                "follows_suffix": 240,
+                "original_terminal": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "seed": 47,
+      "results": {
+        "train_probe": {
+          "all_lengths": {
+            "n": 600,
+            "step_n": 2400,
+            "copy_start": 137,
+            "arms": {
+              "direct": {
+                "terminal": 138
+              },
+              "state_tokens": {
+                "terminal": 600,
+                "teacher_terminal": 600,
+                "teacher_steps": 2400,
+                "free_steps": 2400,
+                "trajectory": 600,
+                "local_steps": 2400,
+                "valid_trajectory": 600,
+                "terminal_wrong_trace": 0
+              },
+              "fillers": {
+                "terminal": 120,
+                "scheduled_terminal": 120,
+                "generated_format": 600
+              },
+              "latent": {
+                "terminal": 120
+              }
+            },
+            "intervention": {
+              "eligible": 600,
+              "follows_terminal": 600,
+              "follows_suffix": 600,
+              "original_terminal": 0
+            }
+          },
+          "by_length": {
+            "2": {
+              "n": 120,
+              "step_n": 240,
+              "copy_start": 31,
+              "arms": {
+                "direct": {
+                  "terminal": 27
+                },
+                "state_tokens": {
+                  "terminal": 120,
+                  "teacher_terminal": 120,
+                  "teacher_steps": 240,
+                  "free_steps": 240,
+                  "trajectory": 120,
+                  "local_steps": 240,
+                  "valid_trajectory": 120,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 24,
+                  "scheduled_terminal": 24,
+                  "generated_format": 120
+                },
+                "latent": {
+                  "terminal": 24
+                }
+              },
+              "intervention": {
+                "eligible": 120,
+                "follows_terminal": 120,
+                "follows_suffix": 120,
+                "original_terminal": 0
+              }
+            },
+            "3": {
+              "n": 120,
+              "step_n": 360,
+              "copy_start": 21,
+              "arms": {
+                "direct": {
+                  "terminal": 28
+                },
+                "state_tokens": {
+                  "terminal": 120,
+                  "teacher_terminal": 120,
+                  "teacher_steps": 360,
+                  "free_steps": 360,
+                  "trajectory": 120,
+                  "local_steps": 360,
+                  "valid_trajectory": 120,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 24,
+                  "scheduled_terminal": 24,
+                  "generated_format": 120
+                },
+                "latent": {
+                  "terminal": 24
+                }
+              },
+              "intervention": {
+                "eligible": 120,
+                "follows_terminal": 120,
+                "follows_suffix": 120,
+                "original_terminal": 0
+              }
+            },
+            "4": {
+              "n": 120,
+              "step_n": 480,
+              "copy_start": 27,
+              "arms": {
+                "direct": {
+                  "terminal": 27
+                },
+                "state_tokens": {
+                  "terminal": 120,
+                  "teacher_terminal": 120,
+                  "teacher_steps": 480,
+                  "free_steps": 480,
+                  "trajectory": 120,
+                  "local_steps": 480,
+                  "valid_trajectory": 120,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 24,
+                  "scheduled_terminal": 24,
+                  "generated_format": 120
+                },
+                "latent": {
+                  "terminal": 24
+                }
+              },
+              "intervention": {
+                "eligible": 120,
+                "follows_terminal": 120,
+                "follows_suffix": 120,
+                "original_terminal": 0
+              }
+            },
+            "5": {
+              "n": 120,
+              "step_n": 600,
+              "copy_start": 31,
+              "arms": {
+                "direct": {
+                  "terminal": 31
+                },
+                "state_tokens": {
+                  "terminal": 120,
+                  "teacher_terminal": 120,
+                  "teacher_steps": 600,
+                  "free_steps": 600,
+                  "trajectory": 120,
+                  "local_steps": 600,
+                  "valid_trajectory": 120,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 24,
+                  "scheduled_terminal": 24,
+                  "generated_format": 120
+                },
+                "latent": {
+                  "terminal": 24
+                }
+              },
+              "intervention": {
+                "eligible": 120,
+                "follows_terminal": 120,
+                "follows_suffix": 120,
+                "original_terminal": 0
+              }
+            },
+            "6": {
+              "n": 120,
+              "step_n": 720,
+              "copy_start": 27,
+              "arms": {
+                "direct": {
+                  "terminal": 25
+                },
+                "state_tokens": {
+                  "terminal": 120,
+                  "teacher_terminal": 120,
+                  "teacher_steps": 720,
+                  "free_steps": 720,
+                  "trajectory": 120,
+                  "local_steps": 720,
+                  "valid_trajectory": 120,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 24,
+                  "scheduled_terminal": 24,
+                  "generated_format": 120
+                },
+                "latent": {
+                  "terminal": 24
+                }
+              },
+              "intervention": {
+                "eligible": 120,
+                "follows_terminal": 120,
+                "follows_suffix": 120,
+                "original_terminal": 0
+              }
+            }
+          }
+        },
+        "held_compositions": {
+          "all_lengths": {
+            "n": 980,
+            "step_n": 4320,
+            "copy_start": 192,
+            "arms": {
+              "direct": {
+                "terminal": 190
+              },
+              "state_tokens": {
+                "terminal": 980,
+                "teacher_terminal": 980,
+                "teacher_steps": 4320,
+                "free_steps": 4320,
+                "trajectory": 980,
+                "local_steps": 4320,
+                "valid_trajectory": 980,
+                "terminal_wrong_trace": 0
+              },
+              "fillers": {
+                "terminal": 196,
+                "scheduled_terminal": 196,
+                "generated_format": 980
+              },
+              "latent": {
+                "terminal": 196
+              }
+            },
+            "intervention": {
+              "eligible": 980,
+              "follows_terminal": 980,
+              "follows_suffix": 980,
+              "original_terminal": 0
+            }
+          },
+          "by_length": {
+            "2": {
+              "n": 60,
+              "step_n": 120,
+              "copy_start": 12,
+              "arms": {
+                "direct": {
+                  "terminal": 13
+                },
+                "state_tokens": {
+                  "terminal": 60,
+                  "teacher_terminal": 60,
+                  "teacher_steps": 120,
+                  "free_steps": 120,
+                  "trajectory": 60,
+                  "local_steps": 120,
+                  "valid_trajectory": 60,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 12,
+                  "scheduled_terminal": 12,
+                  "generated_format": 60
+                },
+                "latent": {
+                  "terminal": 12
+                }
+              },
+              "intervention": {
+                "eligible": 60,
+                "follows_terminal": 60,
+                "follows_suffix": 60,
+                "original_terminal": 0
+              }
+            },
+            "3": {
+              "n": 200,
+              "step_n": 600,
+              "copy_start": 35,
+              "arms": {
+                "direct": {
+                  "terminal": 43
+                },
+                "state_tokens": {
+                  "terminal": 200,
+                  "teacher_terminal": 200,
+                  "teacher_steps": 600,
+                  "free_steps": 600,
+                  "trajectory": 200,
+                  "local_steps": 600,
+                  "valid_trajectory": 200,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 40,
+                  "scheduled_terminal": 40,
+                  "generated_format": 200
+                },
+                "latent": {
+                  "terminal": 40
+                }
+              },
+              "intervention": {
+                "eligible": 200,
+                "follows_terminal": 200,
+                "follows_suffix": 200,
+                "original_terminal": 0
+              }
+            },
+            "4": {
+              "n": 240,
+              "step_n": 960,
+              "copy_start": 53,
+              "arms": {
+                "direct": {
+                  "terminal": 44
+                },
+                "state_tokens": {
+                  "terminal": 240,
+                  "teacher_terminal": 240,
+                  "teacher_steps": 960,
+                  "free_steps": 960,
+                  "trajectory": 240,
+                  "local_steps": 960,
+                  "valid_trajectory": 240,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 48,
+                  "scheduled_terminal": 48,
+                  "generated_format": 240
+                },
+                "latent": {
+                  "terminal": 48
+                }
+              },
+              "intervention": {
+                "eligible": 240,
+                "follows_terminal": 240,
+                "follows_suffix": 240,
+                "original_terminal": 0
+              }
+            },
+            "5": {
+              "n": 240,
+              "step_n": 1200,
+              "copy_start": 56,
+              "arms": {
+                "direct": {
+                  "terminal": 47
+                },
+                "state_tokens": {
+                  "terminal": 240,
+                  "teacher_terminal": 240,
+                  "teacher_steps": 1200,
+                  "free_steps": 1200,
+                  "trajectory": 240,
+                  "local_steps": 1200,
+                  "valid_trajectory": 240,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 48,
+                  "scheduled_terminal": 48,
+                  "generated_format": 240
+                },
+                "latent": {
+                  "terminal": 48
+                }
+              },
+              "intervention": {
+                "eligible": 240,
+                "follows_terminal": 240,
+                "follows_suffix": 240,
+                "original_terminal": 0
+              }
+            },
+            "6": {
+              "n": 240,
+              "step_n": 1440,
+              "copy_start": 36,
+              "arms": {
+                "direct": {
+                  "terminal": 43
+                },
+                "state_tokens": {
+                  "terminal": 240,
+                  "teacher_terminal": 240,
+                  "teacher_steps": 1440,
+                  "free_steps": 1440,
+                  "trajectory": 240,
+                  "local_steps": 1440,
+                  "valid_trajectory": 240,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 48,
+                  "scheduled_terminal": 48,
+                  "generated_format": 240
+                },
+                "latent": {
+                  "terminal": 48
+                }
+              },
+              "intervention": {
+                "eligible": 240,
+                "follows_terminal": 240,
+                "follows_suffix": 240,
+                "original_terminal": 0
+              }
+            }
+          }
+        },
+        "held_pairs": {
+          "all_lengths": {
+            "n": 620,
+            "step_n": 2800,
+            "copy_start": 135,
+            "arms": {
+              "direct": {
+                "terminal": 123
+              },
+              "state_tokens": {
+                "terminal": 620,
+                "teacher_terminal": 620,
+                "teacher_steps": 2800,
+                "free_steps": 2800,
+                "trajectory": 620,
+                "local_steps": 2800,
+                "valid_trajectory": 620,
+                "terminal_wrong_trace": 0
+              },
+              "fillers": {
+                "terminal": 124,
+                "scheduled_terminal": 124,
+                "generated_format": 620
+              },
+              "latent": {
+                "terminal": 124
+              }
+            },
+            "intervention": {
+              "eligible": 620,
+              "follows_terminal": 620,
+              "follows_suffix": 620,
+              "original_terminal": 0
+            }
+          },
+          "by_length": {
+            "2": {
+              "n": 20,
+              "step_n": 40,
+              "copy_start": 4,
+              "arms": {
+                "direct": {
+                  "terminal": 4
+                },
+                "state_tokens": {
+                  "terminal": 20,
+                  "teacher_terminal": 20,
+                  "teacher_steps": 40,
+                  "free_steps": 40,
+                  "trajectory": 20,
+                  "local_steps": 40,
+                  "valid_trajectory": 20,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 4,
+                  "scheduled_terminal": 4,
+                  "generated_format": 20
+                },
+                "latent": {
+                  "terminal": 4
+                }
+              },
+              "intervention": {
+                "eligible": 20,
+                "follows_terminal": 20,
+                "follows_suffix": 20,
+                "original_terminal": 0
+              }
+            },
+            "3": {
+              "n": 120,
+              "step_n": 360,
+              "copy_start": 23,
+              "arms": {
+                "direct": {
+                  "terminal": 22
+                },
+                "state_tokens": {
+                  "terminal": 120,
+                  "teacher_terminal": 120,
+                  "teacher_steps": 360,
+                  "free_steps": 360,
+                  "trajectory": 120,
+                  "local_steps": 360,
+                  "valid_trajectory": 120,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 24,
+                  "scheduled_terminal": 24,
+                  "generated_format": 120
+                },
+                "latent": {
+                  "terminal": 24
+                }
+              },
+              "intervention": {
+                "eligible": 120,
+                "follows_terminal": 120,
+                "follows_suffix": 120,
+                "original_terminal": 0
+              }
+            },
+            "4": {
+              "n": 160,
+              "step_n": 640,
+              "copy_start": 34,
+              "arms": {
+                "direct": {
+                  "terminal": 34
+                },
+                "state_tokens": {
+                  "terminal": 160,
+                  "teacher_terminal": 160,
+                  "teacher_steps": 640,
+                  "free_steps": 640,
+                  "trajectory": 160,
+                  "local_steps": 640,
+                  "valid_trajectory": 160,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 32,
+                  "scheduled_terminal": 32,
+                  "generated_format": 160
+                },
+                "latent": {
+                  "terminal": 32
+                }
+              },
+              "intervention": {
+                "eligible": 160,
+                "follows_terminal": 160,
+                "follows_suffix": 160,
+                "original_terminal": 0
+              }
+            },
+            "5": {
+              "n": 160,
+              "step_n": 800,
+              "copy_start": 35,
+              "arms": {
+                "direct": {
+                  "terminal": 27
+                },
+                "state_tokens": {
+                  "terminal": 160,
+                  "teacher_terminal": 160,
+                  "teacher_steps": 800,
+                  "free_steps": 800,
+                  "trajectory": 160,
+                  "local_steps": 800,
+                  "valid_trajectory": 160,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 32,
+                  "scheduled_terminal": 32,
+                  "generated_format": 160
+                },
+                "latent": {
+                  "terminal": 32
+                }
+              },
+              "intervention": {
+                "eligible": 160,
+                "follows_terminal": 160,
+                "follows_suffix": 160,
+                "original_terminal": 0
+              }
+            },
+            "6": {
+              "n": 160,
+              "step_n": 960,
+              "copy_start": 39,
+              "arms": {
+                "direct": {
+                  "terminal": 36
+                },
+                "state_tokens": {
+                  "terminal": 160,
+                  "teacher_terminal": 160,
+                  "teacher_steps": 960,
+                  "free_steps": 960,
+                  "trajectory": 160,
+                  "local_steps": 960,
+                  "valid_trajectory": 160,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 32,
+                  "scheduled_terminal": 32,
+                  "generated_format": 160
+                },
+                "latent": {
+                  "terminal": 32
+                }
+              },
+              "intervention": {
+                "eligible": 160,
+                "follows_terminal": 160,
+                "follows_suffix": 160,
+                "original_terminal": 0
+              }
+            }
+          }
+        },
+        "longer": {
+          "all_lengths": {
+            "n": 720,
+            "step_n": 10560,
+            "copy_start": 138,
+            "arms": {
+              "direct": {
+                "terminal": 148
+              },
+              "state_tokens": {
+                "terminal": 720,
+                "teacher_terminal": 720,
+                "teacher_steps": 10560,
+                "free_steps": 10560,
+                "trajectory": 720,
+                "local_steps": 10560,
+                "valid_trajectory": 720,
+                "terminal_wrong_trace": 0
+              },
+              "fillers": {
+                "terminal": 144,
+                "scheduled_terminal": 144,
+                "generated_format": 720
+              },
+              "latent": {
+                "terminal": 144
+              }
+            },
+            "intervention": {
+              "eligible": 720,
+              "follows_terminal": 720,
+              "follows_suffix": 720,
+              "original_terminal": 0
+            }
+          },
+          "by_length": {
+            "8": {
+              "n": 240,
+              "step_n": 1920,
+              "copy_start": 50,
+              "arms": {
+                "direct": {
+                  "terminal": 49
+                },
+                "state_tokens": {
+                  "terminal": 240,
+                  "teacher_terminal": 240,
+                  "teacher_steps": 1920,
+                  "free_steps": 1920,
+                  "trajectory": 240,
+                  "local_steps": 1920,
+                  "valid_trajectory": 240,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 48,
+                  "scheduled_terminal": 48,
+                  "generated_format": 240
+                },
+                "latent": {
+                  "terminal": 48
+                }
+              },
+              "intervention": {
+                "eligible": 240,
+                "follows_terminal": 240,
+                "follows_suffix": 240,
+                "original_terminal": 0
+              }
+            },
+            "12": {
+              "n": 240,
+              "step_n": 2880,
+              "copy_start": 45,
+              "arms": {
+                "direct": {
+                  "terminal": 51
+                },
+                "state_tokens": {
+                  "terminal": 240,
+                  "teacher_terminal": 240,
+                  "teacher_steps": 2880,
+                  "free_steps": 2880,
+                  "trajectory": 240,
+                  "local_steps": 2880,
+                  "valid_trajectory": 240,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 48,
+                  "scheduled_terminal": 48,
+                  "generated_format": 240
+                },
+                "latent": {
+                  "terminal": 48
+                }
+              },
+              "intervention": {
+                "eligible": 240,
+                "follows_terminal": 240,
+                "follows_suffix": 240,
+                "original_terminal": 0
+              }
+            },
+            "24": {
+              "n": 240,
+              "step_n": 5760,
+              "copy_start": 43,
+              "arms": {
+                "direct": {
+                  "terminal": 48
+                },
+                "state_tokens": {
+                  "terminal": 240,
+                  "teacher_terminal": 240,
+                  "teacher_steps": 5760,
+                  "free_steps": 5760,
+                  "trajectory": 240,
+                  "local_steps": 5760,
+                  "valid_trajectory": 240,
+                  "terminal_wrong_trace": 0
+                },
+                "fillers": {
+                  "terminal": 48,
+                  "scheduled_terminal": 48,
+                  "generated_format": 240
+                },
+                "latent": {
+                  "terminal": 48
+                }
+              },
+              "intervention": {
+                "eligible": 240,
+                "follows_terminal": 240,
+                "follows_suffix": 240,
+                "original_terminal": 0
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "aggregate": {
+    "train_probe": {
+      "all_lengths": {
+        "n": 1800,
+        "step_n": 7200,
+        "copy_start": 411,
+        "arms": {
+          "direct": {
+            "terminal": 414
+          },
+          "state_tokens": {
+            "terminal": 1800,
+            "teacher_terminal": 1800,
+            "teacher_steps": 7200,
+            "free_steps": 7200,
+            "trajectory": 1800,
+            "local_steps": 7200,
+            "valid_trajectory": 1800,
+            "terminal_wrong_trace": 0
+          },
+          "fillers": {
+            "terminal": 366,
+            "scheduled_terminal": 366,
+            "generated_format": 1800
+          },
+          "latent": {
+            "terminal": 377
+          }
+        },
+        "intervention": {
+          "eligible": 1800,
+          "follows_terminal": 1800,
+          "follows_suffix": 1800,
+          "original_terminal": 0
+        }
+      },
+      "by_length": {
+        "2": {
+          "n": 360,
+          "step_n": 720,
+          "copy_start": 93,
+          "arms": {
+            "direct": {
+              "terminal": 82
+            },
+            "state_tokens": {
+              "terminal": 360,
+              "teacher_terminal": 360,
+              "teacher_steps": 720,
+              "free_steps": 720,
+              "trajectory": 360,
+              "local_steps": 720,
+              "valid_trajectory": 360,
+              "terminal_wrong_trace": 0
+            },
+            "fillers": {
+              "terminal": 76,
+              "scheduled_terminal": 76,
+              "generated_format": 360
+            },
+            "latent": {
+              "terminal": 79
+            }
+          },
+          "intervention": {
+            "eligible": 360,
+            "follows_terminal": 360,
+            "follows_suffix": 360,
+            "original_terminal": 0
+          }
+        },
+        "3": {
+          "n": 360,
+          "step_n": 1080,
+          "copy_start": 63,
+          "arms": {
+            "direct": {
+              "terminal": 85
+            },
+            "state_tokens": {
+              "terminal": 360,
+              "teacher_terminal": 360,
+              "teacher_steps": 1080,
+              "free_steps": 1080,
+              "trajectory": 360,
+              "local_steps": 1080,
+              "valid_trajectory": 360,
+              "terminal_wrong_trace": 0
+            },
+            "fillers": {
+              "terminal": 73,
+              "scheduled_terminal": 73,
+              "generated_format": 360
+            },
+            "latent": {
+              "terminal": 70
+            }
+          },
+          "intervention": {
+            "eligible": 360,
+            "follows_terminal": 360,
+            "follows_suffix": 360,
+            "original_terminal": 0
+          }
+        },
+        "4": {
+          "n": 360,
+          "step_n": 1440,
+          "copy_start": 81,
+          "arms": {
+            "direct": {
+              "terminal": 77
+            },
+            "state_tokens": {
+              "terminal": 360,
+              "teacher_terminal": 360,
+              "teacher_steps": 1440,
+              "free_steps": 1440,
+              "trajectory": 360,
+              "local_steps": 1440,
+              "valid_trajectory": 360,
+              "terminal_wrong_trace": 0
+            },
+            "fillers": {
+              "terminal": 72,
+              "scheduled_terminal": 72,
+              "generated_format": 360
+            },
+            "latent": {
+              "terminal": 77
+            }
+          },
+          "intervention": {
+            "eligible": 360,
+            "follows_terminal": 360,
+            "follows_suffix": 360,
+            "original_terminal": 0
+          }
+        },
+        "5": {
+          "n": 360,
+          "step_n": 1800,
+          "copy_start": 93,
+          "arms": {
+            "direct": {
+              "terminal": 88
+            },
+            "state_tokens": {
+              "terminal": 360,
+              "teacher_terminal": 360,
+              "teacher_steps": 1800,
+              "free_steps": 1800,
+              "trajectory": 360,
+              "local_steps": 1800,
+              "valid_trajectory": 360,
+              "terminal_wrong_trace": 0
+            },
+            "fillers": {
+              "terminal": 73,
+              "scheduled_terminal": 73,
+              "generated_format": 360
+            },
+            "latent": {
+              "terminal": 72
+            }
+          },
+          "intervention": {
+            "eligible": 360,
+            "follows_terminal": 360,
+            "follows_suffix": 360,
+            "original_terminal": 0
+          }
+        },
+        "6": {
+          "n": 360,
+          "step_n": 2160,
+          "copy_start": 81,
+          "arms": {
+            "direct": {
+              "terminal": 82
+            },
+            "state_tokens": {
+              "terminal": 360,
+              "teacher_terminal": 360,
+              "teacher_steps": 2160,
+              "free_steps": 2160,
+              "trajectory": 360,
+              "local_steps": 2160,
+              "valid_trajectory": 360,
+              "terminal_wrong_trace": 0
+            },
+            "fillers": {
+              "terminal": 72,
+              "scheduled_terminal": 72,
+              "generated_format": 360
+            },
+            "latent": {
+              "terminal": 79
+            }
+          },
+          "intervention": {
+            "eligible": 360,
+            "follows_terminal": 360,
+            "follows_suffix": 360,
+            "original_terminal": 0
+          }
+        }
+      }
+    },
+    "held_compositions": {
+      "all_lengths": {
+        "n": 2940,
+        "step_n": 12960,
+        "copy_start": 576,
+        "arms": {
+          "direct": {
+            "terminal": 580
+          },
+          "state_tokens": {
+            "terminal": 2940,
+            "teacher_terminal": 2940,
+            "teacher_steps": 12960,
+            "free_steps": 12960,
+            "trajectory": 2940,
+            "local_steps": 12960,
+            "valid_trajectory": 2940,
+            "terminal_wrong_trace": 0
+          },
+          "fillers": {
+            "terminal": 588,
+            "scheduled_terminal": 588,
+            "generated_format": 2940
+          },
+          "latent": {
+            "terminal": 574
+          }
+        },
+        "intervention": {
+          "eligible": 2940,
+          "follows_terminal": 2940,
+          "follows_suffix": 2940,
+          "original_terminal": 0
+        }
+      },
+      "by_length": {
+        "2": {
+          "n": 180,
+          "step_n": 360,
+          "copy_start": 36,
+          "arms": {
+            "direct": {
+              "terminal": 39
+            },
+            "state_tokens": {
+              "terminal": 180,
+              "teacher_terminal": 180,
+              "teacher_steps": 360,
+              "free_steps": 360,
+              "trajectory": 180,
+              "local_steps": 360,
+              "valid_trajectory": 180,
+              "terminal_wrong_trace": 0
+            },
+            "fillers": {
+              "terminal": 37,
+              "scheduled_terminal": 37,
+              "generated_format": 180
+            },
+            "latent": {
+              "terminal": 31
+            }
+          },
+          "intervention": {
+            "eligible": 180,
+            "follows_terminal": 180,
+            "follows_suffix": 180,
+            "original_terminal": 0
+          }
+        },
+        "3": {
+          "n": 600,
+          "step_n": 1800,
+          "copy_start": 105,
+          "arms": {
+            "direct": {
+              "terminal": 117
+            },
+            "state_tokens": {
+              "terminal": 600,
+              "teacher_terminal": 600,
+              "teacher_steps": 1800,
+              "free_steps": 1800,
+              "trajectory": 600,
+              "local_steps": 1800,
+              "valid_trajectory": 600,
+              "terminal_wrong_trace": 0
+            },
+            "fillers": {
+              "terminal": 120,
+              "scheduled_terminal": 120,
+              "generated_format": 600
+            },
+            "latent": {
+              "terminal": 116
+            }
+          },
+          "intervention": {
+            "eligible": 600,
+            "follows_terminal": 600,
+            "follows_suffix": 600,
+            "original_terminal": 0
+          }
+        },
+        "4": {
+          "n": 720,
+          "step_n": 2880,
+          "copy_start": 159,
+          "arms": {
+            "direct": {
+              "terminal": 147
+            },
+            "state_tokens": {
+              "terminal": 720,
+              "teacher_terminal": 720,
+              "teacher_steps": 2880,
+              "free_steps": 2880,
+              "trajectory": 720,
+              "local_steps": 2880,
+              "valid_trajectory": 720,
+              "terminal_wrong_trace": 0
+            },
+            "fillers": {
+              "terminal": 142,
+              "scheduled_terminal": 142,
+              "generated_format": 720
+            },
+            "latent": {
+              "terminal": 149
+            }
+          },
+          "intervention": {
+            "eligible": 720,
+            "follows_terminal": 720,
+            "follows_suffix": 720,
+            "original_terminal": 0
+          }
+        },
+        "5": {
+          "n": 720,
+          "step_n": 3600,
+          "copy_start": 168,
+          "arms": {
+            "direct": {
+              "terminal": 138
+            },
+            "state_tokens": {
+              "terminal": 720,
+              "teacher_terminal": 720,
+              "teacher_steps": 3600,
+              "free_steps": 3600,
+              "trajectory": 720,
+              "local_steps": 3600,
+              "valid_trajectory": 720,
+              "terminal_wrong_trace": 0
+            },
+            "fillers": {
+              "terminal": 145,
+              "scheduled_terminal": 145,
+              "generated_format": 720
+            },
+            "latent": {
+              "terminal": 130
+            }
+          },
+          "intervention": {
+            "eligible": 720,
+            "follows_terminal": 720,
+            "follows_suffix": 720,
+            "original_terminal": 0
+          }
+        },
+        "6": {
+          "n": 720,
+          "step_n": 4320,
+          "copy_start": 108,
+          "arms": {
+            "direct": {
+              "terminal": 139
+            },
+            "state_tokens": {
+              "terminal": 720,
+              "teacher_terminal": 720,
+              "teacher_steps": 4320,
+              "free_steps": 4320,
+              "trajectory": 720,
+              "local_steps": 4320,
+              "valid_trajectory": 720,
+              "terminal_wrong_trace": 0
+            },
+            "fillers": {
+              "terminal": 144,
+              "scheduled_terminal": 144,
+              "generated_format": 720
+            },
+            "latent": {
+              "terminal": 148
+            }
+          },
+          "intervention": {
+            "eligible": 720,
+            "follows_terminal": 720,
+            "follows_suffix": 720,
+            "original_terminal": 0
+          }
+        }
+      }
+    },
+    "held_pairs": {
+      "all_lengths": {
+        "n": 1860,
+        "step_n": 8400,
+        "copy_start": 405,
+        "arms": {
+          "direct": {
+            "terminal": 368
+          },
+          "state_tokens": {
+            "terminal": 1860,
+            "teacher_terminal": 1860,
+            "teacher_steps": 8400,
+            "free_steps": 8400,
+            "trajectory": 1860,
+            "local_steps": 8400,
+            "valid_trajectory": 1860,
+            "terminal_wrong_trace": 0
+          },
+          "fillers": {
+            "terminal": 368,
+            "scheduled_terminal": 369,
+            "generated_format": 1859
+          },
+          "latent": {
+            "terminal": 371
+          }
+        },
+        "intervention": {
+          "eligible": 1860,
+          "follows_terminal": 1860,
+          "follows_suffix": 1860,
+          "original_terminal": 0
+        }
+      },
+      "by_length": {
+        "2": {
+          "n": 60,
+          "step_n": 120,
+          "copy_start": 12,
+          "arms": {
+            "direct": {
+              "terminal": 17
+            },
+            "state_tokens": {
+              "terminal": 60,
+              "teacher_terminal": 60,
+              "teacher_steps": 120,
+              "free_steps": 120,
+              "trajectory": 60,
+              "local_steps": 120,
+              "valid_trajectory": 60,
+              "terminal_wrong_trace": 0
+            },
+            "fillers": {
+              "terminal": 13,
+              "scheduled_terminal": 13,
+              "generated_format": 60
+            },
+            "latent": {
+              "terminal": 12
+            }
+          },
+          "intervention": {
+            "eligible": 60,
+            "follows_terminal": 60,
+            "follows_suffix": 60,
+            "original_terminal": 0
+          }
+        },
+        "3": {
+          "n": 360,
+          "step_n": 1080,
+          "copy_start": 69,
+          "arms": {
+            "direct": {
+              "terminal": 66
+            },
+            "state_tokens": {
+              "terminal": 360,
+              "teacher_terminal": 360,
+              "teacher_steps": 1080,
+              "free_steps": 1080,
+              "trajectory": 360,
+              "local_steps": 1080,
+              "valid_trajectory": 360,
+              "terminal_wrong_trace": 0
+            },
+            "fillers": {
+              "terminal": 70,
+              "scheduled_terminal": 70,
+              "generated_format": 360
+            },
+            "latent": {
+              "terminal": 73
+            }
+          },
+          "intervention": {
+            "eligible": 360,
+            "follows_terminal": 360,
+            "follows_suffix": 360,
+            "original_terminal": 0
+          }
+        },
+        "4": {
+          "n": 480,
+          "step_n": 1920,
+          "copy_start": 102,
+          "arms": {
+            "direct": {
+              "terminal": 96
+            },
+            "state_tokens": {
+              "terminal": 480,
+              "teacher_terminal": 480,
+              "teacher_steps": 1920,
+              "free_steps": 1920,
+              "trajectory": 480,
+              "local_steps": 1920,
+              "valid_trajectory": 480,
+              "terminal_wrong_trace": 0
+            },
+            "fillers": {
+              "terminal": 96,
+              "scheduled_terminal": 96,
+              "generated_format": 480
+            },
+            "latent": {
+              "terminal": 96
+            }
+          },
+          "intervention": {
+            "eligible": 480,
+            "follows_terminal": 480,
+            "follows_suffix": 480,
+            "original_terminal": 0
+          }
+        },
+        "5": {
+          "n": 480,
+          "step_n": 2400,
+          "copy_start": 105,
+          "arms": {
+            "direct": {
+              "terminal": 87
+            },
+            "state_tokens": {
+              "terminal": 480,
+              "teacher_terminal": 480,
+              "teacher_steps": 2400,
+              "free_steps": 2400,
+              "trajectory": 480,
+              "local_steps": 2400,
+              "valid_trajectory": 480,
+              "terminal_wrong_trace": 0
+            },
+            "fillers": {
+              "terminal": 95,
+              "scheduled_terminal": 95,
+              "generated_format": 480
+            },
+            "latent": {
+              "terminal": 95
+            }
+          },
+          "intervention": {
+            "eligible": 480,
+            "follows_terminal": 480,
+            "follows_suffix": 480,
+            "original_terminal": 0
+          }
+        },
+        "6": {
+          "n": 480,
+          "step_n": 2880,
+          "copy_start": 117,
+          "arms": {
+            "direct": {
+              "terminal": 102
+            },
+            "state_tokens": {
+              "terminal": 480,
+              "teacher_terminal": 480,
+              "teacher_steps": 2880,
+              "free_steps": 2880,
+              "trajectory": 480,
+              "local_steps": 2880,
+              "valid_trajectory": 480,
+              "terminal_wrong_trace": 0
+            },
+            "fillers": {
+              "terminal": 94,
+              "scheduled_terminal": 95,
+              "generated_format": 479
+            },
+            "latent": {
+              "terminal": 95
+            }
+          },
+          "intervention": {
+            "eligible": 480,
+            "follows_terminal": 480,
+            "follows_suffix": 480,
+            "original_terminal": 0
+          }
+        }
+      }
+    },
+    "longer": {
+      "all_lengths": {
+        "n": 2160,
+        "step_n": 31680,
+        "copy_start": 414,
+        "arms": {
+          "direct": {
+            "terminal": 442
+          },
+          "state_tokens": {
+            "terminal": 2160,
+            "teacher_terminal": 2160,
+            "teacher_steps": 31680,
+            "free_steps": 31680,
+            "trajectory": 2160,
+            "local_steps": 31680,
+            "valid_trajectory": 2160,
+            "terminal_wrong_trace": 0
+          },
+          "fillers": {
+            "terminal": 413,
+            "scheduled_terminal": 432,
+            "generated_format": 1964
+          },
+          "latent": {
+            "terminal": 397
+          }
+        },
+        "intervention": {
+          "eligible": 2160,
+          "follows_terminal": 2160,
+          "follows_suffix": 2160,
+          "original_terminal": 0
+        }
+      },
+      "by_length": {
+        "8": {
+          "n": 720,
+          "step_n": 5760,
+          "copy_start": 150,
+          "arms": {
+            "direct": {
+              "terminal": 143
+            },
+            "state_tokens": {
+              "terminal": 720,
+              "teacher_terminal": 720,
+              "teacher_steps": 5760,
+              "free_steps": 5760,
+              "trajectory": 720,
+              "local_steps": 5760,
+              "valid_trajectory": 720,
+              "terminal_wrong_trace": 0
+            },
+            "fillers": {
+              "terminal": 142,
+              "scheduled_terminal": 144,
+              "generated_format": 714
+            },
+            "latent": {
+              "terminal": 120
+            }
+          },
+          "intervention": {
+            "eligible": 720,
+            "follows_terminal": 720,
+            "follows_suffix": 720,
+            "original_terminal": 0
+          }
+        },
+        "12": {
+          "n": 720,
+          "step_n": 8640,
+          "copy_start": 135,
+          "arms": {
+            "direct": {
+              "terminal": 154
+            },
+            "state_tokens": {
+              "terminal": 720,
+              "teacher_terminal": 720,
+              "teacher_steps": 8640,
+              "free_steps": 8640,
+              "trajectory": 720,
+              "local_steps": 8640,
+              "valid_trajectory": 720,
+              "terminal_wrong_trace": 0
+            },
+            "fillers": {
+              "terminal": 137,
+              "scheduled_terminal": 144,
+              "generated_format": 668
+            },
+            "latent": {
+              "terminal": 140
+            }
+          },
+          "intervention": {
+            "eligible": 720,
+            "follows_terminal": 720,
+            "follows_suffix": 720,
+            "original_terminal": 0
+          }
+        },
+        "24": {
+          "n": 720,
+          "step_n": 17280,
+          "copy_start": 129,
+          "arms": {
+            "direct": {
+              "terminal": 145
+            },
+            "state_tokens": {
+              "terminal": 720,
+              "teacher_terminal": 720,
+              "teacher_steps": 17280,
+              "free_steps": 17280,
+              "trajectory": 720,
+              "local_steps": 17280,
+              "valid_trajectory": 720,
+              "terminal_wrong_trace": 0
+            },
+            "fillers": {
+              "terminal": 134,
+              "scheduled_terminal": 144,
+              "generated_format": 582
+            },
+            "latent": {
+              "terminal": 137
+            }
+          },
+          "intervention": {
+            "eligible": 720,
+            "follows_terminal": 720,
+            "follows_suffix": 720,
+            "original_terminal": 0
+          }
+        }
+      }
+    }
+  },
+  "snapshots": {
+    "checkpoints/seed-11-direct.npz": {
+      "bytes": 73585,
+      "sha256": "99a15e3058b48334dcf803f75c6b5b2dd81e4944e08740f4cf70fac073f3f929"
+    },
+    "checkpoints/seed-11-state_tokens.npz": {
+      "bytes": 73624,
+      "sha256": "1f98d2514c5fc3637ee5e335a84a30214f91c115a0667470a06e1d5e3775c10b"
+    },
+    "checkpoints/seed-11-fillers.npz": {
+      "bytes": 73634,
+      "sha256": "1bb99763fcbfdd36df9aad7ea3d5bf0f018bea230b09f847672e382151066bc0"
+    },
+    "checkpoints/seed-11-latent.npz": {
+      "bytes": 73535,
+      "sha256": "81ab33e7e5f19a529104fcf83b4b5f2bdbfd19c1513a26a9a923cc20a03bccf9"
+    },
+    "checkpoints/seed-29-direct.npz": {
+      "bytes": 73627,
+      "sha256": "a0aae5f626f02cd5af5b715a8fd517eb2cec3fafe95afe817c443b3244e9a0a6"
+    },
+    "checkpoints/seed-29-state_tokens.npz": {
+      "bytes": 73706,
+      "sha256": "0648e020540727dc3524061144a5008b9efc6ff724aa34edd964231020180159"
+    },
+    "checkpoints/seed-29-fillers.npz": {
+      "bytes": 73586,
+      "sha256": "674512a4ab63fee919c8a6e30e9ab6d81dc34dd865c0856459507601b1576af1"
+    },
+    "checkpoints/seed-29-latent.npz": {
+      "bytes": 73623,
+      "sha256": "cd98d77b67edbbbaea49f7b4358a65862596fa6e98ff340b52c672f115486861"
+    },
+    "checkpoints/seed-47-direct.npz": {
+      "bytes": 73578,
+      "sha256": "534ac61cf3f12c38eb0c1bccb0951edd78fc9e7853bd71a8215fa96e1fcde2bd"
+    },
+    "checkpoints/seed-47-state_tokens.npz": {
+      "bytes": 73619,
+      "sha256": "783161c94fd8aef2b4eefb35f0e8b8a2af0bd2c6756878bbf449af641a187756"
+    },
+    "checkpoints/seed-47-fillers.npz": {
+      "bytes": 73639,
+      "sha256": "8a28a7fd0a01cf7d46c5274a0dc05f6f9f55ee4ea7e873f981183fdd792922fc"
+    },
+    "checkpoints/seed-47-latent.npz": {
+      "bytes": 73521,
+      "sha256": "b0ef2d999d26f0d5141c0a06e7f642842492ced6192b3f31da7b43ee9a25361c"
+    }
+  },
+  "raw_files": {
+    "programs.jsonl": {
+      "bytes": 110356,
+      "sha256": "e51dd32add90b214ec71fa32b22dc821cbd940e1d41348ad34383f79713ecc70",
+      "records": 2072
+    },
+    "predictions.jsonl": {
+      "bytes": 3313860,
+      "sha256": "8c253a98089344e5d1fbe4a03adc075f8594f96e60aa16011abd26d90d922853",
+      "records": 8760
+    }
+  }
+}

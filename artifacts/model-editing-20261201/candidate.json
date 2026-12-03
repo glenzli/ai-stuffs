@@ -1,0 +1,49 @@
+{
+  "schema": "experiment-candidate-v1",
+  "base_manifest_sha256": "346912a718250fc035ba32901bdc52b55522c70b1cc336bc50bec90c26c80095",
+  "bundle_root": "artifacts/model-editing-20261201",
+  "entry": {
+    "id": "model-editing",
+    "title": "小 decoder 的秩一权重编辑、保留约束与自由生成",
+    "pages": [
+      "model-editing"
+    ],
+    "schema": "model-editing-v1",
+    "status": "passed",
+    "runtime": {
+      "deterministic_algorithms": true,
+      "device": "cpu",
+      "dtype": "float64",
+      "machine": "arm64",
+      "numpy": "2.3.4",
+      "platform": "macOS-27.0.1-arm64-arm-64bit",
+      "python": "3.12.13",
+      "threads": 1,
+      "torch": "2.9.0",
+      "torch_build": "PyTorch built with:\n  - GCC 4.2\n  - C++ Version: 201703\n  - clang 15.0.0\n  - OpenMP 201811\n  - LAPACK is enabled (usually provided by MKL)\n  - NNPACK is enabled\n  - CPU capability usage: DEFAULT\n  - Build settings: BLAS_INFO=accelerate, BUILD_TYPE=Release, COMMIT_SHA=0fabc3ba44823f257e70ce397d989c8de5e362c1, CXX_COMPILER=/usr/bin/c++, CXX_FLAGS= -fvisibility-inlines-hidden -DUSE_PTHREADPOOL -DNDEBUG -DUSE_KINETO -DLIBKINETO_NOCUPTI -DLIBKINETO_NOROCTRACER -DLIBKINETO_NOXPUPTI=ON -DUSE_PYTORCH_QNNPACK -DAT_BUILD_ARM_VEC256_WITH_SLEEF -DUSE_XNNPACK -DUSE_PYTORCH_METAL_EXPORT -DSYMBOLICATE_MOBILE_DEBUG_HANDLE -DUSE_COREML_DELEGATE -O2 -fPIC -DC10_NODEPRECATED -Wall -Wextra -Werror=return-type -Werror=non-virtual-dtor -Werror=braced-scalar-init -Werror=range-loop-construct -Werror=bool-operation -Wnarrowing -Wno-missing-field-initializers -Wno-unknown-pragmas -Wno-unused-parameter -Wno-strict-overflow -Wno-strict-aliasing -Wvla-extension -Wsuggest-override -Wnewline-eof -Winconsistent-missing-override -Winconsistent-missing-destructor-override -Wno-pass-failed -Wno-error=old-style-cast -Wconstant-conversion -Qunused-arguments -faligned-new -fno-math-errno -fno-trapping-math -Werror=format -DUSE_MPS -Wno-missing-braces, LAPACK_INFO=accelerate, TORCH_VERSION=2.9.0, USE_CUDA=OFF, USE_CUDNN=OFF, USE_CUSPARSELT=OFF, USE_EIGEN_FOR_BLAS=ON, USE_GFLAGS=OFF, USE_GLOG=OFF, USE_GLOO=ON, USE_MKL=OFF, USE_MKLDNN=OFF, USE_MPI=OFF, USE_NCCL=OFF, USE_NNPACK=ON, USE_OPENMP=ON, USE_ROCM=OFF, USE_ROCM_KERNEL_ASSERT=OFF, USE_XCCL=OFF, USE_XPU=OFF, \n"
+    },
+    "created_at": "2026-12-01T07:23:20.704Z",
+    "command": "node scripts/run-model-editing-lab.mjs --out-dir artifacts/model-editing-20261201",
+    "report": {
+      "path": "artifacts/model-editing-20261201/model-editing/report.json",
+      "bytes": 59189,
+      "sha256": "93263284c85d38717ca5878cb9973af07c3f6d596c47fea8c3be88d21ebdc110"
+    },
+    "archive": {
+      "path": "artifacts/model-editing-20261201/downloads/model-editing-sources.tar.gz",
+      "bytes": 887796,
+      "sha256": "333ff42d5348f10c465b4c8bfa304afb2fcbccaf7b3044b632fe80e9432afee4"
+    },
+    "checksums": {
+      "path": "artifacts/model-editing-20261201/model-editing/SHA256SUMS",
+      "bytes": 407,
+      "sha256": "791452afa43054c0dc6b930057616f98b9babccc822c0a573cc16521ef65d998"
+    },
+    "source": {
+      "path": "artifacts/model-editing-20261201/SOURCE-SHA256SUMS",
+      "bytes": 1239,
+      "sha256": "68d0a8aa40ae742a5b81ae57669ea89b73f67a659be63c4930c5936f642554b4"
+    },
+    "bundle_root": "artifacts/model-editing-20261201"
+  }
+}

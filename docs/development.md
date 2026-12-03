@@ -74,7 +74,7 @@ src/
 
 ## 页面地图
 
-目前共 66 页，页面正文、目录、搜索与适用范围逐页对应。下面按责任列出主要入口；
+目前共 71 页，页面正文、目录、搜索与适用范围逐页对应。下面按责任列出主要入口；
 五项实战的完整导航见 [实验复现指南](reproducing-experiments.md)。
 
 - `training-engineer-guide.html`：总入口、六步学习主线、问题雷达与七个工程契约
@@ -92,11 +92,20 @@ src/
 - `optimization-dynamics.html`、`parallel-correctness.html`：优化器状态、初始化、全局 loss 与多卡正确性
 - `performance-analysis.html`、`engineering-cases.html`：Roofline、性能关键路径与逐步诊断案例
 - `finetuning-recipe.html`：数据条数、监督位置、packing、更新次数、LoRA 与数据学习曲线
+- `finetuning-attribution.html`：新事实与回答格式的配对对照、梯度排序、反事实重训及激活替换；表格由已校验的报告生成
+- `model-editing.html`：固定键的秩一更新与保留约束，用三份 checkpoint 核对单点 logits 和自由生成
+- `model-artifacts.html#parameter-equivalence`：参数置换等价、直接平均与逆置换对齐实测
+- `grokking.html`：模加法训练轨迹、傅里叶权重式与逐题消融
+- `reverse-facts.html`：等预算的微调方向对照、直接生成和正向分数候选检索
+- `finetuning-linearization.html`：沿实际参数位移量出一阶误差，配对比较固定雅可比、正常微调和冻结骨干
+- `learning-mechanisms.html#context-rule-inference`：固定权重下的规则选择、不同训练先验与精确后验预测
+- `rl-posttraining.html#rl-critical-decisions`：配对策略的逐步干预、正确轨迹概率与等查询预算搜索
+- `reasoning-compute.html#reasoning-state-tracking`：状态跟踪中直接预测、可见状态、占位符和隐藏循环的比较
 - `packing-correctness.html`：多轮模板、token/label、样本隔离、padding 与 packing 的梯度一致性
 - `lora-mechanics.html`：A/B 初始化、冻结与输入梯度、SGD、量化底座和合并
 - `uncertainty-calibration.html`：选择性回答、校准、语义熵与查证边界
-- `continual-learning.html`：新旧任务干扰、保留能力与阶段评估
-- `learning-mechanisms.html`：上下文学习、归纳头、特征与因果解释
+- `continual-learning.html`：任务干扰、保留评估与机器遗忘的反事实重训参照
+- `learning-mechanisms.html`：归纳头、稀疏特征、成组干预、checkpoint 回路及拒答方向
 - `training-environments.html`：训练任务、状态、验证器和隔离
 - `backpropagation.html`、`numerical-computing.html`：整层反传、数值梯度与浮点误差
 - `attention-kernels.html`、`distributed-execution.html`：在线归一化与两卡分片计算

@@ -21,7 +21,51 @@ p_{\mathrm{stud}}^{(T)}&amp;=\operatorname{softmax}(z_{\mathrm{stud}}/T),\\
 &amp;=T\left(p_{\mathrm{stud},j}^{(T)}-p_{\mathrm{teach},j}^{(T)}\right).
 \end{aligned}</div><figcaption>softmax 温度带来 1/T 的链式因子，概率差本身也随 T 改变。高温近似下，未补偿的梯度常按约 1/T² 缩小，经典配方用 T² 补偿；不同 T 下的梯度仍会随概率差变化。</figcaption></figure></details>
     <div class="experiment"><div class="experiment-head"><h3>温度与软标签</h3><span class="assumption">固定四类 logits，未训练学生</span></div><div class="experiment-body"><div class="experiment-controls"><label><span>蒸馏温度 T <output data-distill-temperature-value></output></span><input type="range" min="1" max="8" step="0.5" value="2" data-distill-temperature></label><p class="experiment-note">教师 logits [4,2,1,0]；学生 [1.4,1.2,0.7,0.2]。这里 A/B/C/D 是抽象候选，不代表真实 tokenizer。</p></div><div class="experiment-view"><div class="metric-row"><div><span>教师最大概率</span><strong data-distill-max></strong></div><div><span>KL(T || S)</span><strong data-distill-kl></strong></div><div><span>T² · KL</span><strong data-distill-scaled></strong></div></div><div data-distill-distribution></div><p class="experiment-note">温度高时分布更软，较低概率的类别更可见。T² 是经典蒸馏配方的梯度尺度补偿，不意味着所有配方必须如此；部署通常回到自己的采样温度。</p></div></div></div>
-    <div class="prose"><p>教师固定，不反传；学生拿到分布误差再沿自身网络反传。离线缓存 logits 节省教师重复计算，但词表很大，存储与 I/O 可能昂贵。只缓存 top-k 要说明截断、剩余概率和归一化，明确截断分布与完整分布的差异。</p></div>
+    <div class="prose"><p>教师固定，不反传；学生拿到分布误差再沿自身网络反传。离线缓存 logits 节省教师重复计算，但词表很大，存储与 I/O 可能昂贵。只缓存 Top-k 时，<a href="#distillation-tail">如何计算尾部总概率会改变优化目标</a>。</p></div>
+  </section>
+  <section class="section" aria-labelledby="distillation-tail">
+    <div class="section-heading"><h2 id="distillation-tail">教师只给 Top-k 时，蒸馏保留了什么？</h2><p>如果缓存保留了教师在全词表归一化后的概率，就能把其余 token 合成一个尾部桶。这个目标能匹配尾部总概率，要区分尾部内部的分配，还需要桶内的信息。</p></div>
+    <p>固定一个前缀、相同词表及蒸馏温度 T，记教师分布为 p，学生分布为 q。K 是教师选出的 Top-k 索引，R 是其余索引。p<sub>R</sub> 与 q<sub>R</sub> 分别是两者在 R 上的概率之和。将 R 合并为一个 OTHER 桶得到 p̄ 和 q̄，两者都保留 K 内的每一项。</p>
+    <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
+D_{\mathrm{KL}}(p\|q)
+&amp;=D_{\mathrm{KL}}(\bar p\|\bar q)\\
+&amp;\quad+p_R D_{\mathrm{KL}}\!\left(p(\cdot\mid R)\|q(\cdot\mid R)\right).
+\end{aligned}</div><figcaption>完整 forward KL 等于尾部合并后的 KL 加上尾部条件 KL，后者以教师尾部概率为权重。</figcaption></figure>
+    <details class="math-derivation">
+      <summary>展开尾部求和，核对相等条件与梯度</summary>
+      <p>当 p<sub>R</sub> 和 q<sub>R</sub> 都为正，把每个尾部项的 log 比拆成桶的总概率的 log 比与桶内的 log 比。对尾部求和，前者得到 p<sub>R</sub> log(p<sub>R</sub>/q<sub>R</sub>)，后者就是图中的加权条件 KL。对 p<sub>i</sub>=0 的项取贡献为零。若 p<sub>i</sub>&gt;0 且 q<sub>i</sub>=0，完整 KL 为无穷，合并后仍可能有限。</p>
+      <p>若 p<sub>R</sub>=0，尾部增量为零，无需定义教师尾部条件分布。若 p<sub>R</sub>&gt;0 且 q<sub>R</sub>=0，完整 KL 与桶 KL 都为无穷。在完整 KL 有限时，桶 KL 是下界，恰在 p<sub>R</sub>=0 或双方尾部条件分布相同时取等。</p>
+      <p>以温度调整后的学生 logits u=z/T 求导，暂不乘 T²，并固定教师选出的 K。对任意尾部 token j，完整目标的梯度为 q<sub>j</sub>−p<sub>j</sub>。在桶目标中，−p<sub>R</sub> log(q<sub>R</sub>) 贡献的梯度用下式第一行的 log 导数计算。</p>
+      <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
+\frac{\partial \log q_R}{\partial u_j}&amp;=\frac{q_j}{q_R}-q_j,\\
+\frac{\partial D_{\mathrm{KL}}(\bar p\|\bar q)}{\partial u_j}
+&amp;=q_j\left(1-\frac{p_R}{q_R}\right),\qquad j\in R .
+\end{aligned}</div><figcaption>对从有限 logits 得到的 q，若 R 非空则 q<sub>R</sub>&gt;0。K 内的梯度仍为 q<sub>j</sub>−p<sub>j</sub>。只要桶的总概率一致，桶目标就对每个尾部 logit 给出零梯度。</figcaption></figure>
+    </details>
+    <p>如果只在 K 内重新归一化教师和学生，匹配的是 p(·∣K) 与 q(·∣K) 的相对比例。令 p<sub>K</sub>=1−p<sub>R</sub>、q<sub>K</sub>=1−q<sub>R</sub>，两者都为正时可以再拆一次桶 KL。</p>
+    <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
+D_{\mathrm{KL}}(\bar p\|\bar q)
+&amp;=D_{\mathrm{KL}}\!\left(\operatorname{Bern}(p_K)\|
+                         \operatorname{Bern}(q_K)\right)\\
+&amp;\quad+p_K D_{\mathrm{KL}}\!\left(p(\cdot\mid K)\|q(\cdot\mid K)\right).
+\end{aligned}</div><figcaption>第一项比较落在 K 还是 R，第二项比较 K 内部。若仅将教师在 K 内重新归一化，学生的 q<sub>i</sub> 仍使用全词表归一化，交叉熵就等于头部条件交叉熵加 −log(q<sub>K</sub>)，额外推动学生把总概率移入 K。</figcaption></figure>
+    <h3>四个候选足以看到两种信息缺失</h3>
+    <p>教师概率固定为 (0.60, 0.20, 0.02, 0.18)，保留前两个候选。第二行的学生头部概率仍为 3∶1，但总量只有 0.60。各 KL 使用自然对数，单位为 nat。</p>
+    <div class="compare-wrap" role="region" aria-label="Top-k 蒸馏的四候选对照" tabindex="0"><table>
+      <thead><tr><th scope="col">差异</th><th scope="col">学生概率</th><th scope="col">头部条件 KL</th><th scope="col">含尾部桶的 KL</th><th scope="col">完整 KL</th></tr></thead>
+      <tbody>
+        <tr data-distill-tail-case="tail-split"><th scope="row">调换尾部两项</th><td>(0.60, 0.20, 0.18, 0.02)</td><td>0.0000</td><td>0.0000</td><td>0.3516</td></tr>
+        <tr data-distill-tail-case="tail-mass"><th scope="row">改变头尾总量</th><td>(0.45, 0.15, 0.04, 0.36)</td><td>0.0000</td><td>0.0915</td><td>0.0915</td></tr>
+      </tbody>
+    </table></div>
+    <p>第一行的教师和学生有相同的头部及尾部总量。完整 KL 仍为 (4/25) ln 9，两个尾部 logit 的完整梯度分别为 +4/25、−4/25。只要固定正的教师尾部概率，让对应学生概率趋近零，并把差额分给另一个尾部候选，桶 KL 可保持为零而完整 KL 趋向无穷。</p>
+    <p>核对蒸馏缓存时，记录 tokenizer 版本、温度与归一化范围。原始 Top-k logits 或仅在 K 内归一化的 log-prob 足以得到头部条件分布。要恢复桶的总概率，需要全词表归一化后的 Top-k 概率或 log-prob，或者原始 logits 与教师在同温度下的全词表 log Z。学生侧也需要全词表归一化或等价的桶的总概率。</p>
+    <details>
+      <summary>复算表格、梯度与零概率边界</summary>
+      <p>在仓库根目录执行。脚本使用 Python 标准库，重算两行分布的三种 KL，并用有限差分核对梯度。上述数字来自固定分布的计算。</p>
+      <pre style="overflow-x: auto" role="region" aria-label="复算命令" tabindex="0"><code>python3 -B docs/evidence/distillation-tail/check.py</code></pre>
+    </details>
+    <p class="source-note">经典蒸馏使用软标签交叉熵，固定教师时与完整 forward KL 有相同的学生梯度。尾部桶对应 ACL 2025 论文的 Ghost Token。作者在表 2 的预训练设置中报告，保留 50 个候选时，普通 Top-k 的语言建模损失为 2.80，加入尾部桶为 2.77，完整蒸馏为 2.74。本站的四候选对照直接由 KL 定义构造。<a href="https://arxiv.org/pdf/1503.02531v1#page=2">Hinton 等 §2</a> · <a href="https://aclanthology.org/2025.acl-long.885.pdf#page=4">Anshumann 等 §3.2 与表 2</a> · <a href="https://aclanthology.org/2025.acl-long.885.pdf#page=16">梯度推导，附录 A.5</a></p>
   </section>
   <section class="section" aria-labelledby="sequence-distillation"><div class="section-heading"><span class="section-number">03 / SEQUENCE DISTILLATION</span><h2 id="sequence-distillation">只有教师文本，仍然可以蒸馏</h2></div>
     <div class="prose"><p>序列蒸馏把教师生成的回答或 CoT 当成监督样本，学生在教师序列的真实前缀上做 CE。可以跨 tokenizer，因为教师文本会由学生重新分词；这与逐 token logits 蒸馏是不同目标。</p><p>这种训练让学生学习教师在所采样问题上的输出模式。教师与学生可以采用不同规模和结构；迁移效果需要按任务测试。教师在一个任务上更强、学生通过领域专门化在局部超越教师，两者并不矛盾；比较必须固定任务与推理预算。</p></div>

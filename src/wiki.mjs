@@ -11,7 +11,7 @@ export const wikiGroups = [
     ["transformer-evolution", "Transformer 演化"], ["model-case-studies", "公开模型案例"],
   ] },
   { title: "训练目标与优化", shortTitle: "目标与优化", nav: "training.html", pages: [
-    ["training", "训练回路"], ["learning-run", "小模型学习与泛化"], ["generalization-analysis", "长度泛化失败诊断"],
+    ["training", "训练回路"], ["learning-run", "小模型学习与泛化"], ["grokking", "模加法与延迟泛化"], ["generalization-analysis", "长度泛化失败诊断"],
     ["text-training-project", "自然语言小模型项目"], ["training-deep", "损失与梯度"], ["backpropagation", "整层反向传播"],
     ["optimization-dynamics", "优化与训练稳定性"], ["initialization-width", "初始化与宽度迁移"], ["batch-noise", "Batch 与梯度噪声"],
     ["simulator", "对比学习二维模拟"], ["continual-learning", "持续学习与任务干扰"], ["scaling-laws", "Scaling 与预算"],
@@ -23,7 +23,7 @@ export const wikiGroups = [
     ["activation-checkpointing", "激活重算与梯度缓存"], ["chunked-cross-entropy", "分块输出投影与交叉熵"], ["performance-analysis", "性能与瓶颈分析"], ["training-step-profile", "完整训练 step 实测"],
   ] },
   { title: "微调与后训练", shortTitle: "后训练", nav: "posttraining.html", pages: [
-    ["posttraining", "后训练概览"], ["finetuning-recipe", "开源模型微调配方"], ["posttraining-deep", "后训练目标"],
+    ["posttraining", "后训练概览"], ["finetuning-recipe", "开源模型微调配方"], ["finetuning-attribution", "微调数据归因与实测"], ["finetuning-linearization", "固定雅可比与实际微调"], ["reverse-facts", "事实读取的正反方向"], ["model-editing", "权重编辑与局部性"], ["posttraining-deep", "后训练目标"],
     ["lora-mechanics", "LoRA 梯度与合并"], ["rl-posttraining", "RL 后训练"], ["rl-update", "RL 参数更新"], ["distillation-data", "蒸馏与合成数据"],
   ] },
   { title: "生成与检索服务", shortTitle: "生成与检索", nav: "inference-engine.html", pages: [

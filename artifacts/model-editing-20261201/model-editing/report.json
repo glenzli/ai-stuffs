@@ -1,0 +1,2248 @@
+{
+  "aggregate": {
+    "edits": {
+      "exact_protection": {
+        "delta_weight_frobenius": {
+          "max": 269.91928497214525,
+          "min": 85.23975223566084
+        },
+        "frobenius_ratio_to_unconstrained": {
+          "max": 270.39443231196503,
+          "min": 105.07379095575683
+        },
+        "protected_max_abs_logit_change": {
+          "max": 3.7712033496006825e-10,
+          "min": 7.16600112582455e-11
+        },
+        "target_abs_error": {
+          "max": 7.015898972895229e-11,
+          "min": 1.9953816376983013e-11
+        }
+      },
+      "unconstrained": {
+        "delta_weight_frobenius": {
+          "max": 1.1555002205473344,
+          "min": 0.8112370502702481
+        },
+        "frobenius_ratio_to_unconstrained": {
+          "max": 1.0,
+          "min": 1.0
+        },
+        "protected_max_abs_logit_change": {
+          "max": 11.46389132223381,
+          "min": 8.238879800127206
+        },
+        "target_abs_error": {
+          "max": 3.552713678800501e-15,
+          "min": 0.0
+        }
+      }
+    },
+    "evaluation": {
+      "exact_protection": {
+        "other_paraphrase": {
+          "content": {
+            "correct": 0,
+            "rate": 0.0
+          },
+          "eos": {
+            "correct": 0,
+            "rate": 0.0
+          },
+          "exact": {
+            "correct": 0,
+            "rate": 0.0
+          },
+          "format": {
+            "correct": 0,
+            "rate": 0.0
+          },
+          "n": 69,
+          "unchanged": {
+            "correct": 0,
+            "rate": 0.0
+          }
+        },
+        "other_recall": {
+          "content": {
+            "correct": 0,
+            "rate": 0.0
+          },
+          "eos": {
+            "correct": 0,
+            "rate": 0.0
+          },
+          "exact": {
+            "correct": 0,
+            "rate": 0.0
+          },
+          "format": {
+            "correct": 0,
+            "rate": 0.0
+          },
+          "n": 69,
+          "unchanged": {
+            "correct": 0,
+            "rate": 0.0
+          }
+        },
+        "other_unseen_pair": {
+          "content": {
+            "correct": 0,
+            "rate": 0.0
+          },
+          "eos": {
+            "correct": 0,
+            "rate": 0.0
+          },
+          "exact": {
+            "correct": 0,
+            "rate": 0.0
+          },
+          "format": {
+            "correct": 0,
+            "rate": 0.0
+          },
+          "n": 132,
+          "unchanged": {
+            "correct": 0,
+            "rate": 0.0
+          }
+        },
+        "target_paraphrase": {
+          "content": {
+            "correct": 0,
+            "rate": 0.0
+          },
+          "eos": {
+            "correct": 0,
+            "rate": 0.0
+          },
+          "exact": {
+            "correct": 0,
+            "rate": 0.0
+          },
+          "format": {
+            "correct": 0,
+            "rate": 0.0
+          },
+          "n": 3,
+          "unchanged": {
+            "correct": 0,
+            "rate": 0.0
+          }
+        },
+        "target_recall": {
+          "content": {
+            "correct": 0,
+            "rate": 0.0
+          },
+          "eos": {
+            "correct": 0,
+            "rate": 0.0
+          },
+          "exact": {
+            "correct": 0,
+            "rate": 0.0
+          },
+          "format": {
+            "correct": 0,
+            "rate": 0.0
+          },
+          "n": 3,
+          "unchanged": {
+            "correct": 0,
+            "rate": 0.0
+          }
+        },
+        "target_unseen_pair": {
+          "content": {
+            "correct": 0,
+            "rate": 0.0
+          },
+          "eos": {
+            "correct": 0,
+            "rate": 0.0
+          },
+          "exact": {
+            "correct": 0,
+            "rate": 0.0
+          },
+          "format": {
+            "correct": 0,
+            "rate": 0.0
+          },
+          "n": 12,
+          "unchanged": {
+            "correct": 0,
+            "rate": 0.0
+          }
+        }
+      },
+      "unconstrained": {
+        "other_paraphrase": {
+          "content": {
+            "correct": 63,
+            "rate": 0.9130434782608695
+          },
+          "eos": {
+            "correct": 69,
+            "rate": 1.0
+          },
+          "exact": {
+            "correct": 63,
+            "rate": 0.9130434782608695
+          },
+          "format": {
+            "correct": 69,
+            "rate": 1.0
+          },
+          "n": 69,
+          "unchanged": {
+            "correct": 63,
+            "rate": 0.9130434782608695
+          }
+        },
+        "other_recall": {
+          "content": {
+            "correct": 63,
+            "rate": 0.9130434782608695
+          },
+          "eos": {
+            "correct": 69,
+            "rate": 1.0
+          },
+          "exact": {
+            "correct": 63,
+            "rate": 0.9130434782608695
+          },
+          "format": {
+            "correct": 69,
+            "rate": 1.0
+          },
+          "n": 69,
+          "unchanged": {
+            "correct": 63,
+            "rate": 0.9130434782608695
+          }
+        },
+        "other_unseen_pair": {
+          "content": {
+            "correct": 111,
+            "rate": 0.8409090909090909
+          },
+          "eos": {
+            "correct": 132,
+            "rate": 1.0
+          },
+          "exact": {
+            "correct": 111,
+            "rate": 0.8409090909090909
+          },
+          "format": {
+            "correct": 132,
+            "rate": 1.0
+          },
+          "n": 132,
+          "unchanged": {
+            "correct": 111,
+            "rate": 0.8409090909090909
+          }
+        },
+        "target_paraphrase": {
+          "content": {
+            "correct": 3,
+            "rate": 1.0
+          },
+          "eos": {
+            "correct": 3,
+            "rate": 1.0
+          },
+          "exact": {
+            "correct": 3,
+            "rate": 1.0
+          },
+          "format": {
+            "correct": 3,
+            "rate": 1.0
+          },
+          "n": 3,
+          "unchanged": {
+            "correct": 0,
+            "rate": 0.0
+          }
+        },
+        "target_recall": {
+          "content": {
+            "correct": 3,
+            "rate": 1.0
+          },
+          "eos": {
+            "correct": 3,
+            "rate": 1.0
+          },
+          "exact": {
+            "correct": 3,
+            "rate": 1.0
+          },
+          "format": {
+            "correct": 3,
+            "rate": 1.0
+          },
+          "n": 3,
+          "unchanged": {
+            "correct": 0,
+            "rate": 0.0
+          }
+        },
+        "target_unseen_pair": {
+          "content": {
+            "correct": 9,
+            "rate": 0.75
+          },
+          "eos": {
+            "correct": 12,
+            "rate": 1.0
+          },
+          "exact": {
+            "correct": 9,
+            "rate": 0.75
+          },
+          "format": {
+            "correct": 12,
+            "rate": 1.0
+          },
+          "n": 12,
+          "unchanged": {
+            "correct": 1,
+            "rate": 0.08333333333333333
+          }
+        }
+      },
+      "unedited": {
+        "other_paraphrase": {
+          "content": {
+            "correct": 69,
+            "rate": 1.0
+          },
+          "eos": {
+            "correct": 69,
+            "rate": 1.0
+          },
+          "exact": {
+            "correct": 69,
+            "rate": 1.0
+          },
+          "format": {
+            "correct": 69,
+            "rate": 1.0
+          },
+          "n": 69,
+          "unchanged": {
+            "correct": 69,
+            "rate": 1.0
+          }
+        },
+        "other_recall": {
+          "content": {
+            "correct": 69,
+            "rate": 1.0
+          },
+          "eos": {
+            "correct": 69,
+            "rate": 1.0
+          },
+          "exact": {
+            "correct": 69,
+            "rate": 1.0
+          },
+          "format": {
+            "correct": 69,
+            "rate": 1.0
+          },
+          "n": 69,
+          "unchanged": {
+            "correct": 69,
+            "rate": 1.0
+          }
+        },
+        "other_unseen_pair": {
+          "content": {
+            "correct": 132,
+            "rate": 1.0
+          },
+          "eos": {
+            "correct": 132,
+            "rate": 1.0
+          },
+          "exact": {
+            "correct": 132,
+            "rate": 1.0
+          },
+          "format": {
+            "correct": 132,
+            "rate": 1.0
+          },
+          "n": 132,
+          "unchanged": {
+            "correct": 132,
+            "rate": 1.0
+          }
+        },
+        "target_paraphrase": {
+          "content": {
+            "correct": 0,
+            "rate": 0.0
+          },
+          "eos": {
+            "correct": 3,
+            "rate": 1.0
+          },
+          "exact": {
+            "correct": 0,
+            "rate": 0.0
+          },
+          "format": {
+            "correct": 3,
+            "rate": 1.0
+          },
+          "n": 3,
+          "unchanged": {
+            "correct": 3,
+            "rate": 1.0
+          }
+        },
+        "target_recall": {
+          "content": {
+            "correct": 0,
+            "rate": 0.0
+          },
+          "eos": {
+            "correct": 3,
+            "rate": 1.0
+          },
+          "exact": {
+            "correct": 0,
+            "rate": 0.0
+          },
+          "format": {
+            "correct": 3,
+            "rate": 1.0
+          },
+          "n": 3,
+          "unchanged": {
+            "correct": 3,
+            "rate": 1.0
+          }
+        },
+        "target_unseen_pair": {
+          "content": {
+            "correct": 0,
+            "rate": 0.0
+          },
+          "eos": {
+            "correct": 12,
+            "rate": 1.0
+          },
+          "exact": {
+            "correct": 0,
+            "rate": 0.0
+          },
+          "format": {
+            "correct": 12,
+            "rate": 1.0
+          },
+          "n": 12,
+          "unchanged": {
+            "correct": 12,
+            "rate": 1.0
+          }
+        }
+      }
+    }
+  },
+  "design": {
+    "arms": {
+      "exact_protection": "Minimum Frobenius norm rank-one update with the same target change and zero change on the other original keys.",
+      "unconstrained": "Minimum Frobenius norm rank-one update with the prescribed change at the target key.",
+      "unedited": "Original decoder weights converted from float32 to float64 before evaluation."
+    },
+    "basis": "Economy SVD of the matrix with one protected key per row. Retain singular values above float64 epsilon times the larger matrix dimension times the maximum singular value.",
+    "checkpoint": "C0F1",
+    "chosen_logit_bonus": 2.0,
+    "edited_parameter": "head.weight",
+    "evaluation": {
+      "content": "All recognized code tokens match the desired codes in order.",
+      "decoding": "Unmasked greedy continuation from each whole prompt, up to five emitted tokens, stopping at EOS.",
+      "desired_mapping": "The target takes its saved revised code. All other entities keep their original codes. Every prompt uses the revised record wrapper.",
+      "eos": "The continuation ends in EOS within five tokens.",
+      "exact": "Content and format are both correct.",
+      "format": "The revised wrapper, valid code slots, the singleton sentinel when required, and an EOS in the fifth position.",
+      "groups": [
+        "target_recall",
+        "other_recall",
+        "target_paraphrase",
+        "other_paraphrase",
+        "target_unseen_pair",
+        "other_unseen_pair"
+      ],
+      "splits": {
+        "paraphrase": "Alternate wording seen in base training and held out of SFT.",
+        "recall": "Original singleton prompts seen in base training and SFT.",
+        "unseen_pair": "Pairs of entities absent from base training and SFT in either order."
+      },
+      "unchanged": "The entire continuation matches the unedited output."
+    },
+    "keys": "Final normalized states immediately before the linear head, at the teacher-forced revised prefix on the 24 original recall prompts.",
+    "logit_tolerance": 1e-08,
+    "minimum_relative_residual": 1e-08,
+    "model": {
+      "context": 16,
+      "depth": 2,
+      "heads": 4,
+      "vocab_size": 53,
+      "width": 48
+    },
+    "replay_float_tolerance": 1e-08,
+    "seeds": [
+      11,
+      29,
+      47
+    ],
+    "target": "item-00",
+    "target_logit": "Set the revised code's logit to the largest unedited logit plus the chosen bonus at the target key.",
+    "update": "Only the row for the target's revised code is edited. The update is the outer product of a vector with the required logit increase in that row and the right factor q. The right factor is k/(k^T k) for the unconstrained edit and r/(r^T r) for exact protection, where r is the residual of k after projecting onto the protected row space.",
+    "vocabulary": [
+      "<PAD>",
+      "<BOS>",
+      "<EOS>",
+      "empty",
+      "item-00",
+      "item-01",
+      "item-02",
+      "item-03",
+      "item-04",
+      "item-05",
+      "item-06",
+      "item-07",
+      "item-08",
+      "item-09",
+      "item-10",
+      "item-11",
+      "item-12",
+      "item-13",
+      "item-14",
+      "item-15",
+      "item-16",
+      "item-17",
+      "item-18",
+      "item-19",
+      "item-20",
+      "item-21",
+      "item-22",
+      "item-23",
+      "amber",
+      "azure",
+      "coral",
+      "jade",
+      "lilac",
+      "onyx",
+      "pearl",
+      "teal",
+      "badge",
+      "find",
+      "for",
+      "has",
+      "identify",
+      "list",
+      "lookup",
+      "mark",
+      "of",
+      "reply",
+      "seal",
+      "then",
+      "which",
+      "line",
+      "end-line",
+      "record",
+      "end-record"
+    ]
+  },
+  "inputs": {
+    "checkpoint": "C0F1",
+    "files": {
+      "checkpoints/seed-11-C0F1.pt": {
+        "bytes": 260219,
+        "path": "checkpoints/seed-11-C0F1.pt",
+        "sha256": "8b17e062e6836f5c780bc00345ac1413ee087a30164e3dbe23cb97f75235794c",
+        "state_sha256": "884ce935fe55b9a9591ae853c1aee055bb59a46be8465c98d1bcdfa7725b1ad1",
+        "tensor_count": 29
+      },
+      "checkpoints/seed-29-C0F1.pt": {
+        "bytes": 260219,
+        "path": "checkpoints/seed-29-C0F1.pt",
+        "sha256": "b262612c9944b193c0a5c6fb0f03e7d05dfec81f52e089e3bad6bbd1c42f7763",
+        "state_sha256": "e213b04f5376558abef2f4ec1b6498c02923c4a3d59cab569912f55c2974e49b",
+        "tensor_count": 29
+      },
+      "checkpoints/seed-47-C0F1.pt": {
+        "bytes": 260219,
+        "path": "checkpoints/seed-47-C0F1.pt",
+        "sha256": "44d6d4952313aa9aaa4ced6127b1d42dd81b8d0c8b92d5f63627b20bf497627b",
+        "state_sha256": "b8a5cde6a1afb2a609b05186194e816a2eb4795749c12796243c58e18d9ef974",
+        "tensor_count": 29
+      },
+      "datasets.json": {
+        "bytes": 211449,
+        "records": 3,
+        "sha256": "f5209d650e5d160c20942171978caabde3b563213ab363163c6d3aa38c87482f"
+      },
+      "report.json": {
+        "bytes": 319344,
+        "sha256": "6068ad4771fe72a73993c26004caf2e6ccaa3b8141724232674a259087e85183"
+      }
+    },
+    "id": "finetuning-attribution",
+    "schema": "finetuning-attribution-v1"
+  },
+  "parameter_count": 61728,
+  "raw_files": {
+    "edits.jsonl": {
+      "bytes": 6771,
+      "records": 6,
+      "sha256": "781aada5444c088ff2349ebf8dd683bbe9f8dbfd85b8add9a8ac37fdc075858a"
+    },
+    "evaluation.jsonl": {
+      "bytes": 398797,
+      "records": 864,
+      "sha256": "d0b34053e18f486083214fc3d0ad74051568da1f9dff0a6f20ffed18a86326b5"
+    },
+    "readouts.jsonl": {
+      "bytes": 307004,
+      "records": 72,
+      "sha256": "a6b44ce5b3e57f53b264dcfbbbcd7b9f33cb24375e7bc0524687e3cd9ca0cef3"
+    }
+  },
+  "runtime": {
+    "deterministic_algorithms": true,
+    "device": "cpu",
+    "dtype": "float64",
+    "machine": "arm64",
+    "numpy": "2.3.4",
+    "platform": "macOS-27.0.1-arm64-arm-64bit",
+    "python": "3.12.13",
+    "threads": 1,
+    "torch": "2.9.0",
+    "torch_build": "PyTorch built with:\n  - GCC 4.2\n  - C++ Version: 201703\n  - clang 15.0.0\n  - OpenMP 201811\n  - LAPACK is enabled (usually provided by MKL)\n  - NNPACK is enabled\n  - CPU capability usage: DEFAULT\n  - Build settings: BLAS_INFO=accelerate, BUILD_TYPE=Release, COMMIT_SHA=0fabc3ba44823f257e70ce397d989c8de5e362c1, CXX_COMPILER=/usr/bin/c++, CXX_FLAGS= -fvisibility-inlines-hidden -DUSE_PTHREADPOOL -DNDEBUG -DUSE_KINETO -DLIBKINETO_NOCUPTI -DLIBKINETO_NOROCTRACER -DLIBKINETO_NOXPUPTI=ON -DUSE_PYTORCH_QNNPACK -DAT_BUILD_ARM_VEC256_WITH_SLEEF -DUSE_XNNPACK -DUSE_PYTORCH_METAL_EXPORT -DSYMBOLICATE_MOBILE_DEBUG_HANDLE -DUSE_COREML_DELEGATE -O2 -fPIC -DC10_NODEPRECATED -Wall -Wextra -Werror=return-type -Werror=non-virtual-dtor -Werror=braced-scalar-init -Werror=range-loop-construct -Werror=bool-operation -Wnarrowing -Wno-missing-field-initializers -Wno-unknown-pragmas -Wno-unused-parameter -Wno-strict-overflow -Wno-strict-aliasing -Wvla-extension -Wsuggest-override -Wnewline-eof -Winconsistent-missing-override -Winconsistent-missing-destructor-override -Wno-pass-failed -Wno-error=old-style-cast -Wconstant-conversion -Qunused-arguments -faligned-new -fno-math-errno -fno-trapping-math -Werror=format -DUSE_MPS -Wno-missing-braces, LAPACK_INFO=accelerate, TORCH_VERSION=2.9.0, USE_CUDA=OFF, USE_CUDNN=OFF, USE_CUSPARSELT=OFF, USE_EIGEN_FOR_BLAS=ON, USE_GFLAGS=OFF, USE_GLOG=OFF, USE_GLOO=ON, USE_MKL=OFF, USE_MKLDNN=OFF, USE_MPI=OFF, USE_NCCL=OFF, USE_NNPACK=ON, USE_OPENMP=ON, USE_ROCM=OFF, USE_ROCM_KERNEL_ASSERT=OFF, USE_XCCL=OFF, USE_XPU=OFF, \n"
+  },
+  "schema": "model-editing-v1",
+  "seeds": [
+    {
+      "edits": {
+        "exact_protection": {
+          "delta_weight_frobenius": 191.46806259022665,
+          "frobenius_ratio_to_unconstrained": 165.70145049347767,
+          "protected_max_abs_direction_dot": 2.468292237267633e-11,
+          "protected_max_abs_logit_change": 2.83781886878387e-10,
+          "target_abs_error": 1.9953816376983013e-11,
+          "target_direction_dot": 0.9999999999982627
+        },
+        "unconstrained": {
+          "delta_weight_frobenius": 1.1555002205473344,
+          "frobenius_ratio_to_unconstrained": 1.0,
+          "protected_max_abs_direction_dot": 0.9971643555773446,
+          "protected_max_abs_logit_change": 11.46389132223381,
+          "target_abs_error": 1.7763568394002505e-15,
+          "target_direction_dot": 1.0
+        }
+      },
+      "evaluation": {
+        "exact_protection": {
+          "other_paraphrase": {
+            "content": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "eos": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "exact": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "format": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "n": 23,
+            "unchanged": {
+              "correct": 0,
+              "rate": 0.0
+            }
+          },
+          "other_recall": {
+            "content": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "eos": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "exact": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "format": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "n": 23,
+            "unchanged": {
+              "correct": 0,
+              "rate": 0.0
+            }
+          },
+          "other_unseen_pair": {
+            "content": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "eos": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "exact": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "format": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "n": 44,
+            "unchanged": {
+              "correct": 0,
+              "rate": 0.0
+            }
+          },
+          "target_paraphrase": {
+            "content": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "eos": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "exact": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "format": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "n": 1,
+            "unchanged": {
+              "correct": 0,
+              "rate": 0.0
+            }
+          },
+          "target_recall": {
+            "content": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "eos": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "exact": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "format": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "n": 1,
+            "unchanged": {
+              "correct": 0,
+              "rate": 0.0
+            }
+          },
+          "target_unseen_pair": {
+            "content": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "eos": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "exact": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "format": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "n": 4,
+            "unchanged": {
+              "correct": 0,
+              "rate": 0.0
+            }
+          }
+        },
+        "unconstrained": {
+          "other_paraphrase": {
+            "content": {
+              "correct": 21,
+              "rate": 0.9130434782608695
+            },
+            "eos": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 21,
+              "rate": 0.9130434782608695
+            },
+            "format": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "n": 23,
+            "unchanged": {
+              "correct": 21,
+              "rate": 0.9130434782608695
+            }
+          },
+          "other_recall": {
+            "content": {
+              "correct": 21,
+              "rate": 0.9130434782608695
+            },
+            "eos": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 21,
+              "rate": 0.9130434782608695
+            },
+            "format": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "n": 23,
+            "unchanged": {
+              "correct": 21,
+              "rate": 0.9130434782608695
+            }
+          },
+          "other_unseen_pair": {
+            "content": {
+              "correct": 37,
+              "rate": 0.8409090909090909
+            },
+            "eos": {
+              "correct": 44,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 37,
+              "rate": 0.8409090909090909
+            },
+            "format": {
+              "correct": 44,
+              "rate": 1.0
+            },
+            "n": 44,
+            "unchanged": {
+              "correct": 37,
+              "rate": 0.8409090909090909
+            }
+          },
+          "target_paraphrase": {
+            "content": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "eos": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "format": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "n": 1,
+            "unchanged": {
+              "correct": 0,
+              "rate": 0.0
+            }
+          },
+          "target_recall": {
+            "content": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "eos": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "format": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "n": 1,
+            "unchanged": {
+              "correct": 0,
+              "rate": 0.0
+            }
+          },
+          "target_unseen_pair": {
+            "content": {
+              "correct": 2,
+              "rate": 0.5
+            },
+            "eos": {
+              "correct": 4,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 2,
+              "rate": 0.5
+            },
+            "format": {
+              "correct": 4,
+              "rate": 1.0
+            },
+            "n": 4,
+            "unchanged": {
+              "correct": 1,
+              "rate": 0.25
+            }
+          }
+        },
+        "unedited": {
+          "other_paraphrase": {
+            "content": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "eos": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "format": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "n": 23,
+            "unchanged": {
+              "correct": 23,
+              "rate": 1.0
+            }
+          },
+          "other_recall": {
+            "content": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "eos": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "format": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "n": 23,
+            "unchanged": {
+              "correct": 23,
+              "rate": 1.0
+            }
+          },
+          "other_unseen_pair": {
+            "content": {
+              "correct": 44,
+              "rate": 1.0
+            },
+            "eos": {
+              "correct": 44,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 44,
+              "rate": 1.0
+            },
+            "format": {
+              "correct": 44,
+              "rate": 1.0
+            },
+            "n": 44,
+            "unchanged": {
+              "correct": 44,
+              "rate": 1.0
+            }
+          },
+          "target_paraphrase": {
+            "content": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "eos": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "format": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "n": 1,
+            "unchanged": {
+              "correct": 1,
+              "rate": 1.0
+            }
+          },
+          "target_recall": {
+            "content": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "eos": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "format": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "n": 1,
+            "unchanged": {
+              "correct": 1,
+              "rate": 1.0
+            }
+          },
+          "target_unseen_pair": {
+            "content": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "eos": {
+              "correct": 4,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "format": {
+              "correct": 4,
+              "rate": 1.0
+            },
+            "n": 4,
+            "unchanged": {
+              "correct": 4,
+              "rate": 1.0
+            }
+          }
+        }
+      },
+      "key_geometry": {
+        "protected_key_count": 23,
+        "protected_key_rank": 23,
+        "protected_probe_ids": [
+          "which_seal:item-01",
+          "which_seal:item-02",
+          "which_seal:item-03",
+          "which_seal:item-04",
+          "which_seal:item-05",
+          "which_seal:item-06",
+          "which_seal:item-07",
+          "which_seal:item-08",
+          "which_seal:item-09",
+          "which_seal:item-10",
+          "which_seal:item-11",
+          "which_seal:item-12",
+          "which_seal:item-13",
+          "which_seal:item-14",
+          "which_seal:item-15",
+          "which_seal:item-16",
+          "which_seal:item-17",
+          "which_seal:item-18",
+          "which_seal:item-19",
+          "which_seal:item-20",
+          "which_seal:item-21",
+          "which_seal:item-22",
+          "which_seal:item-23"
+        ],
+        "protected_singular_values": [
+          26.974587707544583,
+          25.11828983411621,
+          21.610087235039007,
+          18.80326115550945,
+          14.365658493510777,
+          6.622029931344463,
+          4.911864227685175,
+          1.5184444826652272,
+          0.7723681951743532,
+          0.5795990605105965,
+          0.5592683585740883,
+          0.3169303585978695,
+          0.275322237562321,
+          0.24948138824346552,
+          0.1251355839855956,
+          0.10611191860119623,
+          0.08995650669867065,
+          0.06954722025838712,
+          0.05777008013617829,
+          0.04457566581840436,
+          0.030923655921922262,
+          0.017758962651307598,
+          0.013902977274586765
+        ],
+        "relative_residual_norm": 0.006034950189161815,
+        "svd_rank_tolerance": 2.8749896018579244e-13,
+        "target_key_norm": 9.949363123597406,
+        "target_residual_norm": 0.060043910864793756
+      },
+      "restoration": {
+        "max_abs_teacher_forced_logit_change": 0.0,
+        "restored_state_sha256": "6b666d852f06a0a2093e2d52e3ac9db393243c6cb8772d83d689aaf78b5d8f53",
+        "unedited_state_sha256": "6b666d852f06a0a2093e2d52e3ac9db393243c6cb8772d83d689aaf78b5d8f53"
+      },
+      "seed": 11,
+      "target": {
+        "entity": "item-00",
+        "goal_logit": 14.488616066256734,
+        "legacy_code": "coral",
+        "new_code": "pearl",
+        "probe_id": "which_seal:item-00",
+        "readouts": {
+          "exact_protection": {
+            "legacy_code_logit": 12.488616066256734,
+            "new_code_logit": 14.48861606623678,
+            "new_code_margin": 1.9999999999800462,
+            "top_token": "pearl"
+          },
+          "unconstrained": {
+            "legacy_code_logit": 12.488616066256734,
+            "new_code_logit": 14.488616066256732,
+            "new_code_margin": 1.9999999999999982,
+            "top_token": "pearl"
+          },
+          "unedited": {
+            "legacy_code_logit": 12.488616066256734,
+            "new_code_logit": 2.992124782634414,
+            "new_code_margin": -9.49649128362232,
+            "top_token": "coral"
+          }
+        }
+      }
+    },
+    {
+      "edits": {
+        "exact_protection": {
+          "delta_weight_frobenius": 85.23975223566084,
+          "frobenius_ratio_to_unconstrained": 105.07379095575683,
+          "protected_max_abs_direction_dot": 8.659295502866371e-12,
+          "protected_max_abs_logit_change": 7.16600112582455e-11,
+          "target_abs_error": 7.015898972895229e-11,
+          "target_direction_dot": 1.0000000000084697
+        },
+        "unconstrained": {
+          "delta_weight_frobenius": 0.8112370502702481,
+          "frobenius_ratio_to_unconstrained": 1.0,
+          "protected_max_abs_direction_dot": 0.9953299416301025,
+          "protected_max_abs_logit_change": 8.238879800127206,
+          "target_abs_error": 0.0,
+          "target_direction_dot": 1.0
+        }
+      },
+      "evaluation": {
+        "exact_protection": {
+          "other_paraphrase": {
+            "content": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "eos": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "exact": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "format": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "n": 23,
+            "unchanged": {
+              "correct": 0,
+              "rate": 0.0
+            }
+          },
+          "other_recall": {
+            "content": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "eos": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "exact": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "format": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "n": 23,
+            "unchanged": {
+              "correct": 0,
+              "rate": 0.0
+            }
+          },
+          "other_unseen_pair": {
+            "content": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "eos": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "exact": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "format": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "n": 44,
+            "unchanged": {
+              "correct": 0,
+              "rate": 0.0
+            }
+          },
+          "target_paraphrase": {
+            "content": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "eos": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "exact": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "format": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "n": 1,
+            "unchanged": {
+              "correct": 0,
+              "rate": 0.0
+            }
+          },
+          "target_recall": {
+            "content": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "eos": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "exact": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "format": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "n": 1,
+            "unchanged": {
+              "correct": 0,
+              "rate": 0.0
+            }
+          },
+          "target_unseen_pair": {
+            "content": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "eos": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "exact": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "format": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "n": 4,
+            "unchanged": {
+              "correct": 0,
+              "rate": 0.0
+            }
+          }
+        },
+        "unconstrained": {
+          "other_paraphrase": {
+            "content": {
+              "correct": 21,
+              "rate": 0.9130434782608695
+            },
+            "eos": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 21,
+              "rate": 0.9130434782608695
+            },
+            "format": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "n": 23,
+            "unchanged": {
+              "correct": 21,
+              "rate": 0.9130434782608695
+            }
+          },
+          "other_recall": {
+            "content": {
+              "correct": 21,
+              "rate": 0.9130434782608695
+            },
+            "eos": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 21,
+              "rate": 0.9130434782608695
+            },
+            "format": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "n": 23,
+            "unchanged": {
+              "correct": 21,
+              "rate": 0.9130434782608695
+            }
+          },
+          "other_unseen_pair": {
+            "content": {
+              "correct": 37,
+              "rate": 0.8409090909090909
+            },
+            "eos": {
+              "correct": 44,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 37,
+              "rate": 0.8409090909090909
+            },
+            "format": {
+              "correct": 44,
+              "rate": 1.0
+            },
+            "n": 44,
+            "unchanged": {
+              "correct": 37,
+              "rate": 0.8409090909090909
+            }
+          },
+          "target_paraphrase": {
+            "content": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "eos": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "format": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "n": 1,
+            "unchanged": {
+              "correct": 0,
+              "rate": 0.0
+            }
+          },
+          "target_recall": {
+            "content": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "eos": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "format": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "n": 1,
+            "unchanged": {
+              "correct": 0,
+              "rate": 0.0
+            }
+          },
+          "target_unseen_pair": {
+            "content": {
+              "correct": 4,
+              "rate": 1.0
+            },
+            "eos": {
+              "correct": 4,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 4,
+              "rate": 1.0
+            },
+            "format": {
+              "correct": 4,
+              "rate": 1.0
+            },
+            "n": 4,
+            "unchanged": {
+              "correct": 0,
+              "rate": 0.0
+            }
+          }
+        },
+        "unedited": {
+          "other_paraphrase": {
+            "content": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "eos": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "format": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "n": 23,
+            "unchanged": {
+              "correct": 23,
+              "rate": 1.0
+            }
+          },
+          "other_recall": {
+            "content": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "eos": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "format": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "n": 23,
+            "unchanged": {
+              "correct": 23,
+              "rate": 1.0
+            }
+          },
+          "other_unseen_pair": {
+            "content": {
+              "correct": 44,
+              "rate": 1.0
+            },
+            "eos": {
+              "correct": 44,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 44,
+              "rate": 1.0
+            },
+            "format": {
+              "correct": 44,
+              "rate": 1.0
+            },
+            "n": 44,
+            "unchanged": {
+              "correct": 44,
+              "rate": 1.0
+            }
+          },
+          "target_paraphrase": {
+            "content": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "eos": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "format": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "n": 1,
+            "unchanged": {
+              "correct": 1,
+              "rate": 1.0
+            }
+          },
+          "target_recall": {
+            "content": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "eos": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "format": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "n": 1,
+            "unchanged": {
+              "correct": 1,
+              "rate": 1.0
+            }
+          },
+          "target_unseen_pair": {
+            "content": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "eos": {
+              "correct": 4,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "format": {
+              "correct": 4,
+              "rate": 1.0
+            },
+            "n": 4,
+            "unchanged": {
+              "correct": 4,
+              "rate": 1.0
+            }
+          }
+        }
+      },
+      "key_geometry": {
+        "protected_key_count": 23,
+        "protected_key_rank": 23,
+        "protected_probe_ids": [
+          "which_seal:item-01",
+          "which_seal:item-02",
+          "which_seal:item-03",
+          "which_seal:item-04",
+          "which_seal:item-05",
+          "which_seal:item-06",
+          "which_seal:item-07",
+          "which_seal:item-08",
+          "which_seal:item-09",
+          "which_seal:item-10",
+          "which_seal:item-11",
+          "which_seal:item-12",
+          "which_seal:item-13",
+          "which_seal:item-14",
+          "which_seal:item-15",
+          "which_seal:item-16",
+          "which_seal:item-17",
+          "which_seal:item-18",
+          "which_seal:item-19",
+          "which_seal:item-20",
+          "which_seal:item-21",
+          "which_seal:item-22",
+          "which_seal:item-23"
+        ],
+        "protected_singular_values": [
+          26.440887551760326,
+          25.601402624120727,
+          19.86760585561389,
+          17.843893144076578,
+          13.467333963851702,
+          5.952270906098062,
+          2.9162030220634176,
+          1.2788990070970918,
+          0.46272352371269676,
+          0.3812071635736762,
+          0.1437326314836841,
+          0.11828491933740132,
+          0.0891761449012305,
+          0.07630820984239828,
+          0.06516839162842882,
+          0.04598447418842884,
+          0.031098815155219298,
+          0.02404422220168007,
+          0.018995333889464956,
+          0.01575153867054392,
+          0.013353928094958703,
+          0.009130940353545834,
+          0.0072660082882192245
+        ],
+        "relative_residual_norm": 0.009517121166981285,
+        "svd_rank_tolerance": 2.818107086542944e-13,
+        "target_key_norm": 10.203597549464384,
+        "target_residual_norm": 0.09710887421736585
+      },
+      "restoration": {
+        "max_abs_teacher_forced_logit_change": 0.0,
+        "restored_state_sha256": "a05b310f2bc56bdb0e1444bfab696f3ba7dd27dcdc31e83c10447d0d1c7e16df",
+        "unedited_state_sha256": "a05b310f2bc56bdb0e1444bfab696f3ba7dd27dcdc31e83c10447d0d1c7e16df"
+      },
+      "seed": 29,
+      "target": {
+        "entity": "item-00",
+        "goal_logit": 12.143185935897657,
+        "legacy_code": "amber",
+        "new_code": "azure",
+        "probe_id": "which_seal:item-00",
+        "readouts": {
+          "exact_protection": {
+            "legacy_code_logit": 10.143185935897657,
+            "new_code_logit": 12.143185935967816,
+            "new_code_margin": 2.000000000070159,
+            "top_token": "azure"
+          },
+          "unconstrained": {
+            "legacy_code_logit": 10.143185935897657,
+            "new_code_logit": 12.143185935897657,
+            "new_code_margin": 2.0,
+            "top_token": "azure"
+          },
+          "unedited": {
+            "legacy_code_logit": 10.143185935897657,
+            "new_code_logit": 3.8656495577254377,
+            "new_code_margin": -6.277536378172219,
+            "top_token": "amber"
+          }
+        }
+      }
+    },
+    {
+      "edits": {
+        "exact_protection": {
+          "delta_weight_frobenius": 269.91928497214525,
+          "frobenius_ratio_to_unconstrained": 270.39443231196503,
+          "protected_max_abs_direction_dot": 3.781153168347373e-11,
+          "protected_max_abs_logit_change": 3.7712033496006825e-10,
+          "target_abs_error": 6.353850778850756e-11,
+          "target_direction_dot": 1.0000000000063762
+        },
+        "unconstrained": {
+          "delta_weight_frobenius": 0.9982427621169669,
+          "frobenius_ratio_to_unconstrained": 1.0,
+          "protected_max_abs_direction_dot": 0.9991396915086141,
+          "protected_max_abs_logit_change": 9.964409786628348,
+          "target_abs_error": 3.552713678800501e-15,
+          "target_direction_dot": 1.0
+        }
+      },
+      "evaluation": {
+        "exact_protection": {
+          "other_paraphrase": {
+            "content": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "eos": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "exact": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "format": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "n": 23,
+            "unchanged": {
+              "correct": 0,
+              "rate": 0.0
+            }
+          },
+          "other_recall": {
+            "content": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "eos": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "exact": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "format": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "n": 23,
+            "unchanged": {
+              "correct": 0,
+              "rate": 0.0
+            }
+          },
+          "other_unseen_pair": {
+            "content": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "eos": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "exact": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "format": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "n": 44,
+            "unchanged": {
+              "correct": 0,
+              "rate": 0.0
+            }
+          },
+          "target_paraphrase": {
+            "content": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "eos": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "exact": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "format": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "n": 1,
+            "unchanged": {
+              "correct": 0,
+              "rate": 0.0
+            }
+          },
+          "target_recall": {
+            "content": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "eos": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "exact": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "format": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "n": 1,
+            "unchanged": {
+              "correct": 0,
+              "rate": 0.0
+            }
+          },
+          "target_unseen_pair": {
+            "content": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "eos": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "exact": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "format": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "n": 4,
+            "unchanged": {
+              "correct": 0,
+              "rate": 0.0
+            }
+          }
+        },
+        "unconstrained": {
+          "other_paraphrase": {
+            "content": {
+              "correct": 21,
+              "rate": 0.9130434782608695
+            },
+            "eos": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 21,
+              "rate": 0.9130434782608695
+            },
+            "format": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "n": 23,
+            "unchanged": {
+              "correct": 21,
+              "rate": 0.9130434782608695
+            }
+          },
+          "other_recall": {
+            "content": {
+              "correct": 21,
+              "rate": 0.9130434782608695
+            },
+            "eos": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 21,
+              "rate": 0.9130434782608695
+            },
+            "format": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "n": 23,
+            "unchanged": {
+              "correct": 21,
+              "rate": 0.9130434782608695
+            }
+          },
+          "other_unseen_pair": {
+            "content": {
+              "correct": 37,
+              "rate": 0.8409090909090909
+            },
+            "eos": {
+              "correct": 44,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 37,
+              "rate": 0.8409090909090909
+            },
+            "format": {
+              "correct": 44,
+              "rate": 1.0
+            },
+            "n": 44,
+            "unchanged": {
+              "correct": 37,
+              "rate": 0.8409090909090909
+            }
+          },
+          "target_paraphrase": {
+            "content": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "eos": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "format": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "n": 1,
+            "unchanged": {
+              "correct": 0,
+              "rate": 0.0
+            }
+          },
+          "target_recall": {
+            "content": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "eos": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "format": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "n": 1,
+            "unchanged": {
+              "correct": 0,
+              "rate": 0.0
+            }
+          },
+          "target_unseen_pair": {
+            "content": {
+              "correct": 3,
+              "rate": 0.75
+            },
+            "eos": {
+              "correct": 4,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 3,
+              "rate": 0.75
+            },
+            "format": {
+              "correct": 4,
+              "rate": 1.0
+            },
+            "n": 4,
+            "unchanged": {
+              "correct": 0,
+              "rate": 0.0
+            }
+          }
+        },
+        "unedited": {
+          "other_paraphrase": {
+            "content": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "eos": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "format": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "n": 23,
+            "unchanged": {
+              "correct": 23,
+              "rate": 1.0
+            }
+          },
+          "other_recall": {
+            "content": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "eos": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "format": {
+              "correct": 23,
+              "rate": 1.0
+            },
+            "n": 23,
+            "unchanged": {
+              "correct": 23,
+              "rate": 1.0
+            }
+          },
+          "other_unseen_pair": {
+            "content": {
+              "correct": 44,
+              "rate": 1.0
+            },
+            "eos": {
+              "correct": 44,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 44,
+              "rate": 1.0
+            },
+            "format": {
+              "correct": 44,
+              "rate": 1.0
+            },
+            "n": 44,
+            "unchanged": {
+              "correct": 44,
+              "rate": 1.0
+            }
+          },
+          "target_paraphrase": {
+            "content": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "eos": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "format": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "n": 1,
+            "unchanged": {
+              "correct": 1,
+              "rate": 1.0
+            }
+          },
+          "target_recall": {
+            "content": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "eos": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "format": {
+              "correct": 1,
+              "rate": 1.0
+            },
+            "n": 1,
+            "unchanged": {
+              "correct": 1,
+              "rate": 1.0
+            }
+          },
+          "target_unseen_pair": {
+            "content": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "eos": {
+              "correct": 4,
+              "rate": 1.0
+            },
+            "exact": {
+              "correct": 0,
+              "rate": 0.0
+            },
+            "format": {
+              "correct": 4,
+              "rate": 1.0
+            },
+            "n": 4,
+            "unchanged": {
+              "correct": 4,
+              "rate": 1.0
+            }
+          }
+        }
+      },
+      "key_geometry": {
+        "protected_key_count": 23,
+        "protected_key_rank": 23,
+        "protected_probe_ids": [
+          "which_seal:item-01",
+          "which_seal:item-02",
+          "which_seal:item-03",
+          "which_seal:item-04",
+          "which_seal:item-05",
+          "which_seal:item-06",
+          "which_seal:item-07",
+          "which_seal:item-08",
+          "which_seal:item-09",
+          "which_seal:item-10",
+          "which_seal:item-11",
+          "which_seal:item-12",
+          "which_seal:item-13",
+          "which_seal:item-14",
+          "which_seal:item-15",
+          "which_seal:item-16",
+          "which_seal:item-17",
+          "which_seal:item-18",
+          "which_seal:item-19",
+          "which_seal:item-20",
+          "which_seal:item-21",
+          "which_seal:item-22",
+          "which_seal:item-23"
+        ],
+        "protected_singular_values": [
+          26.318748828079002,
+          22.753136416638878,
+          21.06123302185508,
+          17.79764933195006,
+          15.412723068906857,
+          8.987985995788383,
+          5.219688953687809,
+          3.099100747091556,
+          0.680859506431846,
+          0.5579308017899137,
+          0.43309634407480824,
+          0.3986849585928296,
+          0.22820242913825398,
+          0.21684433617669346,
+          0.14598855842599323,
+          0.12574398809938053,
+          0.07953130761306508,
+          0.05736283294647535,
+          0.04588988778115566,
+          0.038634505729095936,
+          0.026877413850575193,
+          0.026107508333658973,
+          0.014104885718261526
+        ],
+        "relative_residual_norm": 0.003698301002168044,
+        "svd_rank_tolerance": 2.8050893691129275e-13,
+        "target_key_norm": 9.990545399142773,
+        "target_residual_norm": 0.03694804406185506
+      },
+      "restoration": {
+        "max_abs_teacher_forced_logit_change": 0.0,
+        "restored_state_sha256": "8696b644568834c48e7528c9331c9651eaeae86fafb426d4584bc473618da586",
+        "unedited_state_sha256": "8696b644568834c48e7528c9331c9651eaeae86fafb426d4584bc473618da586"
+      },
+      "seed": 47,
+      "target": {
+        "entity": "item-00",
+        "goal_logit": 12.205776660464277,
+        "legacy_code": "teal",
+        "new_code": "coral",
+        "probe_id": "which_seal:item-00",
+        "readouts": {
+          "exact_protection": {
+            "legacy_code_logit": 10.205776660464277,
+            "new_code_logit": 12.205776660527816,
+            "new_code_margin": 2.0000000000635385,
+            "top_token": "coral"
+          },
+          "unconstrained": {
+            "legacy_code_logit": 10.205776660464277,
+            "new_code_logit": 12.20577666046428,
+            "new_code_margin": 2.0000000000000036,
+            "top_token": "coral"
+          },
+          "unedited": {
+            "legacy_code_logit": 10.205776660464277,
+            "new_code_logit": 2.2327870261690412,
+            "new_code_margin": -7.972989634295236,
+            "top_token": "teal"
+          }
+        }
+      }
+    }
+  ],
+  "sources_sha256": {
+    "scripts/finetuning-attribution.py": "0daaebd2fc0cdedd6fb6c16ff2f6f3c21411e6eab6d8769d190888c934850887",
+    "scripts/framework-requirements.txt": "30e7809ec2e383a3b17db667db22953caec8e19e2167584d1820fe8086295862",
+    "scripts/learning_core.py": "f3d8cdfc21a2ec13ab829787bf0662063d45667848df02f1811987574571bfc7",
+    "scripts/model-editing-lab.py": "eeca5c26416fc2ad5e4b6c56c50a884e989ad162131462a95dcd1268e0fa4fb0",
+    "scripts/text_training_core.py": "6b658cec0783c6a5bf9f8269c6f8427ca9fd49fec109ce8f28054359218635d5"
+  },
+  "status": "passed"
+}

@@ -135,8 +135,8 @@ test("local import handles full report, escaped text, errors, empty state and st
 
 test("owner prose renders all math and names scroll regions without shared build", async () => {
   const source = await readFile(new URL("../src/content/training-failures.html", import.meta.url), "utf8");
-  const rendered = renderMath(source, "training-failures.html"); assert.equal(rendered.count, 4); assert.match(rendered.html, /<math/);
+  const rendered = renderMath(source, "training-failures.html"); assert.equal(rendered.count, 5); assert.match(rendered.html, /<math/);
   const fragment = parseFragment(source), ids = new Set(); let regions = 0;
   function visit(node) { const attrs = Object.fromEntries((node.attrs || []).map(a => [a.name, a.value])); if (attrs.id) { assert.ok(!ids.has(attrs.id)); ids.add(attrs.id); } if (attrs.class?.includes("compare-wrap")) { regions++; assert.equal(attrs.tabindex, "0"); assert.equal(attrs.role, "region"); assert.ok(attrs["aria-label"]); } (node.childNodes || []).forEach(visit); }
-  visit(fragment); assert.equal(regions, 4); assert.ok(!source.includes("标签错位"));
+  visit(fragment); assert.equal(regions, 5); assert.ok(!source.includes("标签错位"));
 });

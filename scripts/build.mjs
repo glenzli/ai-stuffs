@@ -10,6 +10,13 @@ import katex from "katex";
 import { renderLearningPath, renderLearningBranches, renderReadingContext, renderLearningContinuation } from "./render-learning.mjs";
 import { verifyExperimentSources, copyExperimentSources, renderExperimentSources, learningRunSummaries } from "./experiment-sources.mjs";
 import { renderExperimentNavigator } from "./render-experiment-navigator.mjs";
+import { renderFinetuningAttribution } from "./render-finetuning-attribution.mjs";
+import { renderModelEditing } from "./render-model-editing.mjs";
+import { renderGrokking, renderParameterEquivalence, renderReverseFacts } from "./render-mechanism-labs.mjs";
+import { renderFinetuningLinearization } from "./render-finetuning-linearization.mjs";
+import { renderContextRuleInference } from "./render-context-rule-inference.mjs";
+import { renderRlCriticalDecisions } from "./render-rl-critical-decisions.mjs";
+import { renderReasoningStateTracking } from "./render-reasoning-state-tracking.mjs";
 
 const root = process.cwd();
 const outDir = path.join(root, "dist");
@@ -149,6 +156,18 @@ for (const page of pages) {
 const experimentSources = await verifyExperimentSources();
 const learningSummaries = learningRunSummaries(experimentSources);
 const experimentNavigator = renderExperimentNavigator(experimentSources);
+const finetuningAttribution = renderFinetuningAttribution(
+  experimentSources.find(item => item.id === "finetuning-attribution")?.reportData,
+);
+const modelEditing = await renderModelEditing(experimentSources.find(item => item.id === "model-editing"));
+const parameterEquivalence = renderParameterEquivalence(experimentSources.find(item => item.id === "parameter-equivalence")?.reportData);
+const grokking = renderGrokking(experimentSources.find(item => item.id === "grokking")?.reportData);
+const reverseFacts = renderReverseFacts(experimentSources.find(item => item.id === "reverse-facts")?.reportData);
+const reportFor = id => experimentSources.find(item => item.id === id)?.reportData;
+const finetuningLinearization = renderFinetuningLinearization(reportFor("finetuning-linearization"));
+const contextRuleInference = renderContextRuleInference(reportFor("context-rule-inference"));
+const rlCriticalDecisions = renderRlCriticalDecisions(reportFor("rl-critical-decisions"));
+const reasoningStateTracking = renderReasoningStateTracking(reportFor("reasoning-state-tracking"));
 await rm(outDir, { recursive: true, force: true });
 await mkdir(path.join(outDir, "assets/js/features"), { recursive: true });
 await mkdir(path.join(outDir, "assets/js/data"), { recursive: true });
@@ -217,6 +236,16 @@ for (const page of pages) {
     .replaceAll("{{learningBranches}}", renderLearningBranches())
     .replaceAll("{{experimentNavigator}}", experimentNavigator)
     .replaceAll("{{experimentSources}}", renderExperimentSources(page.slug, experimentSources))
+    .replaceAll("{{finetuningAttributionResults}}", () => finetuningAttribution)
+    .replaceAll("{{modelEditingResults}}", () => modelEditing)
+    .replaceAll("{{parameterEquivalenceResults}}", () => parameterEquivalence)
+    .replaceAll("{{grokkingTrajectory}}", () => grokking.trajectory)
+    .replaceAll("{{grokkingInterventions}}", () => grokking.intervention)
+    .replaceAll("{{reverseFactsResults}}", () => reverseFacts)
+    .replaceAll("{{finetuningLinearizationResults}}", () => finetuningLinearization)
+    .replaceAll("{{contextRuleInferenceResults}}", () => contextRuleInference)
+    .replaceAll("{{rlCriticalDecisionsResults}}", () => rlCriticalDecisions)
+    .replaceAll("{{reasoningStateTrackingResults}}", () => reasoningStateTracking)
     .replaceAll("{{learningRunSummary}}", escapeHtml(learningSummaries.intro))
     .replaceAll("{{learningRunLimitSummary}}", escapeHtml(learningSummaries.limits))
     .replaceAll("{{learningReportPath}}", escapeHtml(learningSummaries.reportPath));

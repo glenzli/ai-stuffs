@@ -26,16 +26,21 @@ export const searchMetadata = {
   "activation-checkpointing.html": { summary: "激活重算与全局负例梯度缓存：表示梯度、RNG 重放、参数 VJP 和保存量", terms: "activation checkpointing rematerialization recompute lifetime RNG GradCache gradient cache VJP 激活 重算 检查点 生命周期 峰值 内存 dropout 梯度缓存 全局负例 随机状态", priority: 10 },
   "decoding-algorithms.html": { summary: "采样与搜索，以及随机流归属、批次重排和暂停后游标恢复", terms: "decode decoding greedy beam search topk topp nucleus temperature grammar JSON logits mask 采样 解码 搜索 语法 约束 温度 停止 seed rng generator 随机流 请求 身份 槽位 重排 游标 恢复", priority: 10 },
   "uncertainty-calibration.html": { summary: "回答覆盖、错误率、Brier/ECE、语义熵与稳定错误", terms: "uncertainty calibration semantic entropy brier ECE hallucination confidence selective risk coverage 置信 幻觉 不确定性 校准 语义熵 拒答 回答门槛", priority: 10 },
-  "continual-learning.html": { summary: "新旧任务梯度冲突、重放、EWC 与阶段评估矩阵", terms: "continual forgetting retention gradient conflict pcgrad replay EWC Fisher 干扰 遗忘 梯度冲突 持续学习 重放 可塑性 稳定性", priority: 10 },
-  "learning-mechanisms.html": { summary: "上下文学习、induction head、superposition、SAE 与因果干预", terms: "in-context learning ICL induction head circuit tracing superposition SAE probe patching 上下文学习 归纳头 机制解释 特征 叠加 消融 激活替换 稀疏自编码器", priority: 10 },
+  "continual-learning.html": { summary: "梯度干扰、保留评估与机器遗忘的反事实重训", terms: "continual forgetting retention gradient conflict pcgrad replay EWC Fisher unlearning TOFU MUSE 干扰 遗忘 机器遗忘 梯度冲突 持续学习 重放 可塑性 稳定性 反事实 重训 删除训练数据", priority: 10 },
+  "learning-mechanisms.html": { summary: "归纳头、上下文规则选择的贝叶斯对照、SAE 与激活干预", terms: "in-context learning ICL induction head circuit tracing Bayesian posterior prior 规则选择 贝叶斯 先验 示范证据 superposition SAE probe patching Delta-Crosscoder abliteration refusal steering XSTest 上下文学习 归纳头 机制解释 可解释性 特征 叠加 消融 激活替换 稀疏自编码器 随机基线 神经元组 拒答 误拒答 风险判断 激活投影 去拒答", priority: 10 },
   "training-environments.html": { summary: "环境、验证器、Moonshot PARL 与 Microsoft Agent Lightning", terms: "environment verifier SWE-Gym reward sandbox simulation 训练环境 可解性 任务生成 验证器 状态 副作用 课程 环境隔离 PARL Kimi Moonshot 并行 编排 CriticalSteps Agent Lightning Microsoft harness 微软 rollout 归约", priority: 10 },
   "finetuning-recipe.html": { summary: "数据条数、模板与监督、epoch/packing/batch 账本、LoRA/QLoRA 参数与数据学习曲线", terms: "finetune sft lora qlora rank alpha target modules 微调 配方 一万条 几千条 数据量 样本数 轮数 epoch packing batch 监督 token 学习曲线 sampler drop_last worker rank 补样 丢尾 重复 数据分发 base instruct", priority: 10 },
+  "grokking.html": { summary: "模加法小模型的训练曲线、延迟泛化、傅里叶回路和频率干预", terms: "grokking modular addition mechanistic interpretability Fourier ablation 模加法 模运算 傅里叶 周期 能量 投影 演算法 算法 延迟泛化 权重 快照 消融", priority: 11 },
+  "reverse-facts.html": { summary: "事实反问的反转诅咒、正向候选评分与双向微调", terms: "reversal curse reverse facts inverse relation lookup rank SFT 反转诅咒 正反方向 逆关系 反向读出 双射 新事实 微调 双向训练 候选排名 反问 倒查", priority: 11 },
+  "finetuning-linearization.html": { summary: "微调位移的一阶误差、固定雅可比训练、输出头和常规模型的生成比较", terms: "fine-tuning linearization tangent kernel NTK Jacobian feature learning 微调 线性化 雅可比 切线 核 特征学习 冻结骨干 对照 参数位移", priority: 11 },
+  "finetuning-attribution.html": { summary: "微调前后事实与格式对照、梯度归因、替换样本重训与激活替换实测", terms: "SFT data attribution influence gradient TracIn LESS counterfactual activation patching 微调 数据归因 梯度归因 梯度相似 样本影响 事实 格式 反事实 重训 泛化 改写 激活替换 实测", priority: 11 },
+  "model-editing.html": { summary: "ROME、保留空间、秩一权重编辑与自由生成实测", terms: "model editing knowledge editing ROME MEMIT AlphaEdit MQuAKE RULE-EDIT rank-one null space 权重编辑 知识编辑 秩一 局部性 零空间 保护 目标 logit 改写 多跳 回归 实测", priority: 11 },
   "optimization-dynamics.html": { summary: "AdamW、逐头 Muon、表参数 L2 均衡更新与 WSD 平均", terms: "optimizer adamw momentum sgd beta initialization warmup clipping mup μp 优化器 更新 动量 稳定性 学习率 初始化 spike Muon SVD Newton Schulz 正交化 奇异值 矩阵优化器 WSD warmup stable decay checkpoint averaging merging 检查点 平均 权重 读出 保存间隔 head-wise Sinkhorn balanced updates L2 Nesterov embedding 稀疏梯度 零梯度 历史动量 屏蔽 逐头", priority: 9 },
   "parallel-correctness.html": { summary: "完整 Transformer 的真实累积/DDP 更新、变长监督分母、尾窗口与空监督，以及跨卡负例、全局范数和协调跳步", terms: "ddp loss reduction weighted mean accumulation no_sync token contrastive infonce all-gather detach negative gradcache global norm clip gradient shards replicated 全局 梯度累积 实测 Transformer AdamW 尾窗口 多卡 分母 归一化 空标签 对比学习 全局负例 表示梯度 范数 裁剪 复制 跳步 溢出", priority: 10 },
   "performance-analysis.html": { summary: "Roofline 与真实 CPU 实验：未插桩耗时、保存张量引用、profiler、逻辑成本和报告读取", terms: "performance roofline gemm flops hbm bandwidth mfu hfu profiler trace saved tensors report 吞吐 瓶颈 带宽 性能 算术强度 重算 实测 测量 报告 内存 保存量", priority: 9 },
   "engineering-cases.html": { summary: "多卡方向错误、过滤偏差、MoE 等待、奖励与能力的诊断", terms: "case diagnose debugging ablation 多卡 过滤 MoE 奖励 案例 诊断 控制变量 排查 证据", priority: 9 },
   "generation-mechanisms.html": { summary: "自回归、MTP 多偏移训练、扩散与潜在表示目标", terms: "autoregressive 自回归 diffusion difussion 扩散 denoising latent JEPA J-Space 潜在空间 MTP multi token prediction 多token 多步预测 多偏移 共享骨干 标签 梯度 归约", priority: 10 },
-  "reasoning-compute.html": { summary: "CoT 与可见 thinking、J-space 内部表示、监督推理、验证器与推理预算", terms: "cot chain of thought thinking 思维链 思考 reasoning verifier test time compute latent coconut J-space JSpace Jacobian Anthropic 推理 RLVR pass@k CoT-Pass 能力边界 过程正确 采样效率", priority: 10 },
+  "reasoning-compute.html": { summary: "CoT 与可见 thinking、J-space 内部表示、监督推理、验证器与推理预算", terms: "cot chain of thought thinking 思维链 思考 reasoning verifier test time compute latent coconut J-space JSpace Jacobian Anthropic 推理 RLVR pass@k CoT-Pass 能力边界 过程正确 采样效率 状态跟踪 中间状态 占位符 循环推理 长度外推 filler", priority: 10 },
   "multimodal.html": { summary: "图像 patch、原生多模态联合训练、Qwen3-Omni 与流式时间线", terms: "multimodal 多模态 vision vlm image audio video connector projector 视觉 音频 视频 streaming Thinker Talker codec Qwen3 Omni 流式 首包 队列 原生", priority: 9 },
   "agents-context.html": { summary: "工具调用、上下文压缩、证据记忆、冲突更新与持续学习", terms: "agent tool context memory rag 工具 上下文 记忆 轨迹 环境 compaction continual test time training 持续学习 压缩 约束 遗忘 prompt injection 提示注入 授权 信任", priority: 9 },
   "distillation-data.html": { summary: "教师、学生轨迹与 NVIDIA 多教师 On-Policy Distillation", terms: "teacher student distillation synthetic data 蒸馏 教师 合成 数据 软标签 on-policy opd reverse kl forward 前缀 轨迹 恢复 遗忘 MOPD NVIDIA Nemotron Ultra 多教师 中间权重", priority: 9 },
@@ -87,7 +92,7 @@ export const searchMetadata = {
   },
   "rl-posttraining.html": {
     "summary": "PPO/GRPO、自反馈、三策略采样校正、GSPO/SAPO 与长轨迹训练",
-    "terms": "rlhf ppo grpo rlvr reward hacking verifier rlaif preference dapo areal entropy staleness off-policy old behavior 策略 异步 裁剪 熵 陈旧度 全对 全错 Self-Feedback RLSF 自反馈 DeepSeek GSPO SAPO QwenGyre 门控 弹性 调度 rollout correction importance sampling TIS RS verl proximal bypass 采样校正 三策略 分布差异 重要性采样",
+    "terms": "rlhf ppo grpo rlvr reward hacking verifier rlaif preference dapo areal entropy staleness off-policy old behavior 策略 异步 裁剪 熵 陈旧度 全对 全错 Self-Feedback RLSF 自反馈 DeepSeek GSPO SAPO QwenGyre 门控 弹性 调度 rollout correction importance sampling TIS RS verl proximal bypass 采样校正 三策略 分布差异 重要性采样 关键决策 逐步替换 策略分歧 等预算搜索 verifier",
     "priority": 8
   },
   "architecture-variants.html": {
@@ -121,8 +126,8 @@ export const searchMetadata = {
     "priority": 7
   },
   "model-artifacts.html": {
-    "summary": "工件版本、checkpoint 完整与遗漏状态恢复对照、CPU 小模型实验",
-    "terms": "checkpoint safetensors config optimizer scheduler rng manifest resume restart cpu lab 工件 恢复 断点 轨迹 随机状态 数据游标 小模型 实验",
+    "summary": "checkpoint 恢复实测、GPU 初始化指纹、任务向量与参数等价",
+    "terms": "checkpoint safetensors config optimizer scheduler rng manifest resume restart cpu lab Philox GPU embedding forensics task vector model merging 工件 恢复 断点 轨迹 随机状态 数据游标 小模型 实验 初始化 指纹 权重取证 权重差分 任务向量 模型合并 参数等价 神经元置换 参数对齐 权重平均 权重空间 re-basin",
     "priority": 7
   },
   "representation.html": {
@@ -156,7 +161,7 @@ export const searchMetadata = {
     "priority": 7
   },
   "deep-dive.html": {
-    "summary": "六步学习路线，以及按症状查找十三组实测、来源和独立重跑条件",
+    "summary": "六步学习路线，以及按症状查找已登记的实测、来源和独立重跑条件",
     "terms": "learning map deep dive 学习路径 六步 主线 前置 自检 复现 泛化 实测 实验 来源 核验 重跑 padding ddp 检索过滤",
     "priority": 10
   },

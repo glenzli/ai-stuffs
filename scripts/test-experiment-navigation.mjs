@@ -17,7 +17,7 @@ const panel = walk(root, has("data-experiment-navigator-panel"))[0];
 const cards = walk(panel, has("data-experiment-study"));
 
 test("navigation covers every accepted source exactly once and enforces ownership", () => {
-  assert.equal(experimentStudies(experiments).length, 13);
+  assert.equal(experimentStudies(experiments).length, 22);
   assert.deepEqual(experimentNavigation.map(row => row.id).sort(), experiments.map(row => row.id).sort());
   for (const navigation of [experimentNavigation.slice(1), [...experimentNavigation, experimentNavigation[0]], [...experimentNavigation, { id: "unknown" }]]) assert.throws(() => experimentStudies(experiments, navigation), /exactly once/);
   const bad = structuredClone(experimentNavigation); bad[0].href = "index.html";
@@ -32,13 +32,13 @@ test("all primary study links resolve to an owning page and an actual anchor", a
   for (const page of ["training-engineer-guide", "engineering-check"]) assert.ok((await readFile(`dist/${page}.html`, "utf8")).includes('href="deep-dive.html#verified-experiments"'));
 });
 
-test("static fallback contains all thirteen studies and exactly thirty-nine pinned downloads", () => {
-  assert.equal(cards.length, 13);
+test("static fallback includes every study and its three pinned downloads", () => {
+  assert.equal(cards.length, experiments.length);
   assert.ok(!("open" in attrs(panel)), "optional collection starts collapsed");
   assert.equal(walk(panel, has("data-experiment-controls")).length, 1);
   assert.ok("hidden" in attrs(walk(panel, has("data-experiment-controls"))[0]));
   const downloads = walk(panel, has("download")).map(node => attrs(node).href);
-  assert.equal(downloads.length, 39);
+  assert.equal(downloads.length, 3 * experiments.length);
   assert.deepEqual(downloads.sort(), experiments.flatMap(item => Object.values(item.assets).map(asset => asset.href)).sort());
   assert.ok(!html.includes("{{experimentNavigator}}"));
   assert.equal(walk(root, node => attrs(node).id === "verified-experiments").length, 1);
@@ -71,7 +71,7 @@ test("replay recipes use separate output folders, preserve numeric settings and 
     assert.ok(markup.includes(experiment.command));
     assert.ok(markup.includes(recipe.command));
   }
-  assert.equal(new Set(outputs).size, 13);
+  assert.equal(new Set(outputs).size, experiments.length);
   assert.match(experimentReplayPlan(experiments[0]).command, /--steps 1200 --seeds 11,29,47 --batch-size 64 --lr 0.003 --threads 1$/);
   assert.ok(experimentReplayPlan(experiments.find(row => row.id === "dynamics")).note.includes("移除"));
 });
@@ -87,10 +87,19 @@ test("unreviewed or ambiguous commands receive no automatic replay recipe", () =
 
 test("symptom search normalizes width and case, requires all terms and treats punctuation literally", () => {
   const visible = query => cards.filter(card => matchesExperiment(query, attrs(card)["data-experiment-terms"])).map(card => attrs(card)["data-experiment-study"]);
-  assert.equal(visible("").length, 13);
+  assert.equal(visible("").length, experiments.length);
   assert.deepEqual(visible("ＰＡＤＤＩＮＧ"), ["padding-inference"]);
   assert.deepEqual(visible("ddp"), ["accumulation"]);
   assert.deepEqual(visible("检索　过滤"), ["retrieval-filtering"]);
+  assert.deepEqual(visible("微调 反事实"), ["finetuning-attribution"]);
+  assert.deepEqual(visible("权重编辑 局部性"), ["model-editing"]);
+  assert.deepEqual(visible("模加法 傅里叶"), ["grokking"]);
+  assert.deepEqual(visible("反问 双向"), ["reverse-facts"]);
+  assert.deepEqual(visible("置换 参数对齐"), ["parameter-equivalence"]);
+  assert.deepEqual(visible("微调 雅可比"), ["finetuning-linearization"]);
+  assert.deepEqual(visible("先验 贝叶斯"), ["context-rule-inference"]);
+  assert.deepEqual(visible("RLVR 关键决策"), ["rl-critical-decisions"]);
+  assert.deepEqual(visible("CoT 占位符"), ["reasoning-state-tracking"]);
   assert.deepEqual(visible("不存在的症状"), []);
   assert.deepEqual(visible(".*"), []);
   assert.equal(matchesExperiment("bGe \n cpu", "BGE / CPU"), true);

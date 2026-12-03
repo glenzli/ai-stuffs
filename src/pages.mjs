@@ -144,10 +144,10 @@ export const pages = [
     "slug": "model-artifacts",
     "file": "model-artifacts.html",
     "title": "模型工件与 Checkpoint · 模型工程 Wiki",
-    "description": "模型 config、tokenizer、权重分片、checkpoint、恢复与部署工件的真实对应关系。",
+    "description": "模型配置、训练恢复、初始化指纹、任务向量与参数对齐后的权重合并实测。",
     "bodyPage": "artifacts",
     "styles": [
-      "artifacts"
+      "artifacts", "research-mechanisms"
     ],
     "features": [
       "model-artifacts"
@@ -469,6 +469,34 @@ pages.push({
   styles: ["modern", "engineering-lessons", "frontier-workflows"], features: ["finetuning-recipe"],
   footer: ["微调配方拆解", "记录数据覆盖、训练预算、参数范围和独立评估。"],
 });
+pages.push({
+  slug: "finetuning-attribution", file: "finetuning-attribution.html", title: "微调数据怎样改变模型行为 · 模型工程 Wiki",
+  description: "用真实小模型比较新事实与回答格式的微调效应，核对样本梯度、反事实重训和激活替换。",
+  bodyPage: "finetuning-attribution", styles: ["modern", "research-mechanisms"], features: [],
+  footer: ["微调数据归因", "沿同一底座比较数据、权重更新、激活与行为。"],
+});
+pages.push({
+  slug: "reverse-facts", file: "reverse-facts.html", title: "事实读取的正反方向 · 模型工程 Wiki",
+  description: "同一新事实的等预算正向与双向微调，比较直接反问、基于正向得分的候选检索与旧事实保留。",
+  bodyPage: "reverse-facts", styles: ["modern", "research-mechanisms"], features: [],
+  footer: ["事实读取的正反方向", "按提示方向和读出方式分别检查事实的可访问性。"],
+}, {
+  slug: "finetuning-linearization", file: "finetuning-linearization.html", title: "微调的线性化边界 · 模型工程 Wiki",
+  description: "沿真实微调位移检查一阶误差，并比较固定底座雅可比、常规微调和冻结骨干的训练结果。",
+  bodyPage: "finetuning-linearization", styles: ["modern", "research-mechanisms"], features: [],
+  footer: ["微调的线性化边界", "把参数变化、固定位置的 logits 和实际生成放在同一个对照里。"],
+}, {
+  slug: "grokking", file: "grokking.html", title: "模加法的延迟泛化与傅里叶干预 · 模型工程 Wiki",
+  description: "三个种子的模加法实测，从训练拟合和长时间的泛化间隔，追到傅里叶投影、消融和交叉项。",
+  bodyPage: "grokking", styles: ["modern", "research-mechanisms"], features: [],
+  footer: ["模加法的延迟泛化", "比较 checkpoint 的输出结构、未见题准确率与干预结果。"],
+});
+pages.push({
+  slug: "model-editing", file: "model-editing.html", title: "权重编辑与局部性 · 模型工程 Wiki",
+  description: "解秩一和保留约束，在三份小模型 checkpoint 比较目标 logits、改写、未见组合和自由生成回归。",
+  bodyPage: "model-editing", styles: ["modern", "research-mechanisms"], features: [],
+  footer: ["权重编辑与局部性", "从矩阵约束追踪到实际生成。"],
+});
 for (const [slug, feature] of [
   ["rl-posttraining", "rl-dynamics"], ["distillation-data", "on-policy-distillation"],
   ["agents-context", "agent-memory"], ["model-evaluation", "evaluation-reliability"],
@@ -482,8 +510,8 @@ for (const [slug, feature] of [
 
 for (const [slug, title, description] of [
   ["uncertainty-calibration", "不确定性与校准", "回答覆盖、错误率、Brier/ECE、语义熵与稳定错误。"],
-  ["continual-learning", "持续学习与任务干扰", "梯度冲突、有限步长、重放、教师约束、EWC 与任务矩阵评估。"],
-  ["learning-mechanisms", "上下文学习与机制解释", "固定权重的模式复制、induction head、superposition、SAE 与因果干预。"],
+  ["continual-learning", "持续学习与任务干扰", "梯度冲突、有限步长、重放、教师约束、EWC、任务矩阵评估与机器遗忘的反事实参照。"],
+  ["learning-mechanisms", "上下文学习与机制解释", "模式复制、稀疏特征基线、成组激活替换、checkpoint 回路变化与拒答方向干预。"],
   ["training-environments", "训练环境与验证器", "环境契约、任务生成、状态验证、奖励漏洞、数据隔离和环境安全。"],
 ]) {
   pages.push({slug, file: `${slug}.html`, title: `${title} · 模型工程 Wiki`, description,

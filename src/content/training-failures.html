@@ -63,6 +63,26 @@
     <figure class="math-block"><div class="math-display" data-math>g^{\rm wrong}-g^{\rm correct}=\nabla_\theta\ell(\theta,x,\tilde y)-\nabla_\theta\ell(\theta,x,y)</div><figcaption>x、θ、mask 与 dropout RNG 相同；本页的梯度差由两次实际 autograd 回放得到。</figcaption></figure>
   </section>
 
+  <section class="section" aria-labelledby="loss-mixture-shift">
+    <div class="section-heading"><h2 id="loss-mixture-shift">换了训练数据，loss 升高该怎么解释？</h2><p>总体 loss 会随来源配比变动。有限的尖峰可以先用日志分解，判断哪一部分来自各来源的均值变化，哪一部分来自配比变化。</p></div>
+    <p>比较前后两个窗口 t=0、1。设 N<sub>s,t</sub> 为来源 s 被监督的有效 token 数，S<sub>s,t</sub> 为这些 token 的 NLL 之和。每组均值是 ℓ<sub>s,t</sub>=S<sub>s,t</sub>/N<sub>s,t</sub>，权重 w<sub>s,t</sub> 是该组占全部有效 token 的比例。这里按 token 等权，两个窗口都有各来源的观测。先跨批次和 rank 汇总 N 与 S，再求均值。</p>
+    <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
+    L_t&amp;=\sum_s w_{s,t}\ell_{s,t},\\
+    L_1-L_0&amp;=\sum_s w_{s,0}(\ell_{s,1}-\ell_{s,0})\\
+    &amp;\quad+\sum_s(w_{s,1}-w_{s,0})\ell_{s,1}.
+    \end{aligned}</div><figcaption>先按旧配比替换各来源的均值，再把旧配比换成新配比。两步之和与原始曲线的变化量一致。这里分解的是 token NLL，其他训练目标需分别记账。</figcaption></figure>
+    <div class="compare-wrap" role="region" aria-label="配比前后的监督 token 与来源损失" tabindex="0"><table>
+      <thead><tr><th scope="col">来源</th><th scope="col">前窗 token</th><th scope="col">前窗 NLL/token</th><th scope="col">后窗 token</th><th scope="col">后窗 NLL/token</th></tr></thead><tbody>
+        <tr data-loss-mixture="A"><th scope="row">A</th><td>900</td><td>1.00</td><td>100</td><td>0.90</td></tr>
+        <tr data-loss-mixture="B"><th scope="row">B</th><td>100</td><td>4.00</td><td>900</td><td>3.80</td></tr>
+      </tbody></table></div>
+    <p>这个构造算例里，两组的均值都下降，原始平均 NLL 却从 <strong data-loss-readout="before">1.30</strong> 上升到 <strong data-loss-readout="after">3.51</strong>。把后窗按旧配比重新平均，得到 <strong data-loss-readout="fixed">1.19</strong>。因此总变化是 <strong data-loss-readout="change">+2.21</strong>，由组内读数变化 <strong data-loss-readout="within">−0.11</strong> 与配比变化 <strong data-loss-readout="mix">+2.32</strong> 相加得到，单位均为 nat/监督 token。</p>
+    <p>排查时保留来源、NLL 总和及有效 token 数，先看未平滑的窗口读数。如果需要判断参数是否退步，用尖峰前后的 checkpoint 在同一份按来源划分的固定探针上评估，保持样本、tokenizer 和监督 mask 一致。在线组内均值仍会受组内样本难度影响。某窗口缺少一个来源的有效 token 时，该来源的均值未定义，可用固定探针补测。</p>
+    <p class="source-note">DoReMi 的 The Pile 实验中，表 1 报告的 Pile-CC 数据混合权重从 0.1121 调整到 0.6057。作者在图 4 按域比较 8B 模型的 log-perplexity。页面上方的数值用于演示分解。<a href="https://proceedings.neurips.cc/paper_files/paper/2023/file/dcba6be91359358c2355cd920da3fcbd-Paper-Conference.pdf#page=6">Xie 等，NeurIPS 2023，§3.2 与表 1</a> · <a href="https://proceedings.neurips.cc/paper_files/paper/2023/file/dcba6be91359358c2355cd920da3fcbd-Paper-Conference.pdf#page=5">图 4</a></p>
+    <details><summary>离线复算来源配比和两步分解</summary><pre class="decision-code"><code>python3 -B docs/evidence/loss-mixture/check.py</code></pre></details>
+    <div class="reading-links"><a href="#tf-lab">回放首个实际异常</a><a href="parallel-correctness.html#global-objective">多卡有效 token 怎样合并</a><a href="data-tokenizer.html#mixture-title">数据混合预算</a></div>
+  </section>
+
   <section class="section" aria-labelledby="tf-limits">
     <div class="section-heading"><span class="section-number">06 / DIAGNOSTIC SCOPE</span><h2 id="tf-limits">hooks 与 anomaly detection 能定位到什么范围？</h2></div>
     <div class="concept-pairs"><div><h3>“首个”依赖监控集合</h3><p>模块输出 hooks 在模块前向完成后执行，包含各 block 返回元组的 hidden／KV；损失中的关键操作另行显式记录。SDPA、GELU 内部所有 kernel 张量未被逐一记录，因此结论是监控集合中的首个异常。</p></div><div><h3>反向顺序来自实际回调</h3><p>Tensor gradient hooks 在梯度计算时记录。参数 hook 的顺序来自 autograd，本页不按前向层名反转来伪造反向顺序；同一输出的别名只挂一次梯度 hook。</p></div><div><h3>anomaly probe 是单独诊断回放</h3><p>PyTorch 2.9 的 <code>detect_anomaly(check_nan=True)</code> 可对失败反向给出关联前向 traceback，并在反向 NaN 时抛错。指数案例同时保留普通 trace 和定向 probe，后者可提前中止，因此不能替代完整传播记录。</p></div><div><h3>高 LR probe 的具体边界</h3><p>本页 high-LR probe 只重跑更新前前向和反向，没有执行 high-LR optimizer 更新或下一前向。它没有抛错，只说明这段反向有限；高 LR 后果由主实验的真实更新和下一前向测量。</p></div></div>
@@ -83,7 +103,7 @@ node --test scripts/test-failure-replay.mjs
 
 # 指定新目录；已存在目录会被拒绝
 node scripts/run-failure-lab.mjs --out-dir artifacts/failure-lab-my-run</code></pre>
-    <div class="prose"><p>每次输出包含 <code>pre-step.pt</code>、<code>checkpoint-manifest.json</code>、18 组 <code>trace.json / tensors.pt / final-state.pt</code>、各案例的 <code>anomaly-probe.json</code>、完整 <code>report.json</code>、精简 <code>snapshot.json</code>、环境和已读取版本文档。两种 JSON 均可本地导入，文件上限 12 MiB；默认快照的报告路径与 SHA-256 展示在面板和证明中。</p><p>所有曲线与测量来自实际保存运行。该模型只用于观察故障与恢复，不对语言模型质量、GPU 吞吐或跨机器逐位复现作结论。机制依据为本机固定版 PyTorch 的 log_softmax／CE、hooks、AdamW、RNG 与 anomaly detection 文档，读取范围记录在报告 references 与实施说明中。</p></div>
+    <div class="prose"><p>每次输出包含 <code>pre-step.pt</code>、<code>checkpoint-manifest.json</code>、18 组 <code>trace.json / tensors.pt / final-state.pt</code>、各案例的 <code>anomaly-probe.json</code>、完整 <code>report.json</code>、精简 <code>snapshot.json</code>、环境和已读取版本文档。两种 JSON 均可本地导入，文件上限 12 MiB；默认快照的报告路径与 SHA-256 展示在面板和证明中。</p><p>上述回放的曲线与测量来自实际保存运行。该模型只用于观察故障与恢复，不对语言模型质量、GPU 吞吐或跨机器逐位复现作结论。机制依据为本机固定版 PyTorch 的 log_softmax／CE、hooks、AdamW、RNG 与 anomaly detection 文档，读取范围记录在报告 references 与实施说明中。</p></div>
     <div class="reading-links"><a href="learning-run.html">小模型学习实验</a><a href="optimization-dynamics.html">优化稳定性</a><a href="model-artifacts.html">Checkpoint 与工件</a><a href="numerical-computing.html">浮点与数值</a><a href="packing-correctness.html">监督位置核验</a><a href="engineering-cases.html">工程诊断入口</a></div>
   </section>
 </div>
