@@ -262,9 +262,6 @@ for (const page of pages) {
     <p>${escapeHtml(evidence.scope)}</p>
     <details><summary>公式与机制的原始依据 · ${evidence.refs.length} 项</summary><ul>${sourceLinks}</ul></details>
   </section>`;
-  const activeNavigation = site.navigation.map((item) =>
-    `<a href="${item.href}"${item.href === page.nav ? ' aria-current="page"' : ""}>${escapeHtml(item.label)}</a>`,
-  ).join("\n");
   const library = wikiGroups.map((group) => `<div class="wiki-nav-group"><h2>${escapeHtml(group.title)}</h2>${group.pages.map(([slug, label]) => {
     const target = pages.find(item => item.slug === slug);
     if (!target) throw new Error(`Missing library page: ${slug}`);
@@ -294,7 +291,6 @@ for (const page of pages) {
     .replaceAll("{{title}}", escapeHtml(page.title))
     .replaceAll("{{description}}", escapeHtml(page.description))
     .replaceAll("{{bodyPage}}", escapeHtml(page.bodyPage))
-    .replaceAll("{{navigation}}", activeNavigation)
     .replaceAll("{{library}}", library)
     .replaceAll("{{pageLabel}}", escapeHtml(pageLabel(page.slug)))
     .replaceAll("{{pageCount}}", String(pages.length))

@@ -81,7 +81,7 @@ export function initWikiShell() {
   const scrollRegions = new Set();
   // Some feature modules populate their table after the shared shell starts.
   // Observe the authored container even while it is still empty.
-  $$(".math-display, main .compare-wrap").forEach(region => scrollRegions.add(region));
+  $$(".math-display, main .compare-wrap, main pre:not([tabindex])").forEach(region => scrollRegions.add(region));
   $$("main table").forEach(table => {
     let container = table.parentElement;
     while (container && container.tagName !== "MAIN") {
@@ -99,7 +99,8 @@ export function initWikiShell() {
         target.tabIndex = 0;
         target.setAttribute("role", "region");
         const heading = target.closest("section")?.querySelector("h2");
-        target.setAttribute("aria-label", `${heading?.textContent.trim() || "内容"}：${target.classList.contains("math-display") ? "公式" : "表格"}`);
+        const label = target.matches("pre") ? "代码" : target.classList.contains("math-display") ? "公式" : "表格";
+        target.setAttribute("aria-label", `${heading?.textContent.trim() || "内容"}：${label}`);
       } else {
         target.removeAttribute("tabindex");
         target.removeAttribute("role");

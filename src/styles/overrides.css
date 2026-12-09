@@ -66,21 +66,6 @@
 
 /* Final mobile overrides for late-loaded learning modules. */
 @media (max-width: 760px) {
-  .site-header {
-    overflow-x: clip;
-  }
-
-  .site-nav {
-    width: 100vw;
-    min-width: 0;
-    max-width: 100vw;
-  }
-
-  .site-nav a {
-    padding: 7px 4px;
-    font-size: 11px;
-  }
-
   .variant-tradeoff {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -100,21 +85,6 @@ select:focus-visible {
 }
 
 @media (max-width: 1120px) {
-  .site-header {
-    grid-template-columns: auto 1fr;
-  }
-
-  .site-nav {
-    grid-row: 2;
-    grid-column: 1 / -1;
-    justify-content: flex-start;
-    padding-bottom: 12px;
-  }
-
-  .theme-toggle {
-    justify-self: end;
-  }
-
   .home-hero {
     grid-template-columns: 1fr;
     gap: 46px;
@@ -169,53 +139,9 @@ select:focus-visible {
     font-size: 15px;
   }
 
-  .site-header,
   main,
   .site-footer {
     width: min(100% - 28px, 1440px);
-  }
-
-  .site-header {
-    gap: 12px;
-    min-height: 64px;
-  }
-
-  .brand {
-    font-size: 10px;
-  }
-
-  .brand-mark {
-    width: 26px;
-    height: 26px;
-  }
-
-  .site-nav {
-    flex-wrap: nowrap;
-    gap: 0;
-    justify-content: flex-start;
-    margin-right: -14px;
-    margin-left: -14px;
-    padding: 0 14px 10px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .site-nav::-webkit-scrollbar {
-    display: none;
-  }
-
-  .site-nav a {
-    display: flex;
-    min-height: 40px;
-    align-items: center;
-    padding: 7px 6px;
-    font-size: 12px;
-    white-space: nowrap;
-  }
-
-  .theme-toggle {
-    min-height: 44px;
-    padding: 6px 9px;
   }
 
   .home-hero {

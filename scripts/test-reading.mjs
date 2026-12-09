@@ -17,8 +17,10 @@ const byMarker = (root, marker) => walk(root, node => marker in attrs(node))[0];
 const hasAncestor = (node, predicate) => node?.parentNode ? predicate(node.parentNode) || hasAncestor(node.parentNode, predicate) : false;
 const built = new Map(await Promise.all(pages.map(async page => [page.file, parse(await readFile(`dist/${page.file}`, "utf8"))])));
 
-test("topic ownership covers every page once and agrees with header navigation", () => {
+test("topic ownership and both library menus cover every page with a compact header", () => {
   const slugs = wikiGroups.flatMap(group => group.pages.map(([slug]) => slug));
+  const files = new Map(pages.map(page => [page.slug, page.file]));
+  const libraryRoutes = slugs.map(slug => files.get(slug));
   assert.equal(new Set(slugs).size, pages.length);
   assert.deepEqual(slugs.toSorted(), pages.map(page => page.slug).toSorted());
   assert.equal(new Set(site.navigation.map(item => item.href)).size, wikiGroups.length);
@@ -28,8 +30,17 @@ test("topic ownership covers every page once and agrees with header navigation",
     const root = built.get(page.file), context = walk(root, node => hasClass(node, "reading-context"));
     assert.equal(context.length, 1, page.file);
     assert.equal(attrs(context[0])["data-reading-topic"], group.title);
-    const nav = walk(root, node => hasClass(node, "site-nav"))[0];
-    assert.deepEqual(walk(nav, node => attrs(node)["aria-current"] === "page").map(node => attrs(node).href), [page.nav]);
+    const header = walk(root, node => hasClass(node, "site-header"))[0];
+    assert.deepEqual(walk(header, node => node.tagName === "a").map(node => attrs(node).href), ["training-engineer-guide.html"], page.file);
+    for (const marker of ["data-open-library", "data-open-search", "data-theme-toggle"]) {
+      assert.ok(byMarker(header, marker), `${page.file}: ${marker}`);
+    }
+    for (const menuClass of ["wiki-library", "wiki-library-dialog"]) {
+      const menu = walk(root, node => hasClass(node, menuClass))[0];
+      const links = walk(menu, node => node.tagName === "a").map(attrs);
+      assert.deepEqual(links.map(link => link.href), libraryRoutes, page.file);
+      assert.deepEqual(links.filter(link => link["aria-current"] === "page").map(link => link.href), [page.file]);
+    }
   }
 });
 

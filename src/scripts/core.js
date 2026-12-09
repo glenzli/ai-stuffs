@@ -17,8 +17,6 @@ export function initCore() {
   };
 
   syncThemeLabel();
-  const currentNavLink = $('.site-nav a[aria-current="page"]');
-  currentNavLink?.scrollIntoView({ block: "nearest", inline: "center" });
   $("[data-theme-toggle]")?.addEventListener("click", () => {
     const next = root.dataset.theme === "dark" ? "light" : "dark";
     root.dataset.theme = next;

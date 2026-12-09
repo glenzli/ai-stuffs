@@ -1,4 +1,5 @@
-import { pages as pageConfig, site } from "../src/pages.mjs";
+import { pages as pageConfig } from "../src/pages.mjs";
+import { wikiGroups } from "../src/wiki.mjs";
 
 const port = process.env.CDP_PORT || "9222";
 const baseUrl = process.env.BASE_URL || "http://127.0.0.1:4173";
@@ -66,7 +67,8 @@ await send("Emulation.setDeviceMetricsOverride", {
   mobile: false,
 });
 
-const navSignature = JSON.stringify(site.navigation.map(item => item.href));
+const filesBySlug = new Map(pageConfig.map(page => [page.slug, page.file]));
+const librarySignature = JSON.stringify(wikiGroups.flatMap(group => group.pages.map(([slug]) => filesBySlug.get(slug))));
 
 async function waitReady(path) {
   const deadline = Date.now() + timeoutMs;
@@ -113,19 +115,23 @@ for (const path of pages) {
       const namelessSvg = [...document.querySelectorAll("svg[role=img]")].filter((svg) =>
         !svg.getAttribute("aria-label") && !svg.querySelector("title")
       ).map((svg) => svg.outerHTML.slice(0, 120));
-      const navLinks = [...document.querySelectorAll(".site-nav a")].map((link) =>
-        new URL(link.href).pathname.replace(/^\\//, "") || "index.html"
-      );
-      const currentNav = document.querySelectorAll(".site-nav [aria-current=page]").length;
+      const libraryLinks = (menu) => [...document.querySelectorAll(menu + " nav a")].map((link) => ({
+        href: new URL(link.href).pathname.slice(1),
+        current: link.getAttribute("aria-current") === "page",
+      }));
       return {
         ids: [...document.querySelectorAll('[id]')].map(el => el.id),
-        localLinks: [...document.querySelectorAll('a[href]')]
-          .map(el => new URL(el.href))
-          .filter(url => url.origin === location.origin)
-          .map(url => ({ path: url.pathname === '/' ? '/index.html' : url.pathname, hash: decodeURIComponent(url.hash.slice(1)) })),
+        localLinks: [...document.querySelectorAll('a[href]')].flatMap(el => {
+          const url = new URL(el.href);
+          if (url.origin !== location.origin) return [];
+          return [{
+            path: url.pathname === '/' ? '/index.html' : url.pathname,
+            hash: decodeURIComponent(url.hash.slice(1)),
+            download: el.hasAttribute('download'),
+          }];
+        }),
         sourceCount: document.querySelectorAll('.page-evidence a[href^="https:"]').length,
-        libraryCount: document.querySelectorAll('.wiki-library nav a').length,
-        libraryCurrent: document.querySelectorAll('.wiki-library [aria-current="page"]').length,
+        libraryMenus: [libraryLinks(".wiki-library"), libraryLinks(".wiki-library-dialog")],
         tocCount: document.querySelectorAll('[data-toc-links] a').length,
         headingCount: document.querySelectorAll('main h2[id]').length,
         brokenImages: [...document.images].filter(img => img.complete && !img.naturalWidth).map(img => img.src),
@@ -141,8 +147,6 @@ for (const path of pages) {
         unlabeledControls,
         unnamedButtons,
         namelessSvg,
-        navLinks,
-        currentNav,
         docWidth: document.documentElement.scrollWidth,
         viewportWidth: window.innerWidth,
       };
@@ -154,7 +158,13 @@ for (const path of pages) {
   pageLinks.set(path, data);
   const prefix = `${path}: `;
   if (!data.sourceCount) issues.push(prefix + "missing primary sources");
-  if (data.libraryCount !== pageConfig.length || data.libraryCurrent !== 1) issues.push(prefix + "library coverage/current page mismatch");
+  for (const menu of data.libraryMenus) {
+    const signature = JSON.stringify(menu.map(link => link.href));
+    const current = menu.filter(link => link.current);
+    if (signature !== librarySignature || current.length !== 1 || `/${current[0].href}` !== path) {
+      issues.push(prefix + "library coverage/current page mismatch");
+    }
+  }
   if (data.tocCount !== data.headingCount) issues.push(prefix + "TOC headings mismatch");
   if (data.lang !== "zh-CN") issues.push(prefix + `lang=${data.lang}`);
   if (data.h1Count !== 1) issues.push(prefix + `h1 count=${data.h1Count}`);
@@ -164,18 +174,29 @@ for (const path of pages) {
   if (data.namelessSvg.length) issues.push(prefix + `nameless SVGs=${data.namelessSvg.length}`);
   if (data.brokenImages.length) issues.push(prefix + `broken images=${JSON.stringify(data.brokenImages)}`);
   if (data.mathErrors || data.mathCount !== data.mathMLCount || (data.mathCount && !data.mathFontsLoaded)) issues.push(prefix + `math render/font mismatch: ${data.mathCount}/${data.mathMLCount}, errors=${data.mathErrors}, loaded fonts=${data.mathFontsLoaded}`);
-  if (data.currentNav !== 1) issues.push(prefix + `current nav count=${data.currentNav}`);
-  if (JSON.stringify(data.navLinks) !== navSignature) issues.push(prefix + "nav signature mismatch");
   if (data.docWidth > data.viewportWidth || data.mainOverflow) issues.push(prefix + `content overflow at ${width}px`);
 }
 
+const experimentDownloads = new Set();
 for (const [path, data] of pageLinks) {
   for (const link of data.localLinks) {
+    if (link.download && !link.hash && link.path.startsWith("/assets/experiments/")) {
+      experimentDownloads.add(link.path);
+      continue;
+    }
     const destination = pageLinks.get(link.path);
     if (!destination) issues.push(`${path}: missing linked page ${link.path}`);
     else if (link.hash && !destination.ids.includes(link.hash)) {
       issues.push(`${path}: missing anchor ${link.path}#${link.hash}`);
     }
+  }
+}
+
+for (const path of experimentDownloads) {
+  try {
+    await request(`${baseUrl}${path}`, { method: "HEAD" });
+  } catch (error) {
+    issues.push(`Missing experiment download ${path}: ${error.message}`);
   }
 }
 

@@ -17,12 +17,9 @@
       <span class="brand-mark" aria-hidden="true">AI</span>
       <span>模型工程 <small>WIKI</small></span>
     </a>
-    <nav class="site-nav" aria-label="学习页导航">
-{{navigation}}
-    </nav>
     <div class="wiki-header-tools">
-      <button class="wiki-icon-button wiki-menu-button" type="button" data-open-library aria-label="打开知识目录" title="知识目录">{{iconPanel}}</button>
-      <button class="wiki-search-button" type="button" data-open-search aria-label="搜索全部专题" title="搜索全部专题">{{iconSearch}}<span>搜索知识库</span></button>
+      <button class="wiki-icon-button wiki-menu-button" type="button" data-open-library aria-label="打开知识目录" title="知识目录" aria-haspopup="dialog">{{iconPanel}}</button>
+      <button class="wiki-search-button" type="button" data-open-search aria-label="搜索全部专题" title="搜索全部专题" aria-haspopup="dialog">{{iconSearch}}<span>搜索</span></button>
       <button class="wiki-icon-button theme-toggle" type="button" data-theme-toggle aria-label="切换明暗主题" title="切换明暗主题">{{iconTheme}}<span class="sr-only" data-theme-label>深色</span></button>
     </div>
   </header>
@@ -33,9 +30,17 @@
       <nav aria-label="全部专题">{{library}}</nav>
     </aside>
     <main id="main">
-      <div class="wiki-breadcrumb"><a href="training-engineer-guide.html">模型工程</a><span>/</span><span>{{pageLabel}}</span><a href="#page-evidence" class="wiki-evidence-link">资料与边界</a></div>
-      {{readingContext}}
-      <details class="wiki-toc" data-wiki-toc hidden><summary>本页章节 <span data-toc-count></span></summary><nav aria-label="本页章节" data-toc-links></nav></details>
+      <div class="wiki-reading-bar">
+        <nav class="wiki-breadcrumb" aria-label="阅读位置">
+          <a href="training-engineer-guide.html">模型工程</a><span aria-hidden="true">/</span><span aria-current="page">{{pageLabel}}</span>
+        </nav>
+        {{readingContext}}
+        <a href="#page-evidence" class="wiki-evidence-link">资料与边界</a>
+        <details class="wiki-toc" data-wiki-toc hidden>
+          <summary>本页章节 <span data-toc-count></span></summary>
+          <nav aria-label="本页章节" data-toc-links></nav>
+        </details>
+      </div>
 {{content}}
 {{learningContinuation}}
 {{evidence}}
