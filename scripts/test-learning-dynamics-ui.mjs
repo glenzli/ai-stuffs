@@ -373,7 +373,8 @@ async function searchAndGuide(width, theme) {
   const route=await evaluate("[...document.querySelectorAll('[aria-labelledby=learning-dynamics-route] a')].map(el=>el.getAttribute('href'))");
   check(`Guide links all five topics ${width}`, JSON.stringify(route)===JSON.stringify(slugs.map(slug=>`${slug}.html`)),route);
   await click("[data-open-search]");
-  check(`Global search starts with 61 topics ${width}`,await evaluate("document.querySelector('[data-search-dialog]').open&&document.querySelectorAll('[data-global-search-results] a').length===61"));
+  await waitFor("!document.querySelector('[data-global-search-results]').hasAttribute('aria-busy')", "search index loaded");
+  check(`Global search starts with ${pages.length} topics ${width}`,await evaluate(`document.querySelector('[data-search-dialog]').open&&document.querySelectorAll('[data-global-search-results] a').length===${pages.length}`));
   for (const [query,slug] of [["自由生成","learning-run"],["确定性回放","training-failures"],["μP 参数组","initialization-width"],["总体方差","batch-noise"],["分块 交叉熵","chunked-cross-entropy"]]) {
     await change("[data-global-search]",query);
     check(`Search ${query} routes to ${slug} ${width}`,await evaluate(`Boolean(document.querySelector('[data-global-search-results] a[href="${slug}.html"]'))`));

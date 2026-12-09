@@ -1,9 +1,12 @@
 import { pages as pageConfig } from "../src/pages.mjs";
 import { wikiGroups } from "../src/wiki.mjs";
+import { readFile } from "node:fs/promises";
 
 const port = process.env.CDP_PORT || "9222";
 const baseUrl = process.env.BASE_URL || "http://127.0.0.1:4173";
-const pages = pageConfig.map((page) => `/${page.file}`);
+const locales = JSON.parse(await readFile(new URL("../dist/reading-locales.json", import.meta.url), "utf8"));
+const pages = locales.map(page => `/${page.file}`);
+const english = new Set(locales.filter(page => page.locale === "en").map(page => `/${page.file}`));
 const width = Number(process.env.VIEWPORT_WIDTH || 390);
 const height = Number(process.env.VIEWPORT_HEIGHT || 844);
 const theme = process.env.AUDIT_THEME || "light";
@@ -68,7 +71,11 @@ await send("Emulation.setDeviceMetricsOverride", {
 });
 
 const filesBySlug = new Map(pageConfig.map(page => [page.slug, page.file]));
-const librarySignature = JSON.stringify(wikiGroups.flatMap(group => group.pages.map(([slug]) => filesBySlug.get(slug))));
+const libraryFiles = wikiGroups.flatMap(group => group.pages.map(([slug]) => filesBySlug.get(slug)));
+const librarySignatures = {
+  en: JSON.stringify(libraryFiles.map(file => `en/${file}`)),
+  zh: JSON.stringify(libraryFiles),
+};
 
 async function waitReady(path) {
   const deadline = Date.now() + timeoutMs;
@@ -155,18 +162,19 @@ for (const path of pages) {
   });
   if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
   const data = result.result.value;
+  const language = english.has(path) ? "en" : "zh";
   pageLinks.set(path, data);
   const prefix = `${path}: `;
   if (!data.sourceCount) issues.push(prefix + "missing primary sources");
   for (const menu of data.libraryMenus) {
     const signature = JSON.stringify(menu.map(link => link.href));
     const current = menu.filter(link => link.current);
-    if (signature !== librarySignature || current.length !== 1 || `/${current[0].href}` !== path) {
+    if (signature !== librarySignatures[language] || current.length !== 1 || `/${current[0].href}` !== path) {
       issues.push(prefix + "library coverage/current page mismatch");
     }
   }
   if (data.tocCount !== data.headingCount) issues.push(prefix + "TOC headings mismatch");
-  if (data.lang !== "zh-CN") issues.push(prefix + `lang=${data.lang}`);
+  if (data.lang !== (language === "zh" ? "zh-CN" : "en")) issues.push(prefix + `lang=${data.lang}`);
   if (data.h1Count !== 1) issues.push(prefix + `h1 count=${data.h1Count}`);
   if (data.duplicateIds.length) issues.push(prefix + `duplicate ids=${data.duplicateIds.join(",")}`);
   if (data.unlabeledControls.length) issues.push(prefix + `unlabeled controls=${JSON.stringify(data.unlabeledControls)}`);

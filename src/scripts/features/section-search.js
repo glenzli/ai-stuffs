@@ -149,7 +149,7 @@ function normalize(value) {
     .trim();
 }
 
-export function createWikiSearch(pageIndex) {
+export function createWikiSearch(pageIndex, sectionTitles = {}) {
   const orderedPages = [...pageIndex].sort((a, b) => b.priority - a.priority);
   const pageTitles = new Map(orderedPages.map(({ href, title }) => [href, title]));
   const pages = orderedPages.map(entry => ({
@@ -159,9 +159,10 @@ export function createWikiSearch(pageIndex) {
   const sections = sectionSearchEntries.map(({ href, title, aliases }) => {
     const [page] = href.split("#");
     const summary = pageTitles.get(page) ?? "";
-    const phrases = [title, ...aliases].map(normalize);
+    const localizedTitle = sectionTitles[title] ?? title;
+    const phrases = [localizedTitle, title, ...aliases].map(normalize);
     return {
-      entry: { href, title, summary },
+      entry: { href, title: localizedTitle, summary },
       phrases,
       text: [...phrases, normalize(summary)].join(" "),
     };

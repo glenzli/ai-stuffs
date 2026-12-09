@@ -116,7 +116,8 @@ export function initDataTokenizer() {
           `<span>${token}</span>`,
         ).join("");
         $("[data-tokenizer-seq]").textContent = `S = ${count} for this sentence`;
-        $("[data-tokenizer-vocab]").textContent = key === "byte" ? "256 × d（不含特殊项）" : "V × d";
+        const byteVocab = document.documentElement.lang === "en" ? "256 × d (excluding special tokens)" : "256 × d（不含特殊项）";
+        $("[data-tokenizer-vocab]").textContent = key === "byte" ? byteVocab : "V × d";
         $("[data-tokenizer-kv]").textContent = `∝ ${count} · L · Hkv`;
       };
       tokenButtons.forEach((button) => {

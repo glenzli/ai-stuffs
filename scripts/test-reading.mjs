@@ -7,6 +7,7 @@ import { wikiGroups } from "../src/wiki.mjs";
 import { learningPath } from "../src/learning.mjs";
 import { learningRunSnapshot } from "../src/scripts/features/learning-run-data.js";
 import { learningExampleMarkup, validateLearningReport } from "../src/scripts/features/learning-run.js";
+import { translateMathLabels } from "./render-english.mjs";
 
 const attrs = node => Object.fromEntries((node.attrs || []).map(a => [a.name, a.value]));
 const walk = (node, predicate) => [...(predicate(node) ? [node] : []), ...(node.childNodes || []).flatMap(child => walk(child, predicate))];
@@ -15,7 +16,8 @@ const hasClass = (node, name) => attrs(node).class?.split(/\s+/).includes(name);
 const byId = (root, id) => walk(root, node => attrs(node).id === id)[0];
 const byMarker = (root, marker) => walk(root, node => marker in attrs(node))[0];
 const hasAncestor = (node, predicate) => node?.parentNode ? predicate(node.parentNode) || hasAncestor(node.parentNode, predicate) : false;
-const built = new Map(await Promise.all(pages.map(async page => [page.file, parse(await readFile(`dist/${page.file}`, "utf8"))])));
+const localizedPages = JSON.parse(await readFile("dist/reading-locales.json", "utf8"));
+const built = new Map(await Promise.all(localizedPages.map(async page => [page.file, parse(await readFile(`dist/${page.file}`, "utf8"))])));
 
 test("topic ownership and both library menus cover every page with a compact header", () => {
   const slugs = wikiGroups.flatMap(group => group.pages.map(([slug]) => slug));
@@ -31,7 +33,8 @@ test("topic ownership and both library menus cover every page with a compact hea
     assert.equal(context.length, 1, page.file);
     assert.equal(attrs(context[0])["data-reading-topic"], group.title);
     const header = walk(root, node => hasClass(node, "site-header"))[0];
-    assert.deepEqual(walk(header, node => node.tagName === "a").map(node => attrs(node).href), ["training-engineer-guide.html"], page.file);
+    assert.deepEqual(walk(header, node => node.tagName === "a" && !("data-wiki-language" in attrs(node)))
+      .map(node => attrs(node).href), ["training-engineer-guide.html"], page.file);
     for (const marker of ["data-open-library", "data-open-search", "data-theme-toggle"]) {
       assert.ok(byMarker(header, marker), `${page.file}: ${marker}`);
     }
@@ -56,6 +59,36 @@ test("built reading routes and all local authored links resolve to pages and anc
       continue;
     }
     if (url.hash) assert.ok(ids.get(target).has(decodeURIComponent(url.hash.slice(1))), `${file}: ${url.pathname}${url.hash}`);
+  }
+});
+
+test("English topics keep the same anchors, equations, and evidence as their Chinese counterparts", () => {
+  const english = localizedPages.filter(page => page.locale === "en");
+  assert.deepEqual(english.map(page => page.file).toSorted(), pages.map(page => `en/${page.file}`).toSorted());
+  const origin = "https://wiki.example/";
+  const signature = (root, file) => {
+    const ids = walk(root, node => attrs(node).id).map(node => attrs(node).id).toSorted();
+    const equations = walk(root, node => node.tagName === "annotation" && attrs(node).encoding === "application/x-tex")
+      .map(node => translateMathLabels(text(node))).toSorted();
+    const links = walk(root, node => node.tagName === "a" && attrs(node).href && !("data-wiki-language" in attrs(node)))
+      .map(node => {
+        const url = new URL(attrs(node).href, new URL(file, origin));
+        if (url.origin === new URL(origin).origin) url.pathname = url.pathname.replace(/^\/en\//, "/");
+        return url.href;
+      }).toSorted();
+    return { ids, equations, links };
+  };
+  for (const page of english) {
+    const zh = page.file.slice("en/".length);
+    const root = built.get(page.file);
+    assert.equal(attrs(walk(root, node => node.tagName === "html")[0]).lang, "en", page.file);
+    assert.deepEqual(signature(root, page.file), signature(built.get(zh), zh), page.file);
+    for (const [file, alternate] of [[zh, `en/${zh}`], [page.file, `../${zh}`]]) {
+      const switcher = walk(built.get(file), node => hasClass(node, "wiki-language-switch"))[0];
+      const links = walk(switcher, node => node.tagName === "a").map(attrs);
+      assert.ok(links.some(link => link.href === alternate && !link["aria-current"]), file);
+      assert.equal(links.filter(link => link["aria-current"] === "page").length, 1, file);
+    }
   }
 });
 

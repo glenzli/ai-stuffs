@@ -1,17 +1,20 @@
 import { $, $$ } from "../core.js";
-import { searchIndex } from "../data/search-index.js";
-import { createWikiSearch } from "./section-search.js";
 
-const findSearchResults = createWikiSearch(searchIndex);
-
-export function initWikiShell() {
+export function initWikiShell(sectionTitles) {
+  let findSearchResults;
+  let loading = false;
+  const english = document.documentElement.lang === "en";
   const searchDialog = $("[data-search-dialog]");
   const libraryDialog = $("[data-library-dialog]");
   const search = $("[data-global-search]");
+  const status = $("[data-global-search-count]");
   const results = $("[data-global-search-results]");
-  const renderSearch = () => {
+  const renderMatches = () => {
     const matches = findSearchResults(search.value);
-    $("[data-global-search-count]").textContent = search.value.trim() ? `${matches.length} 条相关结果` : `${matches.length} 篇专题`;
+    const noun = search.value.trim() ? "result" : "topic";
+    status.textContent = english
+      ? `${matches.length} ${noun}${matches.length === 1 ? "" : "s"}`
+      : search.value.trim() ? `${matches.length} 条相关结果` : `${matches.length} 篇专题`;
     results.replaceChildren(...matches.map(entry => {
       const link = document.createElement("a");
       link.href = entry.href;
@@ -24,8 +27,30 @@ export function initWikiShell() {
     }));
     if (!matches.length) {
       const empty = document.createElement("p");
-      empty.textContent = "没有匹配结果。";
+      empty.textContent = english ? "No matching results." : "没有匹配结果。";
       results.append(empty);
+    }
+  };
+  const renderSearch = async () => {
+    if (findSearchResults) {
+      renderMatches();
+      return;
+    }
+    if (loading) return;
+    loading = true;
+    status.textContent = english ? "Loading search…" : "正在加载搜索…";
+    results.setAttribute("aria-busy", "true");
+    try {
+      const [{ searchIndex }, { createWikiSearch }] = await Promise.all([
+        import("../data/search-index.js"), import("./section-search.js"),
+      ]);
+      findSearchResults = createWikiSearch(searchIndex, sectionTitles);
+      renderMatches();
+    } catch {
+      status.textContent = english ? "Search could not load. Reload this page to try again." : "搜索加载失败，请刷新页面重试。";
+    } finally {
+      loading = false;
+      results.removeAttribute("aria-busy");
     }
   };
   $("[data-open-search]").addEventListener("click", () => {
@@ -63,7 +88,7 @@ export function initWikiShell() {
   const toc = $("[data-wiki-toc]");
   if (headings.length) {
     toc.hidden = false;
-    $("[data-toc-count]").textContent = `${headings.length} 节`;
+    $("[data-toc-count]").textContent = english ? String(headings.length) : `${headings.length} 节`;
     const links = headings.map(heading => {
       const link = document.createElement("a");
       link.href = `#${heading.id}`;
@@ -99,8 +124,11 @@ export function initWikiShell() {
         target.tabIndex = 0;
         target.setAttribute("role", "region");
         const heading = target.closest("section")?.querySelector("h2");
-        const label = target.matches("pre") ? "代码" : target.classList.contains("math-display") ? "公式" : "表格";
-        target.setAttribute("aria-label", `${heading?.textContent.trim() || "内容"}：${label}`);
+        const label = target.matches("pre") ? (english ? "Code" : "代码")
+          : target.classList.contains("math-display") ? (english ? "Equation" : "公式")
+          : (english ? "Table" : "表格");
+        const topic = heading?.textContent.trim() || (english ? "Content" : "内容");
+        target.setAttribute("aria-label", english ? `${topic}, ${label}` : `${topic}：${label}`);
       } else {
         target.removeAttribute("tabindex");
         target.removeAttribute("role");

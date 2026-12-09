@@ -17,6 +17,7 @@ import { renderFinetuningLinearization } from "./render-finetuning-linearization
 import { renderContextRuleInference } from "./render-context-rule-inference.mjs";
 import { renderRlCriticalDecisions } from "./render-rl-critical-decisions.mjs";
 import { renderReasoningStateTracking } from "./render-reasoning-state-tracking.mjs";
+import { addReadingLanguageLinks, englishDocument } from "./render-english.mjs";
 
 const root = process.cwd();
 const outDir = path.join(root, "dist");
@@ -127,6 +128,13 @@ const escapeHtml = (value) => String(value)
 
 const read = (file) => readFile(path.join(root, file), "utf8");
 const hash = (content) => createHash("sha256").update(content).digest("hex").slice(0, 10);
+const baseUrl = process.env.SITE_URL || site.url;
+const [englishCopy, englishMessages] = await Promise.all([
+  read("src/locales/en/readings.json").then(JSON.parse),
+  read("src/locales/en/interface.json").then(JSON.parse),
+]);
+const localizedPages = [];
+const englishPages = [];
 
 const layout = await read("src/layouts/base.html");
 const coreSource = await read("src/scripts/core.js");
@@ -198,6 +206,7 @@ const searchSource = `export const searchIndex = ${JSON.stringify(searchIndex, n
 const searchName = `search-index.${hash(searchSource)}.js`;
 await writeFile(path.join(outDir, "assets/js/data", searchName), searchSource);
 const featureNames = new Map();
+const featureDependencies = new Map();
 const pendingFeatures = new Set();
 const reportSharedNames = new Map();
 for (const slug of ["experiment-ui", "experiment-view"]) {
@@ -211,13 +220,15 @@ async function writeFeature(slug) {
   pendingFeatures.add(slug);
   let versioned = (await read(`src/scripts/features/${slug}.js`))
     .replaceAll('from "../core.js"', `from "../${coreName}"`)
-    .replaceAll('from "../data/search-index.js"', `from "../data/${searchName}"`);
+    .replaceAll('"../data/search-index.js"', `"../data/${searchName}"`);
   for (const [shared, name] of reportSharedNames) {
     for (const quote of ['"', "'"]) versioned = versioned.replaceAll(`from ${quote}../${shared}.js${quote}`, `from "../${name}"`);
   }
-  for (const match of [...versioned.matchAll(/from (["'])\.\/([\w-]+)\.js\1/g)]) {
+  const imports = [...versioned.matchAll(/\b(?:from\s+|import\(\s*)(["'])\.\/([\w-]+)\.js\1/g)];
+  featureDependencies.set(slug, imports.map(match => match[2]));
+  for (const match of imports) {
     const dependency = await writeFeature(match[2]);
-    versioned = versioned.replaceAll(match[0], `from "./${dependency}"`);
+    versioned = versioned.replaceAll(`${match[1]}./${match[2]}.js${match[1]}`, `"./${dependency}"`);
   }
   const name = `${slug}.${hash(versioned)}.js`;
   featureNames.set(slug, name);
@@ -307,16 +318,74 @@ for (const page of pages) {
     .replaceAll("{{evidence}}", evidenceHtml)
     .replaceAll("{{cssPath}}", `assets/${cssName}`)
     .replaceAll("{{jsPath}}", `assets/${jsName}`);
-  await writeFile(path.join(outDir, page.file), html);
+  const chinese = addReadingLanguageLinks(html, page.file, "zh", baseUrl);
+  await writeFile(path.join(outDir, page.file), chinese);
+  localizedPages.push({ file: page.file, locale: "zh", title: page.title, description: page.description });
+  englishPages.push({ page, jsName, entry, ...englishDocument(html, englishCopy, page.file) });
 }
 
-const baseUrl = process.env.SITE_URL || site.url;
+const runtime = await read("src/scripts/english-runtime.js");
+const runtimeName = `english-runtime.${hash(runtime)}.js`;
+await writeFile(path.join(outDir, "assets/js", runtimeName), runtime);
+
+const englishIndex = englishPages.map(({ page, title, description }, index) => ({
+  href: page.file,
+  title: title.replace(/ · Model Engineering Wiki$/, ""),
+  summary: description,
+  terms: searchIndex[index].terms,
+  priority: searchIndex[index].priority,
+}));
+const enIndexSource = `export const searchIndex = ${JSON.stringify(englishIndex)};\n`;
+const enIndexName = `search-index-en.${hash(enIndexSource)}.js`;
+await writeFile(path.join(outDir, "assets/js/data", enIndexName), enIndexSource);
+
+const englishSearchModules = new Map();
+for (const feature of ["wiki-shell", "site-index"]) {
+  const name = featureNames.get(feature);
+  const source = await readFile(path.join(outDir, "assets/js/features", name), "utf8");
+  const english = source.replace(`../data/${searchName}`, `../data/${enIndexName}`);
+  const englishName = `${feature}-en.${hash(english)}.js`;
+  await writeFile(path.join(outDir, "assets/js/features", englishName), english);
+  englishSearchModules.set(name, englishName);
+}
+await mkdir(path.join(outDir, "en"), { recursive: true });
+
+const uiFiles = new Set();
+for (const { page, jsName, entry, markup, title, description } of englishPages) {
+  const featureSlugs = new Set(["wiki-shell", ...page.features]);
+  for (const slug of featureSlugs) {
+    featureDependencies.get(slug).forEach(dependency => featureSlugs.add(dependency));
+  }
+  const copy = Object.assign({}, englishMessages.common, ...[...featureSlugs].sort().map(slug => englishMessages.features[slug]));
+  const uiSource = `export const copy = ${JSON.stringify(copy)};\n`;
+  const uiName = `english-ui.${hash(uiSource)}.js`;
+  if (!uiFiles.has(uiName)) {
+    await writeFile(path.join(outDir, "assets/js/data", uiName), uiSource);
+    uiFiles.add(uiName);
+  }
+  let localizedEntry = entry;
+  for (const [name, englishName] of englishSearchModules) {
+    localizedEntry = localizedEntry.replace(`./js/features/${name}`, `./js/features/${englishName}`);
+  }
+  const enEntry = `import { installEnglishCopy } from "./js/${runtimeName}";\nimport { copy } from "./js/data/${uiName}";\n` +
+    localizedEntry
+      .replace("initCore();", "installEnglishCopy(copy);\ninitCore();")
+      .replace("initFeature0();", "initFeature0(copy);");
+  const enJsName = `${page.slug}-en.${hash(enEntry)}.js`;
+  await writeFile(path.join(outDir, "assets", enJsName), enEntry);
+  const english = addReadingLanguageLinks(markup.replace(`../assets/${jsName}`, `../assets/${enJsName}`), page.file, "en", baseUrl);
+  const file = `en/${page.file}`;
+  await writeFile(path.join(outDir, file), english);
+  localizedPages.push({ file, locale: "en", title, description });
+}
+
+await writeFile(path.join(outDir, "reading-locales.json"), `${JSON.stringify(localizedPages, null, 2)}\n`);
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${pages.map((page) => `  <url><loc>${new URL(page.file, baseUrl).href}</loc></url>`).join("\n")}
+${localizedPages.map((page) => `  <url><loc>${new URL(page.file, baseUrl).href}</loc></url>`).join("\n")}
 </urlset>
 `;
 await writeFile(path.join(outDir, "sitemap.xml"), sitemap);
 await writeFile(path.join(outDir, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${new URL("sitemap.xml", baseUrl).href}\n`);
 
-console.log(`Built ${pages.length} pages and ${equationCount} equations into dist/.`);
+console.log(`Built ${localizedPages.length} pages from ${pages.length} topics with ${equationCount} authored equations into dist/.`);

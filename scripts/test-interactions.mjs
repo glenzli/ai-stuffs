@@ -476,6 +476,7 @@ await evaluate(`(() => {
   const input=document.querySelector('[data-global-search]');
   input.value='J-space'; input.dispatchEvent(new Event('input',{bubbles:true}));
 })()`);
+for (let attempt = 0; attempt < 40 && await evaluate(`document.querySelector('[data-global-search-results]').getAttribute('aria-busy') === 'true'`); attempt += 1) await wait(50);
 const globalSearch = await evaluate(`({
   open:document.querySelector('[data-search-dialog]').open,
   focused:document.activeElement===document.querySelector('[data-global-search]'),

@@ -3,6 +3,17 @@ export const $$ = (selector, root = document) => Array.from(root.querySelectorAl
 
 export function initCore() {
   const root = document.documentElement;
+  $(".wiki-language-switch")?.addEventListener("click", event => {
+    const link = event.target.closest?.("a[data-wiki-language]");
+    if (!link) return;
+    const target = new URL(link.href);
+    target.search = window.location.search;
+    target.hash = window.location.hash || $("[data-toc-links] a[data-current]")?.hash || "";
+    link.href = target.href;
+  });
+  if (Object.hasOwn(root.dataset, "galleryWiki")) return;
+
+  const english = root.lang === "en";
   let savedTheme;
   try { savedTheme = localStorage.getItem("wiki-theme"); } catch { /* Storage can be disabled. */ }
   if (savedTheme === "dark" || savedTheme === "light") {
@@ -13,7 +24,9 @@ export function initCore() {
 
   const syncThemeLabel = () => {
     const label = $("[data-theme-label]");
-    if (label) label.textContent = root.dataset.theme === "dark" ? "浅色" : "深色";
+    if (label) label.textContent = root.dataset.theme === "dark"
+      ? (english ? "Light" : "浅色")
+      : (english ? "Dark" : "深色");
   };
 
   syncThemeLabel();

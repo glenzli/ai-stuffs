@@ -43,6 +43,10 @@ export function interferenceStep({ angle = 120, weight = 0.5, lr = 0.5, mode = "
 }
 
 function drawInterference(canvas, ctx, result) {
+  const english = canvas.ownerDocument.documentElement.lang === "en";
+  const labels = english
+    ? ["Task A", "Task B", "Updated", "Start (0, 0)", "Target A", "Target B"]
+    : ["任务 A", "任务 B", "更新后", "初始 (0, 0)", "目标 A", "目标 B"];
   const style = getComputedStyle(canvas);
   const color = (name, fallback) => style.getPropertyValue(name).trim() || fallback;
   const colors = {
@@ -68,7 +72,7 @@ function drawInterference(canvas, ctx, result) {
   ctx.fillStyle = colors.background; ctx.fillRect(0, 0, width, height);
   ctx.font = `19px ${style.getPropertyValue("--sans").trim() || "sans-serif"}`;
   ctx.textAlign = "left"; ctx.textBaseline = "middle";
-  for (const [label, fill, x] of [["任务 A", colors.a, 24], ["任务 B", colors.b, 124], ["更新后", colors.update, 224]]) {
+  for (const [label, fill, x] of [[labels[0], colors.a, 24], [labels[1], colors.b, 124], [labels[2], colors.update, 224]]) {
     ctx.fillStyle = fill; ctx.fillText(label, x, 22);
   }
   ctx.fillStyle = colors.ink;
@@ -124,10 +128,10 @@ function drawInterference(canvas, ctx, result) {
   marker(result.targetB, 4, colors.b);
   marker(result.theta, 3, colors.update);
   ctx.fillStyle = colors.ink; ctx.textAlign = "right";
-  ctx.fillText("初始 (0, 0)", start[0] - 12, start[1] + 30);
+  ctx.fillText(labels[3], start[0] - 12, start[1] + 30);
   ctx.textAlign = "left";
-  ctx.fillStyle = colors.a; ctx.fillText("目标 A", point(result.targetA)[0] + 12, point(result.targetA)[1] + 30);
-  ctx.fillStyle = colors.b; ctx.fillText("目标 B", point(result.targetB)[0] + 12, point(result.targetB)[1] - 15);
+  ctx.fillStyle = colors.a; ctx.fillText(labels[4], point(result.targetA)[0] + 12, point(result.targetA)[1] + 30);
+  ctx.fillStyle = colors.b; ctx.fillText(labels[5], point(result.targetB)[0] + 12, point(result.targetB)[1] - 15);
   ctx.restore();
 }
 
