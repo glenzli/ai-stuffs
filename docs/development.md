@@ -24,7 +24,7 @@ src/
 │   └── favicon.svg
 ├── pages.mjs            # 页面元数据、导航、样式和能力映射
 ├── wiki.mjs             # 主题归属、顶部导航与图标
-├── learning.mjs         # 六步学习主线、选读与阅读标签
+├── learning.mjs         # 正文章节顺序和延伸阅读
 ├── references.mjs       # 每页适用范围与一手资料
 └── search.mjs           # 全站概念搜索索引
 ```
@@ -46,17 +46,14 @@ src/
 [编辑与布局验收](editorial-alignment-2026-10-29.md)。
 `npm run test:editorial` 检查 Tokenizer 三种模式与静态回退内容是否一致。
 
-## 学习路线与主题目录
+## 章节目录与专题索引
 
-指南提供“从头学习”和“按问题查阅”两种入口。默认顺序为输入与监督、模型前向、
-损失与更新、学习与泛化、稳定与复现、系统与扩展；前四步形成最小学习闭环。
-完整路线为每步提供前置、自检与按需深入，之后连接后训练、生成检索和能力应用。
+序言从两条保存的预测引出正文。正文先讲输入、前向与更新，再回到反转实验的真实结果，
+随后讨论恢复、多卡、后训练和上线。读者可以随时从目录打开任意章节。
 
-`src/learning.mjs` 是学习顺序、选读和阅读标签的唯一配置；指南、完整路线和主线
-页面的前后篇由 `scripts/render-learning.mjs` 生成。`src/wiki.mjs` 按主题维护每页
-唯一归属，同时提供顶部导航，难度与结果形式在页面单独标注。
-构建前的源码检查和 `test:reading` 会核对页面覆盖、主线、锚点和同题实测展示。
-修改路线应同时检查正文、搜索摘要与适用范围；各计算示例的假设和数值保持独立。
+`src/learning.mjs` 配置正文章节和延伸阅读。`scripts/render-learning.mjs` 用同一顺序生成
+目录和章末的前后篇链接。`src/wiki.mjs` 维护各页面在专题索引中的唯一归属。
+构建前源码检查和 `test:reading` 会核对页面覆盖、前后篇、锚点和同题实测展示。
 
 ## 编辑页面
 
@@ -77,7 +74,7 @@ src/
 目前共 71 页，页面正文、目录、搜索与适用范围逐页对应。下面按责任列出主要入口；
 五项实战的完整导航见 [实验复现指南](reproducing-experiments.md)。
 
-- `training-engineer-guide.html`：总入口、六步学习主线、问题雷达与七个工程契约
+- `training-engineer-guide.html`：序言，以及可展开的排查和专题工具
 - `index.html`：用 Embedding 小任务串起输入、预测、损失与更新
 - `representation*.html`、`training*.html`、`posttraining*.html`：核心学习路径
 - `engineering.html`、`data-tokenizer.html`、`model-evaluation.html`、
@@ -187,6 +184,8 @@ TeX 语法或结构错误会使构建失败，并保留此前输出（公式校�
 构建会核对 `src/experiment-sources.json` 指定的报告、工件包和校验表；缺失或内容不符时
 停止构建并保留原输出。仓库包含这些固定证据；其他历史实验是否重跑，以各轮验收说明为准。
 来源恢复记录见 [实验重跑与核验](experiment-reproduction-2026-10-28.md)。
+
+整站离线验收用 `npm run check:offline`。它调用各节现有的核验脚本，再检查两种语言页面的标记读数、下载内容、链接与公式。两项 PyTorch 专项默认核对页面读数，首 token 回放从已归档的完整 logits 复算。已有 `.venv-framework` 时，可加 `-- --with-pytorch` 重跑这三项 CPU 对照。各项入口见 [离线复算索引](evidence/README.md)。
 
 源代码检查与构建：
 

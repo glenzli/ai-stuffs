@@ -18,7 +18,7 @@
       <span>模型工程 <small>WIKI</small></span>
     </a>
     <div class="wiki-header-tools">
-      <button class="wiki-icon-button wiki-menu-button" type="button" data-open-library aria-label="打开知识目录" title="知识目录" aria-haspopup="dialog">{{iconPanel}}</button>
+      <button class="wiki-icon-button wiki-menu-button" type="button" data-open-library aria-label="打开专题索引" title="专题索引" aria-haspopup="dialog">{{iconPanel}}</button>
       <button class="wiki-search-button" type="button" data-open-search aria-label="搜索全部专题" title="搜索全部专题" aria-haspopup="dialog">{{iconSearch}}<span>搜索</span></button>
       <!-- wiki-language-switch -->
       <button class="wiki-icon-button theme-toggle" type="button" data-theme-toggle aria-label="切换明暗主题" title="切换明暗主题">{{iconTheme}}<span class="sr-only" data-theme-label>深色</span></button>
@@ -26,8 +26,8 @@
   </header>
 
   <div class="wiki-workspace">
-    <aside class="wiki-library" aria-label="知识库目录">
-      <div class="wiki-library-title">知识库 <span>{{pageCount}} 篇</span></div>
+    <aside class="wiki-library" aria-label="专题索引">
+      <div class="wiki-library-title">专题索引</div>
       <nav aria-label="全部专题">{{library}}</nav>
     </aside>
     <main id="main">
@@ -49,7 +49,7 @@
   </div>
 
   <dialog class="wiki-dialog wiki-library-dialog" data-library-dialog aria-labelledby="library-dialog-title">
-    <div class="wiki-dialog-head"><strong id="library-dialog-title">知识目录</strong><button class="wiki-icon-button" type="button" data-close-dialog aria-label="关闭目录" title="关闭目录">{{iconClose}}</button></div>
+    <div class="wiki-dialog-head"><strong id="library-dialog-title">专题索引</strong><button class="wiki-icon-button" type="button" data-close-dialog aria-label="关闭目录" title="关闭目录">{{iconClose}}</button></div>
     <nav aria-label="移动端全部专题">{{library}}</nav>
   </dialog>
   <dialog class="wiki-dialog wiki-search-dialog" data-search-dialog aria-labelledby="search-dialog-title">

@@ -1,24 +1,29 @@
-<section class="page-intro guide-intro">
-      <div>
-        <p class="eyebrow">FIELD GUIDE / TRAINING ENGINEER</p>
-        <h1>模型工程指南：<span class="accent-text">从学习到问题定位</span></h1>
-        <p class="lede">从一条输入如何变成预测和参数更新开始，用真实小模型的结果理解学习与泛化，再进入复现、系统和任务专题。已有具体问题时，可以直接使用问题雷达和概念搜索。</p>
-      </div>
-    </section>
-
-<div class="guide-start">
-  <article aria-labelledby="guide-learn"><h2 id="guide-learn">我想从头学起</h2><p>先完成前四步，能解释一次预测、更新与独立测试即可；复现和系统按任务选读。</p><div class="guide-start-links"><a class="button button-primary" href="index.html">开始第一步 →</a><a href="deep-dive.html">查看六步路线与前置</a></div></article>
-  <article aria-labelledby="guide-lookup"><h2 id="guide-lookup">我正在解决问题</h2><p>按症状定位观测和下一步实验，也可以直接搜索概念与方法。</p><div class="guide-start-links"><a class="button" href="#radar-title">打开问题雷达</a><a href="deep-dive.html#verified-experiments">按症状找实测</a><a href="#index-title">按概念搜索</a><a href="engineering-check.html">先做自测</a></div></article>
-</div>
-<section class="section compact" aria-labelledby="learning-mainline"><div class="section-heading"><div><span class="section-number">学习主线</span><h2 id="learning-mainline">先连成一次完整的学习过程</h2></div><p class="section-note">每步先看主问题；需要推导或实测细节时，再进入六步路线中的选读。</p></div>{{learningPath}}</section>
-
+<section class="page-intro guide-intro" id="learning-mainline">
+  <div>
+    <h1>模型工程</h1>
+    <p class="lede">有个小模型，任务是把一串符号倒过来。训练后，给它 <code>C D</code>，它答 <code>D C EOS</code>。把题换成更长的 <code>A B B A D D</code>，同一个模型只答了 <code>D B B A EOS</code> 就停了。</p>
+    <p class="lede">我们从这两次预测开始。先看一个符号怎样变成模型的猜测，猜错后参数又怎样改变。再回到这个实验，看看怎样分辨模型学会了什么。后面会沿同一条线讲到训练中断、多卡、后训练和上线生成。</p>
+    <p class="figure-caption"><a href="learning-run.html#lr-report">两次预测都来自 seed 11 的保存记录</a>。</p>
+    <nav class="guide-start-links" id="guide-learn" aria-label="开始阅读">
+      <a class="button button-primary" href="index.html">开始阅读 →</a>
+      <a href="deep-dive.html#deep-routes-title">全书目录</a>
+    </nav>
+  </div>
+</section>
+<details class="guide-resources" id="guide-lookup">
+  <summary>按问题查阅</summary>
+  <div class="reading-links">
+    <a href="#radar-title">排查训练问题</a>
+    <a href="#index-title">搜索专题</a>
+    <a href="deep-dive.html#verified-experiments">浏览实验记录</a>
+    <a href="engineering-check.html">自测题</a>
+  </div>
 <section class="section" aria-labelledby="radar-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">问题定位</span>
-          <h2 id="radar-title">问题雷达：从症状找到下一步实验</h2>
+          <h2 id="radar-title">遇到训练问题时，可以先查什么？</h2>
         </div>
-        <p class="section-note">先选类型与现象，再做一项能排除假设的检查；“可能方向”需通过观测核验。每项给出下一步实验与调整注意。</p>
+        <p class="section-note">选一个现象，看看该收集什么信息，以及哪项检查能帮助你缩小范围。</p>
       </div>
 
       <div class="problem-radar">
@@ -53,52 +58,43 @@
 <section class="section compact" aria-labelledby="contracts-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">工程框架</span>
-          <h2 id="contracts-title">训练工程师的七个契约</h2>
+          <h2 id="contracts-title">排查时要核对什么</h2>
         </div>
-        <p class="section-note">七个方面各有对应的观测信号，可据此选择排查范围。</p>
       </div>
 
       <div class="engineer-contracts">
         <a href="training-deep.html">
-          <span>01 / OBJECTIVE</span>
-          <h3>目标契约</h3>
+          <h3>训练目标</h3>
           <p>模型优化的是 token、pair 还是 preference？正样本、负样本和 reference 是什么？</p>
           <strong>结合目标函数解释 loss 的变化。</strong>
         </a>
         <a href="data-tokenizer.html">
-          <span>02 / DATA</span>
-          <h3>数据契约</h3>
+          <h3>数据与版本</h3>
           <p>唯一数据、重复、去重、tokenizer、special tokens、隔离与污染；线上 query 分布是什么？</p>
           <strong>确认输入数据的内容、分布与版本。</strong>
         </a>
         <a href="transformer-anatomy.html">
-          <span>03 / TENSOR</span>
-          <h3>张量契约</h3>
+          <h3>张量与监督</h3>
           <p>shape、mask、labels、padding、response mask、heads/KV heads、tied head 是否一致？</p>
           <strong>运行成功后，继续核对形状和 mask。</strong>
         </a>
         <a href="training-systems-deep.html">
-          <span>04 / RESOURCE</span>
-          <h3>资源契约</h3>
+          <h3>显存与通信</h3>
           <p>权重、optimizer、activation、KV、通信与吞吐；DP/TP/PP/EP 如何组合？</p>
           <strong>测量峰值占用与等待，判断扩展条件。</strong>
         </a>
         <a href="training.html">
-          <span>05 / OPTIMIZATION</span>
-          <h3>优化契约</h3>
+          <h3>参数更新</h3>
           <p>global batch、梯度累积、LR/warmup、clip、init、precision 与异常数据。</p>
           <strong>验证梯度、更新和恢复过程的数值一致性。</strong>
         </a>
         <a href="model-evaluation.html">
-          <span>06 / EVIDENCE</span>
-          <h3>证据契约</h3>
+          <h3>评估结果</h3>
           <p>held-out、切片、置信区间、污染、生成样例、发布门槛与回归集。</p>
           <strong>用独立测试与回归结果验证训练收益。</strong>
         </a>
         <a href="model-artifacts.html">
-          <span>07 / ARTIFACT</span>
-          <h3>工件契约</h3>
+          <h3>保存与恢复</h3>
           <p>config、tokenizer、weights、optimizer、scheduler、RNG、数据游标与版本 manifest。</p>
           <strong>保存恢复状态与版本，便于复现和后续使用。</strong>
         </a>
@@ -108,8 +104,7 @@
 <section class="section" aria-labelledby="lifecycle-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">运行流程</span>
-          <h2 id="lifecycle-title">从设想到上线，一次训练 run 的生命周期</h2>
+          <h2 id="lifecycle-title">一次训练怎样走到上线</h2>
         </div>
         <p class="section-note">每个阶段都有验证条件，数据和工件检查贯穿全过程。</p>
       </div>
@@ -128,8 +123,7 @@
 <section class="section" aria-labelledby="index-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">概念搜索</span>
-          <h2 id="index-title">概念索引：从关键词直接找页面</h2>
+          <h2 id="index-title">搜索专题</h2>
         </div>
         <p class="section-note">搜模型名、训练事故、结构、评估或工程术语；例如 GQA、OOM、PPO、tokenizer、KV Cache。</p>
       </div>
@@ -141,13 +135,12 @@
         </label>
         <div class="site-index-meta">
           <span data-site-index-count>常用入口</span>
-          <small>结果来自本地静态索引，不需要联网。</small>
         </div>
         <div class="site-index-results" data-site-index-results aria-live="polite"></div>
       </div>
     </section>
 
-<section class="section" aria-labelledby="modern-paths"><div class="section-heading"><div><span class="section-number">任务分支</span><h2 id="modern-paths">把现代模型的关键问题接到工程主线</h2></div><p class="section-note">这些专题将新的目标、表示和运行方式接入前面的训练工程框架。</p></div>{{learningBranches}}<details class="guide-reference"><summary>按具体能力问题继续选读</summary><div class="engineer-contracts">
+<section class="section" aria-labelledby="modern-paths"><div class="section-heading"><h2 id="modern-paths">从具体任务查专题</h2></div>{{learningBranches}}<details class="guide-reference"><summary>生成、推理与教师模型</summary><div class="engineer-contracts">
       <a href="generation-mechanisms.html"><span>生成机制</span><h3>自回归与扩散</h3><p>训练为什么能并行，采样为什么要分步？潜在空间预测又在优化什么？</p><strong>先看分布分解与计算状态。</strong></a>
       <a href="reasoning-compute.html"><span>推理机制</span><h3>CoT、Thinking 与 J-space</h3><p>可见解释、推理监督、验证器与内部表示如何区分？</p><strong>结合可见文本、内部状态与行为实验分析。</strong></a>
       <a href="distillation-data.html"><span>数据与教师</span><h3>Teacher 和合成数据</h3><p>教师提供标签、概率、评分还是验证？怎么防止共同偏差？</p><strong>先定义监督对象，再选训练目标。</strong></a>
@@ -183,7 +176,7 @@
           <span class="section-number">概念地图</span>
           <h2 id="skills-title">训练工程师需要建立的概念地图</h2>
         </div>
-        <p class="section-note">理解常见问题的原因、定位信号和可调整环节，有助于选择进一步研究的方向。</p>
+        <p class="section-note">先抓住手头的一个问题。下面每条都给出可以动手检查的地方。</p>
       </div>
 
       <details class="guide-reference"><summary>展开六个工程知识方向</summary><div class="engineer-skill-grid">
@@ -247,17 +240,14 @@
       <a href="training-environments.html"><span>定义训练世界</span><strong>任务环境与验证器</strong><p>从初始状态、动作权限到奖励和可恢复的失败。</p></a>
     </div></section></div>
 
-<section class="section closing">
-      <p class="eyebrow">THE STANDARD</p>
-      <h2>从一个具体问题开始，选择对应专题</h2>
-      <p>
-        能把目标、数据、张量、资源、优化、证据和工件这七条线串起来，可以形成一份完整的训练分析记录。
-        遇到具体问题时，再沿架构、RL、评估或部署分支展开。
-      </p>
-      <div class="closing-links">
-        <a class="button button-primary" href="engineering.html">进入训练工程</a>
-        <a class="button" href="model-evaluation.html">看评估方法</a>
-        <a class="button" href="frontier.html">查看能力与应用</a>
-        <a class="button" href="deep-dive.html">查看完整路线</a>
-      </div>
-    </section>
+<section class="section compact" aria-labelledby="companion-reading">
+  <div class="section-heading"><div><h2 id="companion-reading">配套读物</h2></div></div>
+  <p><a href="https://glenzli.com/dr-stochastic-parrot/stochastic-parrot-anatomy/">《随机鹦鹉解剖学》</a>沿一条请求讲模型怎样作答、如何检验答案，以及系统何时获准行动。</p>
+  <div class="reading-links">
+    <a href="https://glenzli.com/dr-stochastic-parrot/stochastic-parrot-anatomy/vol-02/ch07-end-to-end-traces/">三条执行轨迹</a>
+    <a href="https://glenzli.com/dr-stochastic-parrot/stochastic-parrot-anatomy/vol-03/ch07-model-probability-analysis/">模型概率的实验分析</a>
+    <a href="https://glenzli.com/dr-stochastic-parrot/stochastic-parrot-anatomy/vol-04/ch11-reasoning-process-monitoring/">推理过程与监测</a>
+  </div>
+</section>
+
+</details>

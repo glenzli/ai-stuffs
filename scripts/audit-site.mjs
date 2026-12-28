@@ -185,11 +185,11 @@ for (const path of pages) {
   if (data.docWidth > data.viewportWidth || data.mainOverflow) issues.push(prefix + `content overflow at ${width}px`);
 }
 
-const experimentDownloads = new Set();
+const evidenceDownloads = new Set();
 for (const [path, data] of pageLinks) {
   for (const link of data.localLinks) {
-    if (link.download && !link.hash && link.path.startsWith("/assets/experiments/")) {
-      experimentDownloads.add(link.path);
+    if (link.download && !link.hash && /^\/assets\/(?:experiments|evidence)\//.test(link.path)) {
+      evidenceDownloads.add(link.path);
       continue;
     }
     const destination = pageLinks.get(link.path);
@@ -200,11 +200,11 @@ for (const [path, data] of pageLinks) {
   }
 }
 
-for (const path of experimentDownloads) {
+for (const path of evidenceDownloads) {
   try {
     await request(`${baseUrl}${path}`, { method: "HEAD" });
   } catch (error) {
-    issues.push(`Missing experiment download ${path}: ${error.message}`);
+    issues.push(`Missing evidence download ${path}: ${error.message}`);
   }
 }
 

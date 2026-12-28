@@ -1,12 +1,14 @@
 # 离线复算索引
 
-站内入口为「稳定与复现 → 按问题选择一个离线复算」，锚点是 `reproducibility-lab.html#offline-checks`。这些对照把固定输入与预期结果保存在仓库里。可先选一项，从对应说明运行命令。
+站内入口为「一条命令验收」，锚点是 `reproducibility-lab.html#offline-checks`。在仓库根目录运行 `npm run check:offline`，即可复算固定例子并校对中英文页面与证据文件。也可从下表打开单项说明。
 
 | 对照 | 页面位置 | 本地运行条件 |
 | --- | --- | --- |
 | [流式数据、洗牌缓冲与预取](streaming-resume/README.md) | `data-tokenizer.html#streaming-resume` | Python 标准库 |
 | [来源配比与训练 loss](loss-mixture/README.md) | `training-failures.html#loss-mixture-shift` | Python 标准库 |
 | [QSA 训练目标、选块覆盖与误差界](qsa-indexer/README.md) | `architecture-variants.html#qsa-indexer` | Python 标准库 |
+| [GLM 与 Dory 的深度循环账本](loop-depth/README.md) | `architecture-variants.html#looped-transformer` | Python 标准库 |
+| [TRIP、FLUNG、Olmo、LoD 与 ROR](2026-12-methods/README.md) | `reproducibility-lab.html#recent-methods-check` 与五个专题 | Python 标准库 |
 | [MoE 路由组与专家容量](moe-capacity/README.md) | `architecture-variants.html#moe-routing-capacity` | Python 标准库 |
 | [Deletion Tuning 的同置零数对照](deletion-tuning/README.md) | `posttraining.html#deletion-tuning` | PyTorch CPU |
 | [DPO 似然位移](dpo-displacement/README.md) | `posttraining-deep.html#dpo-likelihood` | Python 标准库 |
@@ -23,6 +25,7 @@
 | [公开选型表格的生命周期 FLOPs](lifetime-flops/README.md) | `scaling-laws.html#lifetime-flops` | Python 标准库 |
 | [受限语料的重复训练与边际收益](data-reuse/README.md) | `scaling-laws.html#data-reuse-scaling` | Python 标准库 |
 | [开环与闭环压测](serving-load/README.md) | `performance-analysis.html#serving-load` | Python 标准库 |
+| [同一 checkpoint 的首 token 回放](serving-replay/README.md) | `inference-engine.html#serving-replay` | Python 标准库，重跑用 PyTorch CPU |
 | [分块 prefill 与出字停顿](prefill-stalls/README.md) | `inference-engine.html#prefill-stalls` | Python 标准库 |
 | [DistServe 达标率和吞吐复算](distserve-slo/README.md) | `performance-analysis.html#distserve-attainment` | Python 标准库 |
 | [Prefix cache 的尾段重算](kv-prefix-tail/README.md) | `inference-engine.html#kv-prefix-tail` | Python 标准库 |
@@ -32,6 +35,6 @@
 | [CFG 的逐时刻分布与采样终点](cfg-marginals/README.md) | `generation-mechanisms.html#diffusion-guidance` | Python 标准库 |
 | [Flow Matching 的训练速度与采样](flow-matching/README.md) | `generation-mechanisms.html#flow-matching` | Python 标准库 |
 
-标准库脚本可用 Python 3.10 或更新版本。PyTorch 项的依赖见 [框架环境清单](../../scripts/framework-requirements.txt)，保存的实测报告列出了实际版本。跨 rank 实验用两个子进程在本机回环通信。默认复算会读取已冻结的证据与页面，适合检查读数是否仍一致。
+标准库脚本可用 Python 3.10 或更新版本。已有 `.venv-framework` 时，`npm run check:offline -- --with-pytorch` 也会重跑上线回放、权重置零和跨 rank 恢复。跨 rank 实验用两个子进程在本机回环通信。实测报告列出实际版本，依赖见 [框架环境清单](../../scripts/framework-requirements.txt)。
 
 完整训练、独立评估和外部工件的来源、准备条件及预检命令见 [实验复现指南](../reproducing-experiments.md)。

@@ -6,16 +6,21 @@
   <section class="section" aria-labelledby="rp-artifacts"><div class="section-heading"><span class="section-number">04 / REPLAY THE EVIDENCE</span><h2 id="rp-artifacts">核对本轮首次差异与完整恢复</h2></div>{{experimentSources}}<p>包内 <code>reproduction/comparison-tensors.pt</code> 保存各对照首步的实际张量、固定数据索引和相同初始权重。自然语言项目还提供独立进程恢复报告。二者分别核验“改条件后在哪里开始不同”和“已保存状态能否接续”。</p><div class="reading-links"><a href="model-artifacts.html#checkpoint-replay">恢复状态的职责</a><a href="numerical-computing.html">数值稳定与精度</a><a href="text-training-project.html">返回自然语言项目</a></div></section>
   <section class="section" aria-labelledby="offline-checks">
     <div class="section-heading">
-      <h2 id="offline-checks">按问题选择一个离线复算</h2>
-      <p>公式、公开表格和本地对照均随仓库保存输入与核验脚本。两项 CPU 实验需要本地 PyTorch 环境，其余使用标准库。</p>
+      <h2 id="offline-checks">一条命令验收</h2>
+      <p>安装项目的构建依赖后，在仓库根目录运行下面这条命令。它会构建中英文页面，用 Python 标准库复算随书的固定例子，并核对页面读数、下载文件和实验归档。</p>
     </div>
+    <pre class="decision-code" tabindex="0"><code>npm run check:offline</code></pre>
+    <p>已有本地 PyTorch 环境，也可以运行 <code>npm run check:offline -- --with-pytorch</code>，在 CPU 上重跑小模型回放、权重置零和跨 rank 恢复。跨 rank 实验使用本机回环通信。</p>
+    <details class="guide-reference">
+      <summary>命令核对了哪些例子？</summary>
     <div class="compare-wrap" role="region" aria-label="离线复算项目与环境" tabindex="0">
       <table style="min-width: 460px"><thead><tr><th scope="col">要核对的问题</th><th scope="col">运行条件</th><th scope="col">核验的证据</th></tr></thead><tbody>
         <tr><th scope="row"><a href="data-tokenizer.html#streaming-resume">流式数据怎样接续</a></th><td>Python 标准库</td><td>样本顺序、预取缺失、逐步参数。</td></tr>
         <tr><th scope="row"><a href="training-failures.html#loss-mixture-shift">换了训练数据，loss 升高怎样拆分</a></th><td>Python 标准库</td><td>有效 token 加权、固定配比和组内变化分解。</td></tr>
         <tr><th scope="row"><a href="architecture-variants.html#qsa-indexer">QSA 漏选会怎样改变输出</a></th><td>Python 标准库</td><td>两个 KL、因果尾块、权重覆盖与输出误差界。</td></tr>
+        <tr><th scope="row"><a href="architecture-variants.html#looped-transformer">GLM 与 Dory 的循环成本</a></th><td>Python 标准库</td><td>固定配置下的层执行次数、KV 预算与混合深度训练账本。</td></tr>
         <tr><th scope="row"><a href="architecture-variants.html#moe-routing-capacity">专家负载均匀为何仍会溢出</a></th><td>Python 标准库</td><td>按路由组限容量、独立派发的期望溢出和论文表格复算。</td></tr>
-        <tr><th scope="row"><a href="posttraining.html#deletion-tuning">只学习置零位置能做什么</a></th><td>PyTorch CPU</td><td>同置零数的误差，以及训练张量和导出字节。</td></tr>
+        <tr><th scope="row"><a href="posttraining.html#deletion-tuning">只学习置零位置能做什么</a></th><td>PyTorch CPU（可选重跑）</td><td>同置零数的误差，以及训练张量和导出字节。</td></tr>
         <tr><th scope="row"><a href="posttraining-deep.html#dpo-likelihood">DPO 的 chosen 概率为何下降</a></th><td>Python 标准库</td><td>相同 margin 下的完整概率与梯度对照。</td></tr>
         <tr><th scope="row"><a href="distillation-data.html#distillation-tail">教师只存 Top-k 会保留什么</a></th><td>Python 标准库</td><td>三种 KL、尾部梯度和零概率边界。</td></tr>
         <tr><th scope="row"><a href="model-evaluation.html#reward-overoptimization">多选候选时代理奖励是否可靠</a></th><td>Python 标准库</td><td>固定的候选概率与完整判分对照。</td></tr>
@@ -25,11 +30,12 @@
         <tr><th scope="row"><a href="model-evaluation.html#pass-at-k-protocol">多次尝试能覆盖多少题</a></th><td>Python 标准库</td><td>题间难度、相关候选与有序预算的精确概率。</td></tr>
         <tr><th scope="row"><a href="model-evaluation.html#release-decision">主指标提升，这次可以发布吗</a></th><td>Python 标准库</td><td>预先约定的收益、退化与资源门槛。</td></tr>
         <tr><th scope="row"><a href="uncertainty-calibration.html#conformal-coverage">整体覆盖能代表稀有组吗</a></th><td>Python 标准库</td><td>有限样本秩、并列与两种测试分布的覆盖概率。</td></tr>
-        <tr><th scope="row"><a href="training-systems-deep.html#elastic-checkpoint-resume">两个 rank 怎样恢复到一个</a></th><td>PyTorch CPU · 本机 Gloo</td><td>逐值恢复张量与后续三次实际更新。</td></tr>
+        <tr><th scope="row"><a href="training-systems-deep.html#elastic-checkpoint-resume">两个 rank 怎样恢复到一个</a></th><td>PyTorch CPU · 本机 Gloo（可选重跑）</td><td>逐值恢复张量与后续三次实际更新。</td></tr>
         <tr><th scope="row"><a href="activation-checkpointing.html#checkpoint-placement">激活检查点放在哪里更省内存</a></th><td>Python 标准库</td><td>逐块活跃输入、均匀与非均匀分块、有限链的最优峰值。</td></tr>
         <tr><th scope="row"><a href="scaling-laws.html#lifetime-flops">小模型多训练何时省算力</a></th><td>Python 标准库</td><td>公开表格的训练、推理 FLOPs 与交叉点。</td></tr>
         <tr><th scope="row"><a href="scaling-laws.html#data-reuse-scaling">多读一遍语料还有多少边际收益</a></th><td>Python 标准库</td><td>论文拟合、一遍新数据与多遍旧数据的等预算对照。</td></tr>
         <tr><th scope="row"><a href="performance-analysis.html#serving-load">压测是否算进排队时间</a></th><td>Python 标准库</td><td>两种到达协议下的逐请求时间、P99 与达标吞吐。</td></tr>
+        <tr><th scope="row"><a href="inference-engine.html#serving-replay">同一个模型为何换了首个 token</a></th><td>Python 标准库 · 可选 PyTorch CPU</td><td>Prompt ID、首步词表分数、生成轨迹与原始归档。</td></tr>
         <tr><th scope="row"><a href="inference-engine.html#prefill-stalls">平均出字一样，为什么会卡顿</a></th><td>Python 标准库</td><td>两条请求时间线、最长间隔与可行块长。</td></tr>
         <tr><th scope="row"><a href="performance-analysis.html#distserve-attainment">公开压测的达标吞吐怎样算</a></th><td>Python 标准库</td><td>DistServe 实测比例、最高过线点和模拟误差。</td></tr>
         <tr><th scope="row"><a href="inference-engine.html#kv-prefix-tail">命中前缀后还要计算多少位置</a></th><td>Python 标准库</td><td>完整块边界、重算尾长和逻辑可见的 Q–K 对。</td></tr>
@@ -38,40 +44,21 @@
         <tr><th scope="row"><a href="decoding-algorithms.html#grammar-conditioning">合法输出的概率是否保持</a></th><td>Python 标准库</td><td>语法掩码、完整条件分布与四条路径的概率。</td></tr>
         <tr><th scope="row"><a href="generation-mechanisms.html#diffusion-guidance">逐步扩散引导会采到什么</a></th><td>Python 标准库</td><td>高斯逐步方差、解析终点与四阶积分。</td></tr>
         <tr><th scope="row"><a href="generation-mechanisms.html#flow-matching">相同端点的生成路径为什么不同</a></th><td>Python 标准库</td><td>一维高斯路径、速度与 ODE 核验。</td></tr>
+        <tr><th scope="row"><a href="#recent-methods-check">五个研究算例</a></th><td>Python 标准库</td><td>公开表格和五组固定输入的双语读数。</td></tr>
       </tbody></table>
     </div>
-    <details>
-      <summary>复制所选项目的命令</summary>
-      <p>在仓库根目录运行。PyTorch 项使用依赖文件 <code>scripts/framework-requirements.txt</code> 所列环境。默认命令复算并校对现有读数。</p>
-      <pre style="overflow-x: auto" role="region" aria-label="离线复算命令" tabindex="0"><code>python3 -B scripts/check-streaming-resume.py
-python3 -B docs/evidence/loss-mixture/check.py
-python3 -B scripts/check-qsa-indexer.py
-python3 -B docs/evidence/moe-capacity/check.py
-.venv-framework/bin/python -B scripts/check-deletion-tuning.py
-python3 -B scripts/check-dpo-displacement.py
-python3 -B docs/evidence/distillation-tail/check.py
-python3 -B scripts/check-reward-selection.py
-python3 -B scripts/check-split-overlap.py
-python3 -B scripts/check-zero-failure.py
-python3 -B docs/evidence/eval-budget/check.py
-python3 -B docs/evidence/pass-at-k/check.py
-python3 -B docs/evidence/release-decision/check.py
-python3 -B docs/evidence/conformal-coverage/check.py
-.venv-framework/bin/python -B scripts/check-elastic-resume.py
-python3 -B docs/evidence/checkpoint-placement/check.py
-python3 -B scripts/check-lifetime-flops.py
-python3 -B docs/evidence/data-reuse/check.py
-python3 -B scripts/check-serving-load.py
-python3 -B docs/evidence/prefill-stalls/check.py
-python3 -B scripts/check-distserve-slo.py
-python3 -B docs/evidence/kv-prefix-tail/check.py
-python3 -B docs/evidence/kv-cache-quantization/check.py
-python3 -B docs/evidence/rag-evidence-chain/check.py
-python3 -B docs/evidence/grammar-conditioning/check.py
-python3 -B docs/evidence/cfg-marginals/check.py
-python3 -B docs/evidence/flow-matching/check.py</code></pre>
     </details>
     <div class="reading-links"><a href="deep-dive.html#verified-experiments">归档实测、工件与预检入口</a><a href="training-failures.html">真实训练故障的回放与修复</a></div>
+  </section>
+  <section class="section" aria-labelledby="recent-methods-check">
+    <div class="section-heading"><h2 id="recent-methods-check">复算五个研究算例</h2></div>
+    <div class="prose book-prose">
+      <p>脚本使用五组固定输入，复算笔记奖励、文本流的一步、因果路由、KV 摘要和读者得分。TRIP 的语料效率与 LoD 的缓存比例取自论文显示值，其余是可以手算的例子。保存脚本和输入到同一目录后，运行 <code>python3 check.py</code> 即可。</p>
+      <div class="reading-links"><a href="scaling-laws.html#thoughtful-pretraining">TRIP 笔记</a><a href="generation-mechanisms.html#flung-text-flow">FLUNG 文本流</a><a href="architecture-variants.html#olmo-causal-routing">Olmo 因果路由</a><a href="attention-kernels.html#lod-attention">LoD 注意力</a><a href="model-evaluation.html#reader-outcome-rewards">读者得分</a></div>
+      <div class="reading-links"><a href="assets/evidence/2026-12-methods/check.py" download>下载复算脚本</a><a href="assets/evidence/2026-12-methods/inputs.json" download>下载固定输入与来源</a></div>
+      <p>在仓库根目录，也可以同时核对构建后的中英文数值。</p>
+      <pre class="decision-code"><code>python3 -B docs/evidence/2026-12-methods/check.py --dist dist</code></pre>
+    </div>
   </section>
   <p class="practice-note">输出采样还要检查随机数分配。参见<a href="decoding-algorithms.html#sampling-state">随机流与请求身份账本</a>，比较批次重排、请求结束和游标恢复；该计算演示独立于本页训练实测，也不用于解释尚未定位的历史差异。</p>
 </div>

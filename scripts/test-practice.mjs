@@ -9,7 +9,6 @@ import path from "node:path";
 import { practiceSnapshot as data } from "../src/scripts/features/practice-data.js";
 import { validatePracticeReport, generalizationRows, textProjectView, reproductionRows, profileRows } from "../src/scripts/features/practice-reports.js";
 import { pages } from "../src/pages.mjs";
-import { learningPath, readingProfile } from "../src/learning.mjs";
 
 const read = async file => JSON.parse(await readFile(file, "utf8"));
 const sha = bytes => createHash("sha256").update(bytes).digest("hex");
@@ -111,15 +110,14 @@ test("full-step rates, stage sums and stored sample summaries agree", async () =
   }
 });
 
-test("four report pages have unique topics, evidence downloads, search entries and route links", async () => {
-  assert.equal(learningPath.length, 6);
+test("four report pages have unique topics, evidence downloads and contents links", async () => {
   const route = await readFile("dist/deep-dive.html", "utf8");
   for (const slug of entry.pages) {
     const page = pages.find(p => p.slug === slug); assert.ok(page); assert.ok(page.features.includes("practice-reports")); assert.ok(page.features.includes("experiment-check"));
-    assert.equal(readingProfile(slug).format, "实测报告");
     const html = await readFile(`dist/${slug}.html`, "utf8");
     assert.ok(html.includes('data-practice-kind=')); assert.ok(html.includes('本页实测结果的完整来源'));
-    assert.equal((html.match(/download>/g) || []).length, 3 * Object.values(manifest.experiments).filter(e => e.pages.includes(slug)).length);
+    const experimentDownloads = html.match(/href="assets\/experiments\/[^"]+" download>/g) ?? [];
+    assert.equal(experimentDownloads.length, 3 * Object.values(manifest.experiments).filter(e => e.pages.includes(slug)).length);
     assert.ok(route.includes(`href="${slug}.html"`));
   }
 });

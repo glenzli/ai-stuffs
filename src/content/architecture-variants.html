@@ -204,6 +204,16 @@ D_{\rm pooled}&amp;=\sum_e\max\!\left(\sum_g n_{g,e}-\sum_g C_g,0\right)\ \le\ D
       <div class="reading-links"><a href="transformer-anatomy.html#moe-load-control">路由偏置与负载控制</a><a href="training-systems-deep.html">专家并行与通信</a></div>
     </section>
 
+    <section class="section" aria-labelledby="olmo-causal-routing">
+      <div class="section-heading"><h2 id="olmo-causal-routing">文档开头，谁来选专家？</h2></div>
+      <div class="prose book-prose">
+        <p>假设文章开头是“下面给出一个例子”。后面写证明，或者贴一段代码，前几格的输入完全一样。若训练时先扫描整篇文章、再分一个专家池给所有位置，同样的开头就可能走进不同的专家。注意力即使遮住了后文，路由还有一条能读到后文的路径。</p>
+        <p>用两个候选专家池 A、B 做个小对照。前两个位置的池分数为 <code>(3, 1)</code> 和 <code>(2, 0)</code>。只取前缀的平均分，选 <code data-method-readout="olmo-prefix-pool">A</code>。在后面追加一个得分为 <code>(0, 9)</code> 的位置，整篇均值改选 <code data-method-readout="olmo-document-pool">B</code>，原来前两个位置的输入一个也没改。相同前缀在相同运行条件下应该得到相同的候选池。测试时可以替换后缀，并比较替换位置之前的专家池与 logits。</p>
+        <p>Ai2 在 2026 年 12 月的 Olmo 预训练预览中报告了这一问题。该 MoE 配置每个 token 从一层的 256 个可路由专家中选 8 个，并使用一个始终参与的共享专家。最早按全篇选池，作者在短文档集合的开头位置观察到预测表现下降。训练到第 6 天时改为只看当前位置已经读到的文本。这是训练中的一次调整，预览提供了机制和观察，未给出同 checkpoint 的独立前后对照读数。上面的均值只是用来检查因果性的简化规则。</p>
+        <p class="source-note"><a href="https://allenai.org/blog/google-cloud-neurips">Ai2，下一版 Olmo 的 TPU 预训练预览（2026-12-10）</a>。<a href="reproducibility-lab.html#recent-methods-check">复算替换后缀时的专家池</a>。</p>
+      </div>
+    </section>
+
     <section class="section" aria-labelledby="long-context-training"><div class="section-heading"><span class="section-number">06 / LONG CONTEXT</span><h2 id="long-context-training">长上下文训练需要哪些配合？</h2></div>
       <div class="mechanism-flow"><div><span>01 / POSITIONS</span><h3>位置机制兼容</h3><p>检查 RoPE 频率、缩放、插值、滑窗/全局层；新长度下的相位关系改变。</p></div><div><span>02 / DATA</span><h3>长程监督有用</h3><p>长文本应包含需要跨段结合的证据，让模型有机会学习远距离依赖。</p></div><div><span>03 / TRAIN</span><h3>预算与稳定性</h3><p>调整长度混合、microbatch、LR、重算和 context parallel；保持全局有效 token 口径。</p></div><div><span>04 / VERIFY</span><h3>长短任务一起测</h3><p>长度、位置、干扰、检索/组合/聚合与短上下文回归，连同成本和延迟报告。</p></div></div>
       <div class="prose"><p>RoPE 让不同位置的 Q/K 通过旋转表达相对位移。把位置插值进已训练范围，或修改频率尺度，会改变距离与相位关系；这可能帮助扩展，但不能单凭数学变换保证新长度的能力。继续训练的数据、长度课程和原始模型决定是否适应，短距离分辨率也可能受影响。</p><p>长度 L 的全注意力算术量含 L² 项；FlashAttention 减少物化中间矩阵与 HBM 搬运，不消除这个交互数。滑窗缩小局部访问，但跨窗口信息如何传播取决于层结构。context parallel 把同一长序列的计算分给设备，仍需要交换相应状态，共同完成这条序列的前向与反向。</p></div>
@@ -415,6 +425,75 @@ h&amp;=\exp(L_A-L)h_A+\exp(L_B-L)h_B.
       <details><summary>新块首层：没有 partial，不等于 partial 是零向量</summary><p>原文式 6 明确：新块首个子层只使用 embedding 与此前已完成块；后续子层才加入当前 partial。多加一个零向量虽然不直接贡献 value，却会以 exp(0) 增大 softmax 分母，改变已有来源的权重。未来子层输出也不能提前加入。</p><p>本地另核对省略 partial 与加入零候选的不同输出、单来源、空候选拒绝、排列不变性和大分数的稳定求值；不猜测官方伪代码未完整展示的初始状态约定。</p></details>
       <details><summary>离线重算四张正文表与边界</summary><p>在仓库根目录执行，仅使用 Python 3.10+ 标准库。固定输入先于结果保存；30 项局部导数、12 种执行分组、查询更新及反例均可重算：</p><div class="compare-wrap"><pre class="decision-code"><code>python3 artifacts/attnres-20261030T095028Z/check-mechanisms.py</code></pre></div><p>没有实现完整骨干、流水线通信或作者 GPU kernel，也未复现作者训练、scaling law 或线上速度；本文的数值只核验指定聚合机制。</p></details>
       <div class="reading-links"><a href="architecture-variants.html#mhc-residual">mHC 的多流混合与约束边界</a><a href="architecture-variants.html#delta-state-training">GDN/KDA 的执行分块与梯度</a><a href="attention-kernels.html">在线 softmax 与统计量合并</a><a href="activation-checkpointing.html">训练激活与重算的保留范围</a></div>
+    </section></div>
+    <div class="modern-page"><section class="section" aria-labelledby="looped-transformer">
+      <div class="section-heading"><h2 id="looped-transformer">Looped Transformer 怎样增加推理深度？</h2><p>同一个 token 位置可以多次经过同一组层。后续轮接收上一轮更新后的隐藏状态，模型在指定轮数结束后读出下一 token 的分布。</p></div>
+      <div class="concept-pairs">
+        <div><h3>在深度上循环</h3><p>固定输入位置，重用层组的权重。已有前缀仍可通过注意力提供信息，每次访问都会重新计算当前表示。</p></div>
+        <div><h3>在序列上推进</h3><p>CoT 通过追加 token 延长轨迹。GDN/KDA 的状态沿 token 位置更新，也可以作为深度循环中某一层的实现。</p></div>
+      </div>
+      <figure class="math-block">
+        <div class="math-display" data-math>\begin{aligned}
+        h_0 &amp;= I(x),\quad h_i = R_\theta(h_{i-1}, c_i),\\
+        z &amp;= O(h_k),\\
+        D(k) &amp;= D_{\mathrm{in}} + kD_{\mathrm{loop}} + D_{\mathrm{out}}.
+        \end{aligned}</div>
+        <figcaption>用 Rθ 表示共享层组，cᵢ 可包含输入、缓存或轮数条件。D(k) 计层执行次数。完整反传中，同一参数的梯度汇合各轮的贡献，训练激活和推理缓存要另算。</figcaption>
+      </figure>
+      <p>轮数可以由模型规格固定、由请求指定，也可以由模型在计算中决定何时退出。固定轮数直接规定执行图。可调轮数需要在训练中照顾不同深度，否则低轮和高轮的质量可能分化。对更深阶段有效的改动，也要回头测早停位置。</p>
+
+      <h3 id="glm-loop-kv">GLM-5.4 的第二轮读什么？</h3>
+      <p>文本主干依次经过 26 层、两遍共享的 28 层、再经过 24 层。按智谱配置和 vLLM 的 2026-12-23 实现说明，第二轮复用第一轮的权重和稀疏索引选出的历史位置，再加入本轮最近 128 个位置的 KV。两个库的分数在同一 softmax 中归一化。</p>
+      <div class="compare-wrap" tabindex="0" role="region" aria-label="GLM 文本主干的存储层与执行层">
+        <table class="research-compact-table"><thead><tr><th scope="col">配置</th><th scope="col">共享块轮数</th><th scope="col">存储层数</th><th scope="col">层执行次数</th></tr></thead><tbody>
+          <tr data-loop-audit="glm-depth"><th scope="row">GLM-5.4</th><td>2</td><td>78</td><td>106</td></tr>
+        </tbody></table>
+      </div>
+      <p>按每层保存的 token 位置计数。给定已缓存前缀长度 T，基础 KV 为 78T，启用滑窗回收时第二轮额外保留 28 × min(T, 128)。Top-2048 是每次查询的历史读取上限。基础缓存仍需容纳可被后续查询选中的历史位置。</p>
+      <div class="compare-wrap" tabindex="0" role="region" aria-label="GLM 文本主干的逻辑 KV 位置数">
+        <table class="research-compact-table"><thead><tr><th scope="col">场景</th><th scope="col">前缀长度</th><th scope="col">基础 KV</th><th scope="col">第二轮滑窗 KV</th><th scope="col">滑窗合计</th><th scope="col">第二轮若保留全历史</th></tr></thead><tbody>
+          <tr data-loop-audit="glm-cache-64"><th scope="row">短前缀</th><td>64</td><td>4,992</td><td>1,792</td><td>6,784</td><td>6,784</td></tr>
+          <tr data-loop-audit="glm-cache-8192"><th scope="row">长前缀</th><td>8,192</td><td>638,976</td><td>3,584</td><td>642,560</td><td>868,352</td></tr>
+        </tbody></table>
+      </div>
+      <p class="source-note">表格使用单请求的文本主干，只计层与逻辑 KV 位置，扣除了重复引用的第一轮 KV。字节数还取决于 MLA 压缩格式、索引缓存、页分配和并行布局。vLLM 报告的 PCP×DCP 预填充方案关闭了第二轮的滑窗缓存回收。<a href="https://huggingface.co/zai-org/GLM-5.4/blob/e123c583d8cea643b7fec941d9b4b925a4ca4c2b/config.json">智谱配置 e123c58</a> · <a href="https://vllm.ai/blog/2026-12-23-glm54-day0">vLLM 双库注意力与部署说明</a></p>
+
+      <h3 id="dory-loop-budget">Dory 2.0 怎样让一个 checkpoint 服务四档预算？</h3>
+      <p>NVIDIA Dory 2.0 4B 只执行一次输入和输出各 14 个子层，共享的 24 个子层可以执行 1 到 4 轮。这里的子层把 Gated DeltaProduct（GDP）、注意力和 MLP 分开计数。Dory 用当前轮在请求预算中的进度和总轮数共同调节层组，所以两轮请求的末轮和四轮请求的第二轮会收到不同条件。</p>
+      <p>52 个子层里有 6 个全注意力层，其中 3 个在共享块里。逐轮 KV 模式给每次注意力执行保留独立历史。末轮 KV 模式在计算同一 token 时覆盖它先前轮次的条目，后续 token 读取其末轮 KV。固定前缀 8,192 个 token、每层 8 个 KV 头、头维度 128，K 和 V 每个标量占 2 字节，每个注意力缓存为 32 MiB。</p>
+      <div class="compare-wrap" tabindex="0" role="region" aria-label="Dory 各轮数的逻辑推理预算">
+        <table class="research-compact-table"><thead><tr><th scope="col">模型</th><th scope="col">轮数</th><th scope="col">存储子层</th><th scope="col">子层执行</th><th scope="col">逐轮缓存数</th><th scope="col">逐轮 KV（MiB）</th><th scope="col">末轮 KV（MiB）</th><th scope="col">GDP 状态份数</th></tr></thead><tbody>
+          <tr data-loop-audit="dory-depth-1"><th scope="row">Dory 2.0</th><td>1</td><td>52</td><td>52</td><td>6</td><td>192</td><td>192</td><td>23</td></tr>
+          <tr data-loop-audit="dory-depth-2"><th scope="row">Dory 2.0</th><td>2</td><td>52</td><td>76</td><td>9</td><td>288</td><td>192</td><td>34</td></tr>
+          <tr data-loop-audit="dory-depth-3"><th scope="row">Dory 2.0</th><td>3</td><td>52</td><td>100</td><td>12</td><td>384</td><td>192</td><td>45</td></tr>
+          <tr data-loop-audit="dory-depth-4"><th scope="row">Dory 2.0</th><td>4</td><td>52</td><td>124</td><td>15</td><td>480</td><td>192</td><td>56</td></tr>
+        </tbody></table>
+      </div>
+      <p>这里按单请求、未分片的 BF16 张量计算注意力 KV。共享块里的 11 个 GDP 层仍然各存每轮的固定大小状态，表中单独计份数。实际显存还包括权重、工作区和分配器，层执行数也需要结合各子层的 FLOPs 与访存量才能解释延迟。</p>
+      <details>
+        <summary>混合深度训练与深度自蒸馏</summary>
+        <p>报告在最初 3.5T token 只跑一轮，接下来 3.5T 在 1 到 4 轮间均匀抽样，每个微批轮换 10% 的数据并行 rank 强制只跑一轮。混合阶段期望轮数为 0.1 × 1 + 0.9 × 2.5。两阶段按 token 加权，可重算下表的子层执行账本。报告另有 50B token 的长上下文扩展。</p>
+        <div class="compare-wrap"><table class="research-compact-table"><thead><tr><th scope="col">范围</th><th scope="col">混合阶段平均轮数</th><th scope="col">两阶段平均子层执行数</th><th scope="col">相对全程一轮</th></tr></thead><tbody>
+          <tr data-loop-audit="dory-pretrain"><th scope="row">8K 预训练</th><td>2.35</td><td>68.2</td><td>1.31</td></tr>
+        </tbody></table></div>
+        <p>后训练用浅轮数生成轨迹，由下一档轮数在同一前缀给 token 打分。1、2、3 轮学生分别向 2、3、4 轮教师学习。2 和 3 轮教师沿用当前权重，4 轮教师固定在蒸馏起点，教师评分不回传。数学和代码 prompt 上做这一阶段后，作者报告 13 项均分的一轮读数从 38.5 到 43.3。</p>
+      </details>
+      <p class="source-note">NVIDIA 2026-12-22 报告用 NeMo Gym 和 NeMo Evaluator SDK 在同一套评估流程下测量。图 2 中同一 Dory 2.0 checkpoint 的 1 至 4 轮综合均分依次是 43.3、55.0、57.8、58.6。图 8 在 4 轮下另对照两种缓存，末轮 KV 在所列 10 项基准上平均低约 1.4 分。图 3 中跨 13 项基准的四轮与一轮输出长度之比，几何均值为 56%。<a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16/blob/9707c00c3ead134b9aa301a8ee568b03607e25a3/config.json">NVIDIA BF16 配置 9707c00</a> · <a href="https://research.nvidia.com/labs/nemotron/dory2.0/">Dory 2.0 技术报告</a></p>
+      <p>选择线上轮数时，可把所有尝试的生成成本按成功任务数归一化。Dory 报告图 4 用各轮的每 token 成本和实际输入、输出长度估算该指标，并计入失败尝试。在这套设置里，两轮在 13 项中的 10 项比一轮便宜，四轮则有 6 项。具体上线还要校验首 token 时延、并发和输出预算。</p>
+
+      <h3 id="loop-kv-evidence">更多轮次究竟帮了哪个 token？</h3>
+      <p>Gong 与 Wang 的 Loop Behind（2026-11-24）分别改动当前 token 的读出轮次和它读到的历史 KV 深度。在早期 Dory-4B 的 12 项对照中，一轮是 40.5%，完整两轮是 47.7%。当前 token 只跑一轮但读取第二轮历史 KV 时得到 47.3%，恢复了 7.2 个百分点总增益中的 6.8 个。相同的解耦方式在 Ouro-1.4B Base 上表现较差，提前读出依赖跨轮 KV 可以被较早的查询有效使用。</p>
+      <p class="source-note">以上是指定 checkpoint 的推理干预。循环的收益既可能来自当前 token 的额外计算，也可能通过缓存传给后续 token。做对照时应同时记录读出轮数、历史 KV 来源、上下文、输出预算与延迟。<a href="https://xijiegong.com/loopbehind.pdf">Loop Behind，图 2 与表 4</a></p>
+      <details>
+        <summary>离线核算两份配置</summary>
+        <p>只用 Python 标准库。把脚本和配置摘录放在同一目录即可运行。</p>
+        <div class="reading-links"><a href="assets/evidence/loop-depth/check.py" download>下载核算脚本</a><a href="assets/evidence/loop-depth/inputs.json" download>下载固定配置摘录</a></div>
+        <pre class="decision-code"><code>python3 -B check.py</code></pre>
+        <p>在仓库根目录运行以下命令，可以逐行核对页面源文件的数字。</p>
+        <pre class="decision-code"><code>python3 -B docs/evidence/loop-depth/check.py --page src/content/architecture-variants.html</code></pre>
+        <p>配置摘录记录完整模型仓库提交和上游文件的 SHA-256。这里复算执行次数、逻辑缓存和训练阶段的层访问量。基准得分与速度来自各自标注的作者实验。</p>
+      </details>
+      <div class="reading-links"><a href="reasoning-compute.html#reasoning-state-tracking">读出中间状态的本地实验</a><a href="distillation-data.html#on-policy-distillation">学生轨迹上的蒸馏</a><a href="inference-engine.html">推理服务与 KV 账本</a></div>
     </section></div>
     <section class="section" aria-labelledby="analysis-title">
       <div class="section-heading">

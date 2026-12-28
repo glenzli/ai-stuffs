@@ -222,6 +222,16 @@ D'&amp;\longrightarrow(1+S)U_D\qquad(D\to\infty,\ U_D\text{ 固定}).
       </details>
       <p class="source-note">作者用 GPT-2 架构在 C4 受控语料子集上拟合，以留出集 loss 衡量重复收益，并在 OSCAR 上检查趋势。固定计算量的 8.7B 参数实验中，四遍模型的留出 loss 约高 0.5%，以一遍模型为参照。上表只复算有效 token，极限描述拟合式的平台。作者也记录了重复次数很高时留出 loss 回升的实验。用于其他语料混合时，可对齐模型、tokenizer、去重规则和总处理量，比较目标留出集的学习曲线。<a href="https://jmlr.org/papers/volume26/24-1000/24-1000.pdf#page=6">论文 §4</a> · <a href="https://jmlr.org/papers/volume26/24-1000/24-1000.pdf#page=14">§6、图 10</a></p>
     </section></div>
+    <div class="modern-page"><section class="section" aria-labelledby="thoughtful-pretraining">
+      <div class="section-heading"><h2 id="thoughtful-pretraining">同一批文本，还能多学一点吗？</h2></div>
+      <div class="prose book-prose">
+        <p>上一节靠多读几遍来利用有限的语料。TRIP 换了一个做法。读到一段论文的中间时，让一个模型根据已有前文写一条笔记，再让另一个模型带着这条笔记预测接下来的原文。原文每 8 个 token 分成一块。第一块没有前文，仍按通常的方式预测。</p>
+        <p>笔记怎样变得有用？先让预测器练习怎样读笔记，再冻结它，给同一前缀采样多条笔记。实验用真实下一块的平均每 token 对数概率减去长度罚，给每条笔记计分。更新写笔记的模型时，每条奖励要减去同组其他笔记的平均奖励。随后固定写笔记的模型，用它的新笔记继续训练预测器。</p>
+        <figure class="math-block"><div class="math-display" data-math>A_i=r_i-\frac{1}{G-1}\sum_{j\ne i}r_j</div><figcaption>如果三条已经计入长度罚的奖励是 −0.5、−1、−2，三条优势依次是 <code data-method-readout="trip-advantages">1, 0.25, −1.25</code>。第一条仍然有负的绝对奖励，但比另外两条更能帮助预测。</figcaption></figure>
+        <p>Hsieh 等用 Qwen3-4B 在 stat.ML arXiv 语料上做了一轮这种继续预训练。用 4,000 万个不重复的语料 token 达到的验证 NLL，在常规继续预训练的拟合曲线上对应约 7,740 万个，所以得到 <code data-method-readout="trip-multiplier">1.94×</code> 的语料效率比。分子来自拟合曲线。评估 TRIP 时每块采一条笔记，平均条件损失用来估计边缘 NLL 的上界。要比较总 FLOPs、时延或下游能力，还得另测。</p>
+        <p class="source-note"><a href="https://arxiv.org/html/2612.05253v1">Hsieh 等，TRIP，v1（2026-12-03），§3–5、附录 A.4 与 A.8</a>。<a href="reproducibility-lab.html#recent-methods-check">复算语料效率与组内优势</a>。</p>
+      </div>
+    </section></div>
     <div class="modern-page"><section class="section" aria-labelledby="lifetime-flops">
       <div class="section-heading">
         <span class="section-number">PUBLISHED ESTIMATES / LIFETIME COMPUTE</span>

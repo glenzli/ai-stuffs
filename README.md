@@ -2,13 +2,9 @@
 
 [English](README.en.md)
 
-一个中英双语交互式知识库，帮助你从一次预测和参数更新出发，理解模型如何训练、泛化、推理与复现。
-面向想系统补齐原理和工程判断的学习者，以及需要按症状定位问题的模型工程师。
+一本中英双语的交互读物。从一个把符号倒过来的小模型讲起，看看它怎样预测、训练后为何能答对一些题，又为何会在长题上出错。再从同一次训练接到恢复、多卡、后训练和上线推理。
 
-目前包含 **71 个专题、六步学习主线和 22 组已登记的实测来源**，结合可交互的计算演示、
-真实小模型与检索实验，以及固定版本的一手技术资料。既能顺着路线学习，也能搜索具体问题查阅。
-
-![模型工程 Wiki：学习主线与问题定位](docs/assets/model-engineering-guide.jpg)
+全站收录 71 个专题与 22 组已登记实测。正文可以连着读，公式推导、公开模型案例和实验记录也可以单独查阅。
 
 [快速开始](#快速开始) · [怎么读](#怎么读) · [内容范围](#内容范围) · [实验与核验](#实验与核验) · [开发与文档](#开发与文档)
 
@@ -25,7 +21,7 @@ npm run build
 npm run serve
 ```
 
-打开 [中文指南](http://127.0.0.1:4173/training-engineer-guide.html)或 [English guide](http://127.0.0.1:4173/en/training-engineer-guide.html)。可在标题栏切换语言，并保留当前章节和小节位置。
+打开 [中文序言](http://127.0.0.1:4173/training-engineer-guide.html)或 [English introduction](http://127.0.0.1:4173/en/training-engineer-guide.html)。可在标题栏切换语言，并保留当前章节和小节位置。
 本地服务默认监听 `127.0.0.1:4173`，在终端按 `Ctrl+C` 停止。
 
 页面由静态文件组成，公式在构建时排版，搜索与交互在浏览器本地运行。构建后的站点可以直接使用
@@ -37,15 +33,14 @@ npm run serve
 
 | 你想做什么 | 从这里开始 |
 | --- | --- |
-| 建立整体认识，再按自己的问题深入 | [模型工程指南](http://127.0.0.1:4173/training-engineer-guide.html) |
-| 从头走完一次学习过程 | [六步学习路线](http://127.0.0.1:4173/deep-dive.html) |
-| 排查 loss、显存、吞吐或恢复问题 | [问题雷达](http://127.0.0.1:4173/training-engineer-guide.html#radar-title) |
-| 找原始报告、源码、输入与重跑条件 | [实测导航](http://127.0.0.1:4173/deep-dive.html#verified-experiments) |
-| 检查自己是否能算清关键工程口径 | [综合自测](http://127.0.0.1:4173/engineering-check.html) |
+| 开始读正文 | [从一个反转任务开始](http://127.0.0.1:4173/index.html) |
+| 跳到关心的章节 | [全书目录](http://127.0.0.1:4173/deep-dive.html#deep-routes-title) |
+| 排查 loss、显存、吞吐或恢复问题 | [按问题查阅](http://127.0.0.1:4173/training-engineer-guide.html#radar-title) |
+| 找原始报告、源码、输入与重跑条件 | [实测档案](http://127.0.0.1:4173/deep-dive.html#verified-experiments) |
 
-学习主线是：**输入与监督 → 模型前向 → 损失与更新 → 学习与泛化 → 稳定与复现 → 系统与扩展**。
-前四步形成最小学习闭环；之后按任务选择后训练、生成检索或能力应用。每步都有前置、自检和选读，
-不需要一次读完全部页面。
+每章末尾可以翻到前后篇，也可以随时回到目录。
+
+想沿一次请求串起模型计算、概率测量和工具权限，可以并读[《随机鹦鹉解剖学》](https://glenzli.com/dr-stochastic-parrot/stochastic-parrot-anatomy/)。
 
 ## 内容范围
 
@@ -75,18 +70,13 @@ npm run serve
 真实中文检索，以及梯度累积、来源过滤和完整模型缓存续算。报告保留原始预测、误差与失败边界。
 大部分训练与性能结果来自 CPU；耗时和保存张量引用量不直接等同 GPU 吞吐或显存峰值。
 
-### 不训练模型，先检查与重算
+### 离线验收
 
 ```bash
-# 核对源码、页面映射和实验来源，生成网页
-npm run check
-
-# 核对登记的报告、下载包、哈希与来源关系
-npm run test:provenance
-
-# 一份只用 Python 标准库的机制核验：输出门、17 项导数和 KV 反例
-python3 artifacts/gated-attention-20261030T125431Z/check-mechanisms.py
+npm run check:offline
 ```
+
+安装构建依赖后，这条命令会用随仓库保存的输入复算例子，并核对中英文页面、下载文件和实验归档。已有本地 PyTorch 环境时，可加 `-- --with-pytorch` 重跑首 token 回放、权重置零与跨 rank 恢复。各项详情见[离线复算索引](docs/evidence/README.md)。
 
 `src/experiment-sources.json` 登记当前 22 组实测来源。页面提供原始报告、源码与工件包、
 SHA-256 校验及独立重跑条件；构建会在来源缺失或校验不符时停止。
@@ -137,7 +127,7 @@ dist/                        生成的网站
 
 ## 常见问题
 
-- **打开后不是总指南？** `/` 对应第一步学习页；总入口是 `/training-engineer-guide.html`。
+- **从哪里开始读？** `/` 打开正文第一章，`/training-engineer-guide.html` 打开序言。
 - **修改后页面没有更新？** 重新构建并刷新浏览器；本地预览命令不监听源码变化。
 - **4173 端口已占用？** 可以运行 `python3 -m http.server 4174 --bind 127.0.0.1 --directory dist`，并把访问地址改为 4174。
 - **构建提示缺少实验来源？** 保留仓库跟踪的工件与目录层级，按错误中的路径、哈希和复现指南核对；新结果通过候选采纳，不直接覆盖旧记录。

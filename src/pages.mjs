@@ -45,16 +45,16 @@ export const pages = [
   {
     "slug": "deep-dive",
     "file": "deep-dive.html",
-    "title": "六步学习路线 · 模型工程 Wiki",
-    "description": "从输入、模型、损失到真实学习、复现和系统扩展的六步路线，附前置、自检与选读。",
+    "title": "目录与实测档案 · 模型工程 Wiki",
+    "description": "按顺序翻阅正文，或直接查阅感兴趣的章节、技术专题与实验记录。",
     "bodyPage": "deep",
     "styles": [
       "deep-dive"
     ],
     "features": [],
     "footer": [
-      "六步学习路线",
-      "连起一次学习，再按问题深入机制、系统与任务。"
+      "目录与实测档案",
+      "实验档案收录报告、输入、源码与重跑说明。"
     ]
   },
   {
@@ -92,8 +92,8 @@ export const pages = [
   {
     "slug": "index",
     "file": "index.html",
-    "title": "模型工程 Wiki：一次学习的全貌",
-    "description": "从输入、模型预测、监督目标到参数更新，连接实际学习与泛化的第一步。",
+    "title": "从一个反转任务开始 · 模型工程 Wiki",
+    "description": "给模型三个符号，看看它怎样表示输入、猜下一个符号，以及怎样根据答案更新权重。",
     "bodyPage": "home",
     "styles": [
       "home"
@@ -102,8 +102,8 @@ export const pages = [
       "home"
     ],
     "footer": [
-      "模型工程：一次学习的全貌",
-      "沿输入、目标、损失与更新，理解模型如何学习。"
+      "从一个反转任务开始",
+      "输入、预测与训练信号"
     ]
   },
   {
@@ -330,8 +330,8 @@ export const pages = [
   {
     "slug": "training-engineer-guide",
     "file": "training-engineer-guide.html",
-    "title": "训练工程师指南 · 模型工程 Wiki",
-    "description": "六步学习主线、问题雷达、七个工程契约与按需专题查阅。",
+    "title": "序言 · 模型工程 Wiki",
+    "description": "从小模型的两次预测开始，读懂一次训练，再看到它怎样接续、扩展和服务请求。",
     "bodyPage": "guide",
     "styles": [
       "guide"
@@ -341,8 +341,7 @@ export const pages = [
       "site-index"
     ],
     "footer": [
-      "训练工程师指南",
-      "识别契约，选择证据，定位层次，再动手调参。"
+      "模型工程"
     ]
   },
   {

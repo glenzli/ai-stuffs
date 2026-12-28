@@ -54,11 +54,33 @@ test("built reading routes and all local authored links resolve to pages and anc
     if (url.origin !== "http://127.0.0.1:4173") continue;
     const target = url.pathname.slice(1) || "index.html";
     if (!ids.has(target)) {
-      assert.ok(target.startsWith("assets/experiments/") && "download" in attrs(link), `${file}: ${url.pathname}`);
+      assert.ok(/^assets\/(?:experiments|evidence)\//.test(target) && "download" in attrs(link), `${file}: ${url.pathname}`);
       await readFile(`dist/${target}`);
       continue;
     }
     if (url.hash) assert.ok(ids.get(target).has(decodeURIComponent(url.hash.slice(1))), `${file}: ${url.pathname}${url.hash}`);
+  }
+});
+
+test("short self-checks are folded into the explanation they use in both editions", () => {
+  for (const [file, section, marker] of [
+    ["training.html", "packet-title", "eos-target"],
+    ["engineering.html", "budget-title", "loss-denominator"],
+    ["inference-engine.html", "sim-title", "cache-positions"],
+  ]) {
+    for (const prefix of ["", "en/"]) {
+      const route = prefix + file;
+      const matches = walk(built.get(route), node => attrs(node)["data-reading-check"] === marker);
+      assert.equal(matches.length, 1, route);
+      const [check] = matches;
+      assert.equal(check.tagName, "details", route);
+      assert.ok(!("open" in attrs(check)), route);
+      assert.ok(hasAncestor(check, node => node.tagName === "section" && attrs(node)["aria-labelledby"] === section), route);
+      const [summary, answer] = check.childNodes.filter(node => node.tagName);
+      assert.equal(summary.tagName, "summary", route);
+      assert.equal(answer.tagName, "p", route);
+      assert.ok(text(summary).trim() && text(answer).trim(), route);
+    }
   }
 });
 
@@ -92,35 +114,54 @@ test("English topics keep the same anchors, equations, and evidence as their Chi
   }
 });
 
-test("guide starts with learning and problem lookup; advanced collections are optional", () => {
-  const root = built.get("training-engineer-guide.html");
-  const ordered = walk(root, node => attrs(node).id).map(node => attrs(node).id);
-  assert.ok(ordered.indexOf("guide-learn") < ordered.indexOf("learning-mainline"));
-  assert.ok(ordered.indexOf("learning-mainline") < ordered.indexOf("radar-title"));
-  assert.ok(ordered.indexOf("radar-title") < ordered.indexOf("exact-mechanics-route"));
-  for (const id of ["exact-mechanics-route", "computation-chains-route", "decision-chains-route", "learning-dynamics-route"]) {
-    const section = byId(root, id).parentNode.parentNode;
-    const collection = walk(section, node => hasClass(node, "exact-route-list"))[0];
-    assert.ok(collection, id);
-    assert.ok(hasAncestor(collection, node => node.tagName === "details" && hasClass(node, "guide-reference") && !("open" in attrs(node))), id);
+test("the prologue opens with saved predictions and leaves lookup tools available", () => {
+  const predictions = ["test", "length"].flatMap(split => {
+    const example = parse(learningExampleMarkup(learningRunSnapshot, { seed: 11, split }));
+    const snippets = walk(example, node => node.tagName === "code");
+    return [text(snippets[0]), text(snippets[3])];
+  });
+  for (const prefix of ["", "en/"]) {
+    const root = built.get(prefix + "training-engineer-guide.html");
+    const prologue = byId(root, "learning-mainline");
+    assert.deepEqual(walk(prologue, node => node.tagName === "code").map(text), predictions);
+    const entries = byId(root, "guide-learn");
+    assert.deepEqual(walk(entries, node => node.tagName === "a").map(link => attrs(link).href),
+      ["index.html", "deep-dive.html#deep-routes-title"]);
+    const tools = byId(root, "guide-lookup");
+    assert.equal(tools.tagName, "details");
+    assert.ok(!("open" in attrs(tools)));
+    for (const id of ["radar-title", "index-title", "exact-mechanics-route", "computation-chains-route", "decision-chains-route", "learning-dynamics-route", "companion-reading"]) {
+      assert.ok(hasAncestor(byId(root, id), node => node === tools), id);
+    }
   }
 });
 
-test("guide and detailed route share six steps with a real learning result in the first four", () => {
-  assert.deepEqual(learningPath.slice(0, 4).map(step => step.href), ["index.html", "transformer-lab.html", "training.html", "learning-run.html"]);
-  assert.equal(learningPath.length, 6);
-  for (const file of ["training-engineer-guide.html", "deep-dive.html"]) {
-    const root = built.get(file), path = walk(root, node => hasClass(node, "learning-path"))[0];
-    const steps = path.childNodes.filter(node => node.tagName === "li");
-    assert.equal(steps.length, 6, file);
-    assert.deepEqual(steps.map(node => attrs(walk(node, n => n.tagName === "h3")[0].childNodes.find(n => n.tagName === "a")).href), learningPath.map(step => step.href));
-  }
-  for (let i = 0; i < learningPath.length; i++) {
-    const root = built.get(learningPath[i].href), continuation = walk(root, node => attrs(node)["aria-label"] === "学习主线前后篇")[0];
-    assert.ok(continuation, learningPath[i].href);
-    const targets = walk(continuation, node => node.tagName === "a").map(node => attrs(node).href);
-    if (i) assert.ok(targets.includes(learningPath[i - 1].href));
-    assert.ok(targets.includes(i + 1 < learningPath.length ? learningPath[i + 1].href : "deep-dive.html#learning-branches"));
+test("both contents pages match the chapter titles and the continuous reading order", () => {
+  const expected = ["index.html", "transformer-lab.html", "training.html", "learning-run.html",
+    "model-artifacts.html", "engineering.html", "posttraining.html", "inference-engine.html"];
+  assert.deepEqual(learningPath.map(chapter => chapter.href), expected);
+  for (const prefix of ["", "en/"]) {
+    const toc = built.get(prefix + "deep-dive.html");
+    const contents = walk(toc, node => hasClass(node, "learning-path"))[0];
+    const items = contents.childNodes.filter(node => node.tagName === "li");
+    assert.deepEqual(items.map(node => attrs(node).id), learningPath.map(chapter => "learn-" + chapter.id));
+    items.forEach((item, index) => {
+      const chapter = expected[index];
+      const root = built.get(prefix + chapter);
+      const titleLink = walk(item, node => node.tagName === "h3")[0].childNodes.find(node => node.tagName === "a");
+      assert.equal(attrs(titleLink).href, chapter);
+      assert.equal(text(titleLink).trim(), text(walk(root, node => node.tagName === "h1")[0]).trim());
+      assert.equal(walk(item, node => node.tagName === "a").length, 1, chapter);
+      const further = walk(toc, node => attrs(node)["data-chapter-references"] === learningPath[index].id)[0];
+      assert.deepEqual(walk(further, node => node.tagName === "a").map(link => attrs(link).href),
+        learningPath[index].further.map(([href]) => href), chapter);
+      const continuation = walk(root, node => attrs(node)["data-book-navigation"] === "chapter")[0];
+      const chapterLinks = walk(continuation, node => node.tagName === "a").map(attrs);
+      assert.equal(chapterLinks.find(link => link.rel === "prev").href, expected[index - 1] ?? "training-engineer-guide.html");
+      assert.equal(chapterLinks.find(link => link.rel === "next")?.href, expected[index + 1]);
+      assert.ok(chapterLinks.some(link => link.href === "deep-dive.html"));
+      if (index === expected.length - 1) assert.ok(chapterLinks.some(link => link.href === "deep-dive.html#learning-branches"));
+    });
   }
 });
 

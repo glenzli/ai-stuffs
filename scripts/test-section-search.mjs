@@ -16,6 +16,9 @@ const search = createWikiSearch(pageEntries);
 
 test("recent evidence queries lead directly to their sections", () => {
   const expected = new Map([
+    ["check:offline", "reproducibility-lab.html#offline-checks"],
+    ["上线回放", "inference-engine.html#serving-replay"],
+    ["serving replay", "inference-engine.html#serving-replay"],
     ["评估预算", "paired-evaluation.html#pe-budget-allocation"],
     ["MoE 专家容量", "architecture-variants.html#moe-routing-capacity"],
     ["检查点 位置", "activation-checkpointing.html#checkpoint-placement"],
@@ -35,6 +38,11 @@ test("recent evidence queries lead directly to their sections", () => {
     ["流匹配", "generation-mechanisms.html#flow-matching"],
     ["RAG 证据链", "retrieval-project.html#rag-evidence-chain"],
     ["RAG证据链", "retrieval-project.html#rag-evidence-chain"],
+    ["TRIP", "scaling-laws.html#thoughtful-pretraining"],
+    ["FLUNG", "generation-mechanisms.html#flung-text-flow"],
+    ["Olmo 因果路由", "architecture-variants.html#olmo-causal-routing"],
+    ["LoD Attention", "attention-kernels.html#lod-attention"],
+    ["Reader Outcome Rewards", "model-evaluation.html#reader-outcome-rewards"],
   ]);
   for (const [query, href] of expected) {
     assert.equal(search(query)[0]?.href, href, query);

@@ -125,7 +125,7 @@ for (const slug of slugs) {
 
 const authoredIds = new Map();
 for (const [file, source] of authoredPages) {
-  const root = parseFragment(source.replaceAll("{{learningPathDetailed}}", renderLearningPath(true)));
+  const root = parseFragment(source.replaceAll("{{readingContents}}", renderLearningPath()));
   const ids = new Set();
   const visit = node => {
     const id = node.attrs?.find(item => item.name === "id")?.value;

@@ -1,41 +1,21 @@
-<section class="page-intro">
+<section class="page-intro book-chapter-intro">
       <div>
-        <p class="eyebrow">ARCHITECTURE / INFERENCE ENGINE</p>
-        <h1>自回归推理的两个阶段：<span class="accent-text">prefill 与 decode</span></h1>
-        <p class="lede">
-          标准全因果 Attention 的 prompt 可以并行计算并写入 KV Cache；常规 decode 每轮每请求输入一个新 token，并读取此前可见位置的 K/V。
-          prefill 与 decode 的计算形态不同，瓶颈还取决于 batch、序列长度、结构与硬件。
-        </p>
+        <h1>模型怎样把答案写出来？</h1>
+        <p class="lede">把 <code>A B C SEP</code> 交给训练好的模型。题目已经完整给出，可以一起读完。它写下 <code>C</code> 后，才能根据这个新符号继续猜 <code>B</code>。服务端把第一次处理题目叫作 prefill，把后来逐 token 接着写叫作 decode。已经读过的位置会把 K 和 V 留在缓存里，供后面的计算使用。</p>
       </div>
-      <aside class="intro-aside">
-        <p class="micro-label">KV Cache 是什么</p>
-        <p>KV Cache 保存推理中已处理位置的 K/V，按层、head 和序列位置组织。后续 token 可复用这些状态，减少重复计算。</p>
-      </aside>
     </section>
 
     <section class="section compact" aria-labelledby="phase-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">01</span>
-          <h2 id="phase-title">prefill 与 decode 怎样计算</h2>
+          <h2 id="phase-title">发出第一个 token 之后</h2>
         </div>
-        <p class="section-note">同一组权重，处理 token 的方式不同：prefill 并行吃整段 prompt，decode 逐个追加。</p>
       </div>
 
-      <div class="phase-compare">
-        <article>
-          <span class="tag tag-teal">PREFILL</span>
-          <h3>一次并行处理整段 prompt</h3>
-          <p>所有 prompt token 同时经过各层，计算 self-attention；输出最后位置的 logits，同时缓存每一层的 K/V。通常更偏 compute-bound，决定 TTFT 的主体。</p>
-          <code>tokens_compute = prompt_length</code>
-        </article>
-        <div class="phase-arrow" aria-hidden="true">→</div>
-        <article>
-          <span class="tag tag-coral">DECODE</span>
-          <h3>输入上轮 token，预测下一个</h3>
-          <p>首 token 由 prefill 的最后位置 logits 采样。decode 将它作为下一次输入，逐层计算新 Q/K/V、读取历史 KV 并追加本位置的 K/V，再预测后一个 token。小 batch 常受权重与 KV 读取带宽限制。</p>
-          <code>new_tokens = 1 per decode step</code>
-        </article>
+      <div class="prose book-prose">
+        <p>把 <code>BOS A B C SEP</code> 的五个位置一起送进模型。同一层内，它们可以并行计算，注意力仍遵守因果掩码。每层留下五个位置的 K/V，最后一层的结果经过输出头，从 <code>SEP</code> 位置的 logits 里挑出第一个答案。假设这次选到了 <code>C</code>，它已经可以发给用户，缓存仍只有五个位置。</p>
+        <p>等下一次 forward 把刚选出的 <code>C</code> 读进去，模型才会为它逐层算 Q/K/V、读取历史 KV，并把它的 K/V 追加到第六个位置。然后根据这一位置的分数选出 <code>B</code>。题目里也有一个 <code>C</code>，但两处位置和可见的前文不同，各自的缓存内容也可能不同。</p>
+        <p>接着用同样的方式选出 <code>A</code> 和 <code>EOS</code>。一旦选中 <code>EOS</code> 就停，结束符本身没再经过 forward。这条轨迹处理了八个位置，选出了三个内容符号和一个结束符。从客户端计时，发出请求到收到第一个符号的时间是 TTFT。之后的出字间隔能看出回答写得是否平稳。</p>
       </div>
 
       <div class="latency-strip">
@@ -48,10 +28,9 @@
     <section class="section" aria-labelledby="sim-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">02</span>
-          <h2 id="sim-title">走一遍 prefill → decode</h2>
+          <h2 id="sim-title">在面板里走两步</h2>
         </div>
-        <p class="section-note">下面按 forward 步骤展示输入位置数、已生成 token 数和缓存长度。</p>
+        <p class="section-note">把刚才的五个输入位置换成面板默认的 1,024 个。先执行 prefill，再生成一个 token，看看缓存在哪一步变长。</p>
       </div>
 
       <div class="prefill-lab">
@@ -100,16 +79,21 @@
           </div>
         </div>
       </div>
+      <details class="guide-reference" data-reading-check="cache-positions">
+        <summary>第一个 token 发出去时，缓存有多长？</summary>
+        <p>还是 1,024 个位置。prefill 用 prompt 最后一格的 logits 选出了第一个 token。下一次 forward 才把这个 token 喂进去，缓存随之变成 1,025 个位置。</p>
+      </details>
     </section>
 
     <section class="section" aria-labelledby="kv-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">03</span>
           <h2 id="kv-title">KV Cache 占多少显存？</h2>
         </div>
         <p class="section-note">标准 MHA 每层保存 K 与 V。GQA/MQA 让多个 query heads 共享 KV heads，缓存按共享后的数量计算。下面假设各层配置相同、K/V 的 head dim 相同、每请求保留 S 个位置且不跨层共享；滑窗、MLA、层间共享及量化元数据需另算。</p>
       </div>
+
+      <div class="prose book-prose"><p>现在算刚才追加的一个位置要留多少空间。用面板默认配置，32 层各留一份 K 和 V，每份有 8 个 KV 头，每头 128 个数，每个数 2 字节。乘起来是 128 KiB。假如同时有四条序列、每条都已经处理了 4,096 个位置，光这些 KV 就占 2 GiB。换成 32 个 KV 头的 MHA，可以直接看到这一项怎样随着头数放大。</p></div>
 
       <div class="kv-calculator">
         <div class="kv-controls">
@@ -153,79 +137,35 @@
     <section class="section" aria-labelledby="bottleneck-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">04</span>
-          <h2 id="bottleneck-title">Attention 的计算量与数据访问量</h2>
+          <h2 id="bottleneck-title">长上下文慢在哪里？</h2>
         </div>
         <p class="section-note">大 O 记号帮助看增长趋势，但真实延迟还受内存层次、kernel、batch 与序列调度影响。</p>
       </div>
 
-      <div class="cost-compare">
-        <article>
-          <span>PREFILL</span>
-          <h3>更多是并行矩阵乘</h3>
-          <p>投影与 MLP 是大的矩阵乘，GPU 利用率高；self-attention 的 token 交互项随 S² 增长。长 prompt 是吞吐与 TTFT 的主要压力。</p>
-          <code>attention interaction ≈ O(S² d)</code>
-        </article>
-        <article>
-          <span>DECODE</span>
-          <h3>每步算得少，却要搬很多 KV</h3>
-          <p>单 token 的 Q 很小，历史 K/V 读取量随 S 增长。GPU 可能更多在等内存带宽，而不是算术单元；批处理可提高总吞吐但增加缓存。</p>
-          <code>KV read ≈ O(S · L · Hkv · dhead)</code>
-        </article>
-        <article>
-          <span>WEIGHTS</span>
-          <h3>每步都要过全部层</h3>
-          <p>decode 每生成一个 token 都要遍历 L 层投影、MLP/MoE 与最终 head。权重读取通常占固定大块成本，MoE 可减少每 token 的专家计算但增加路由。</p>
-          <code>layers = L every token</code>
-        </article>
+      <div class="prose book-prose">
+        <p>比较 1K 和 4K 的同一类请求。对完整因果注意力，输入长约四倍，prefill 要算的位置配对数约为原来的十六倍，注意力交互项为 <code>O(S² d)</code>。这时投影和 MLP 能把很多位置放在大矩阵里同时算。</p>
+        <p>进入 decode 之后，每个新位置只发一组查询，却还要读之前的 KV。缓存长度从 1K 变成 4K，每步历史 KV 的读取量约为原来的四倍，量级是 <code>O(S · L · Hkv · dhead)</code>。无论历史有多长，新位置依然要过全部层和输出头。小批次可能主要受权重与 KV 的读取带宽限制。增大批次有机会摊薄权重读取的成本，同时也会增加活跃 KV。MoE 还要计入专家选择和路由。</p>
       </div>
     </section>
 
     <section class="section" aria-labelledby="serving-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">05</span>
-          <h2 id="serving-title">真实 serving 系统在做什么</h2>
+          <h2 id="serving-title">第二个请求来了</h2>
         </div>
-        <p class="section-note">这些方法主要改进请求调度、缓存管理和执行效率。</p>
       </div>
 
-      <div class="serving-grid">
-        <article>
-          <span>CONTINUOUS BATCHING</span>
-          <h3>每轮动态补请求</h3>
-          <p>一个请求结束后立刻释放槽位，不等整批结束。prefill 与 decode 请求可以交错调度，提高 GPU 利用率。</p>
-        </article>
-        <article>
-          <span>PAGED ATTENTION</span>
-          <h3>KV 分页，避免预留巨大连续空间</h3>
-          <p>把每条序列的 KV 切成块，按需分配与回收。减少内存碎片和过度预留，也方便连续批处理与共享 prefix。</p>
-        </article>
-        <article>
-          <span>PREFIX CACHE</span>
-          <h3>相同系统提示或文档前缀复用 KV</h3>
-          <p>还必须匹配实际前缀 token/模态输入及其顺序、模型与 adapter 权重、位置和 attention 配置等缓存键；只比较用户文本不够。命中缓存能省前缀计算，但存储、淘汰与权限隔离仍需设计。</p>
-        </article>
-        <article>
-          <span>CHUNKED PREFILL</span>
-          <h3>把长 prompt 切片调度</h3>
-          <p>长输入分轮处理，正在 decode 的请求可更早得到执行机会。<a href="#prefill-stalls">看首 token 与最长出字间隔怎样变化</a></p>
-        </article>
-        <article>
-          <span>SPECULATIVE DECODE</span>
-          <h3>小模型猜，大模型验</h3>
-          <p>用 draft 模型提出多个 token，再由目标模型并行验证接受。收益取决于接受率、验证成本和草稿模型的额外计算。</p>
-        </article>
-        <article>
-          <span>KV QUANTIZATION</span>
-          <h3>更少 bytes，更多误差</h3>
-          <p>FP8/INT8 缓存可减少带宽与显存，但可能影响长上下文质量；还要注意 scale、分组与 kernel 支持。</p>
-        </article>
+      <div class="prose book-prose">
+        <p>假设服务里正在生成一段回答，此时又来了个很长的问题。连续批处理可以在迭代之间接纳新请求。如果整段新输入都排到这一轮，旧请求就可能隔很久才发下一个 token。把长输入拆成几块，可以每轮处理一些，并让旧请求继续写。<a href="#prefill-stalls">下面的双请求算例</a>用同样的总工作量算出了不同的最长停顿和首 token 等待时间。</p>
+        <p>接纳请求还要有地方放 KV。Paged Attention 按块分配，短请求停下时就可以回收它独占的块。若两个请求的开头都附了同一份文档，后一个请求还能直接用已算好的前缀块。复用时要核对实际 token 或模态输入及其顺序、模型和 adapter 版本，以及位置与注意力设置。共享块还要考虑何时回收和哪些请求有权使用。<a href="#serving-schedule">三请求面板</a>可以逐轮追踪哪些位置重新算了、哪些复用了。</p>
+        <p>如果主要瓶颈在单条请求的逐步生成，还可以让一个草稿模型先猜几个 token，再交给目标模型并行验证。这种推测解码要看猜中多少、额外的草稿和验证有多贵。如果主要成本是缓存的读写和占用，可以用 FP8 或 INT8 存 KV，再用实际长上下文任务检查误差，同时核对缩放与分组格式和 kernel 是否匹配。</p>
       </div>
     </section>
 
-    <div class="modern-page"><div class="reading-links"><a href="position-cache.html#cache-equivalence">缓存前后 logits 是否一致</a><a href="position-cache.html#padding-real">完整模型的左右填充与下一位置 logits</a><a href="decoding-algorithms.html">下一 token 怎样被选出来</a><a href="attention-kernels.html">分块 Attention 的归一化账本</a></div></div>
-    <div class="modern-page"><section class="section" aria-labelledby="serving-schedule"><div class="section-heading"><span class="section-number">06 / MULTIPLE REQUESTS</span><h2 id="serving-schedule">请求不断到来，计算和缓存怎样分配？</h2></div>
+<details class="guide-resources">
+  <summary>连续批处理与缓存细节</summary>
+    <div class="modern-page"><div class="reading-links"><a href="position-cache.html#cache-equivalence">缓存前后 logits 是否一致</a><a href="position-cache.html#padding-real">完整模型的左右填充与下一位置 logits</a><a href="decoding-algorithms.html">下一 token 怎样被选出来</a><a href="attention-kernels.html">分块 Attention 的归一化账本</a><a href="attention-kernels.html#lod-attention">LoD 怎样用摘要读 KV</a></div></div>
+    <div class="modern-page"><section class="section" aria-labelledby="serving-schedule"><div class="section-heading"><h2 id="serving-schedule">三个请求，两个槽位</h2></div>
       <div class="prose"><p>静态波次等待当前一组全部结束，再接纳下一组；连续批处理允许在迭代边界加入新请求。分块 prefill 让长输入分几轮处理，可与 decode 共享调度预算。预算单位与优先级由具体系统定义。</p></div>
       <div class="experiment"><div class="experiment-head"><h3>三请求与四 token 缓存块</h3><span class="assumption">逻辑 tick · 最多 2 个活动请求</span></div><div class="experiment-body"><div class="experiment-controls"><label><span>物理块总容量</span><select data-ss-capacity><option>3</option><option>4</option><option selected>6</option><option>8</option><option>12</option></select></label><label><span>每 tick 新计算位置预算</span><select data-ss-budget><option>2</option><option>4</option><option selected>8</option><option>16</option></select></label><label><span>单请求 prefill 块上限</span><select data-ss-chunk><option>1</option><option>2</option><option selected>4</option><option>8</option></select></label><label><span>接纳方式</span><select data-ss-mode><option value="continuous">连续接纳</option><option value="wave">静态波次</option></select></label><label class="check-control"><input type="checkbox" data-ss-prefix checked><span>预热并共享一个完整前缀块</span></label><div class="step-actions"><button type="button" class="button" data-ss-prev>上一轮</button><button type="button" class="button button-primary" data-ss-next>下一轮</button><button type="button" class="button" data-ss-reset>重置</button></div></div><div class="experiment-view" aria-live="polite"><div class="metric-row"><div><span>轮次</span><strong data-ss-step></strong></div><div><span>已计算位置</span><strong data-ss-computed></strong></div><div><span>已复用位置</span><strong data-ss-reused></strong></div></div><p>峰值已占用块：<strong data-ss-peak></strong>；当前预留容量（含共享块）：<strong data-ss-reserved></strong></p><div class="cache-pages" data-ss-blocks></div><div class="compare-wrap"><table><thead><tr><th>请求</th><th>到达 tick</th><th>状态</th><th>输入已处理</th><th>输出已采样</th><th>活动 KV 位置</th><th>首 token 等待</th><th>完成耗时</th></tr></thead><tbody data-ss-rows></tbody></table></div><ol class="evidence-trace" data-ss-log></ol></div></div><p class="experiment-caption">A:(到达0,输入8,输出4)，B:(1,8,3)，C:(2,4,2)；A/B 共享前4个 token。FIFO 接纳，decode 优先，每请求每轮至多一个 decode；输出长度预先固定。缓存达到 P+G−1，完成后释放私有块。</p></div>
       <div class="prose"><p>为了避免小容量下出现无可分配块的僵持，面板在接纳时为请求的已知最大长度预留容量额度，但物理块仍随 token 按需分配；预留额度与已占用块分别显示。真实引擎可能采用抢占、交换或重算等策略，本例没有实现这些策略，也没有把 tick 换算为毫秒。</p><p>开启前缀时，预热块占一个物理块，生成它的先前成本不计入本队列。它只在 A/B 活跃时有活动引用，两个请求结束后仍作为可复用缓存保留。这里不继续缓存新产生的私有块，不模拟 LRU 驱逐或多租户哈希。</p></div>
@@ -240,7 +180,7 @@
           <tr data-prefill-case="chunk-2"><th scope="row">每次 2 个输入位置，与 decode 同轮</th><td>12</td><td>3 / 3 / 3 / 3</td><td>3</td></tr>
         </tbody></table></div>
       <p>三行的旧请求都在 <strong data-prefill-readout="makespan">12 ms</strong> 完成，平均每个后续 token 相隔 <strong data-prefill-readout="mean-gap">3 ms</strong>。把 prefill 分成更小的块，旧请求的最长停顿缩短，新请求则更晚收到首 token。平均值会把这些不同的出字节奏折成同一个数。</p>
-      <details class="math-derivation"><summary>按两项时延预算倒推可用块长</summary>
+      <details class="math-derivation"><summary>块长怎么定？</summary>
         <p>设输入共 P 个位置，旧请求还需生成 M 个 token，均至少为 1。每轮最多取 C 个输入位置，旧请求未完成时一起做一次 decode。取 1≤C≤P，每个 prefill 位置耗时 a&gt;0，每次 decode 耗时 b&gt;0。第一轮的块达到最大长度，旧请求未结束前每轮都有输出。新请求完成 prefill 前，最多插入 min(M,⌈P/C⌉) 次 decode。</p>
         <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
         \mathrm{ITL}_{\max}&amp;=a C+b,\\
@@ -252,7 +192,7 @@
       <details><summary>离线复算两条请求的时间线</summary><pre class="decision-code"><code>python3 -B docs/evidence/prefill-stalls/check.py</code></pre></details>
     </section>
 
-    <section class="section" aria-labelledby="kv-sharing"><div class="section-heading"><span class="section-number">07 / CACHE OWNERSHIP</span><h2 id="kv-sharing">共享前缀为什么需要引用、版本和回收规则？</h2></div>
+    <section class="section" aria-labelledby="kv-sharing"><div class="section-heading"><h2 id="kv-sharing">谁还在用这块 KV？</h2></div>
       <div class="concept-pairs"><div><h3>匹配的是完整计算条件</h3><p>同样文本未必同样 token。模型版本、adapter、位置、模态输入和缓存隔离信息都可能影响键；块内容还依赖此前前缀。命中前必须确认上下文计算条件兼容。</p></div><div><h3>释放引用与驱逐是两步</h3><p>请求结束可以减少引用计数。引用为零的块可被保留为缓存，也可被回收覆盖；仍被其他请求使用的块不能直接覆盖。</p></div><div><h3>共享块应保持不可变</h3><p>完整前缀块可供多个请求只读使用。分支继续生成需要私有尾块；如果系统允许共享未满尾块，写入前通常需要复制或其他隔离机制。</p></div><div><h3>缓存省去什么</h3><p>命中的前缀 K/V 可复用，后续 query 仍要读取相关历史状态。Prefix cache 节省的主要是相同前缀的重复 prefill；实际时延还取决于查找、搬运和剩余计算。</p></div></div>
       <div class="reading-links"><a href="decoding-algorithms.html">生成输出与缓存边界</a><a href="tensor-layout.html">逻辑位置与物理存储</a><a href="engineering-check.html">综合检查：输出比缓存多一位</a></div>
     </section>
@@ -289,13 +229,38 @@
       <div class="reading-links"><a href="position-cache.html#cache-equivalence">缓存前后的 logits 对照</a><a href="performance-analysis.html#distserve-attainment">首 token 达标率的实测复算</a></div>
     </section>
     </div>
-    <section class="section next-lesson">
-      <div>
-        <p class="eyebrow">BACK TO THE SYSTEM</p>
-        <h2>把权重、KV、batch 与训练并行放回同一张资源账本。</h2>
+</details>
+    <section class="section compact" aria-labelledby="serving-replay">
+      <div class="section-heading"><h2 id="serving-replay">同一个模型，答案从哪一步变了？</h2></div>
+      <div class="prose book-prose">
+        <p>假设训练验收时问过「模型训练」，接到服务里，同一句话却得到了另一段输出。我们用<a href="text-training-project.html#tp-delivery">中文小模型的归档权重</a>在本地回放这件事。用户输入、checkpoint 和 tokenizer 都一样，只让请求模板在末尾多写一个换行（LF）。</p>
+        <p>两次实际送进模型的 ID 在第 <code data-serving-replay="input-difference">5</code> 个位置分开。原输入到这里已经结束，带换行的输入还有一个 <code>13</code>。再看第 <code data-serving-replay="output-difference">1</code> 个新 token，单是这一步，词表里得分最高的 ID 就换了。</p>
       </div>
-      <div class="next-actions">
-        <a class="button" href="transformer-anatomy.html">回看权重公式</a>
-        <a class="button button-primary" href="engineering.html">进入训练工程 →</a>
+      <div class="modern-page" style="max-width: 46rem">
+        <div class="compare-wrap" role="region" aria-label="原请求与末尾追加换行的推理记录" tabindex="0">
+          <table style="min-width: 0; table-layout: fixed; overflow-wrap: anywhere">
+            <thead><tr><th scope="col">回放读数</th><th scope="col">原模板</th><th scope="col">末尾多一个 LF</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">输入 ID（含 BOS）</th><td><code data-serving-replay="reference-ids">1, 379, 380, 329</code></td><td><code data-serving-replay="newline-ids">1, 379, 380, 329, 13</code></td></tr>
+              <tr><th scope="row">首个生成 ID</th><td><code data-serving-replay="reference-top">287</code></td><td><code data-serving-replay="newline-top">233</code></td></tr>
+              <tr><th scope="row">首步最高 logit</th><td><code data-serving-replay="reference-logit">7.558124</code></td><td><code data-serving-replay="newline-logit">6.291388</code></td></tr>
+              <tr><th scope="row">首步前两名分差</th><td><code data-serving-replay="reference-margin">0.749161</code></td><td><code data-serving-replay="newline-margin">0.702780</code></td></tr>
+              <tr><th scope="row">输出开头八个字符</th><td><code lang="zh-CN" data-no-translate data-serving-replay="reference-text">目标答的检环原。</code></td><td><code lang="zh-CN" data-no-translate data-serving-replay="newline-text">查复、数据、测、</code></td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
+      <div class="prose book-prose">
+        <p>这是 seed 11 完成 800 次更新后的 checkpoint，用单线程 CPU、FP32 和不屏蔽词表的贪心解码。两次都生成了上限 48 个 token，未生成 EOS。原模板的输出和训练归档逐 token 一致。排查这类回归时，先比服务最终送进模型的 ID。只要输入已经不同，就先查模板和分词。输入一致时，再拿同一前缀下的首步 logits 接着查缓存、精度或解码设置。</p>
+        <details class="guide-reference">
+          <summary>如果输入 ID 一致，多少数值误差会换掉第一名？</summary>
+          <p>在同一前缀下，若每个 logit 的绝对误差最多为 ε，最高分最多掉 ε，其余分数最多涨 ε。原先前两名的分差严格大于 2ε，这一步的贪心选择就会保留。比如只有 <code>1.000</code> 和 <code>0.990</code> 两个分数，误差上界取 <code>0.006</code>，原分差 <code data-serving-replay="toy-gap">0.010</code> 小于两倍上界 <code data-serving-replay="toy-bound">0.012</code>。如果前者降到 <code data-serving-replay="toy-new-high">0.994</code>，后者涨到 <code data-serving-replay="toy-new-low">0.996</code>，第一名就换了。这个界只管同一前缀上的一次选择，上面的换行则改变了前缀本身。</p>
+        </details>
+        <p>报告保留了首步完整词表分数和两组输出 ID。将报告和脚本下载到同一目录，运行 <code>python3 check.py</code> 就能复算表格。仓库里的<a href="reproducibility-lab.html#offline-checks">离线验收命令</a>还能校对原始权重、分词器和两个语言版本的页面。</p>
+      </div>
+      <div class="reading-links"><a href="assets/evidence/serving-replay/report.json" download>下载回放报告</a><a href="assets/evidence/serving-replay/check.py" download>下载核验脚本</a></div>
+    </section>
+    <section class="section compact">
+      <p>开头那道反转题，现在可以完整地追一遍了。输入经过模型，训练改变了权重，推理时模型再用这些权重一个符号一个符号地作答。如果它提前停下，我们可以回头检查训练时见过的长度、结束符的监督，或部署时限制了多少输出。</p>
+      <div class="reading-links"><a href="learning-run.html#lr-report">回看长题上的生成</a><a href="transformer-anatomy.html">权重公式</a><a href="engineering.html">训练显存与并行</a></div>
     </section>

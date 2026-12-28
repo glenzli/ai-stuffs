@@ -84,6 +84,19 @@ D_{\mathrm{KL}}(\bar p\|\bar q)
     <div class="concept-pairs"><div><h3>教师也会遇到陌生状态</h3><p>学生可能给出自相矛盾的前缀，教师仍可能顺着错误继续。要检查教师在恢复场景中的能力，并保留结果验证器或人工抽查；模仿程度与任务正确性分别评价。</p></div><div><h3>已有模型可以当保留能力的教师</h3><p>领域继续训练可能改变通用指令行为。可以用更新前模型在通用任务上提供约束或恢复训练，再同时检查新领域和旧能力。教师本身不具备的新知识，需要其他数据或证据。</p></div></div>
     <div class="reading-links"><a href="rl-posttraining.html#rl-staleness">采样版本与数据陈旧度</a><a href="finetuning-recipe.html#recipe-data">微调数据设计</a><a href="model-evaluation.html#judge-reliability">教师与判分器的误差</a></div>
   </section>
+  <section class="section" aria-labelledby="encore-rollout-reuse">
+    <div class="section-heading"><h2 id="encore-rollout-reuse">Encore 怎样复用一批学生轨迹？</h2><p>生成和教师评分可能占了蒸馏的大部分时间。Encore 缓存这两项产物，在同一批前缀上做多遍学生更新。</p></div>
+    <p>同一批轨迹由采样时的学生 πφ 产生。后续每遍保留教师在这些前缀上的评分，重新计算当前学生 πθ 的 log-prob 和 token 优势。概率比始终相对于采样策略 πφ，跨过裁剪边界且更新还会继续推远概率的 token 停止贡献梯度。</p>
+    <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
+      \rho_t &amp;= \frac{\pi_\theta(y_t\mid s_t)}{\pi_\phi(y_t\mid s_t)},\quad s_t=(x,y_{&lt;t}),\\
+      \bar A_t &amp;= \operatorname{sg}\!\left[\log q(y_t\mid s_t)-\log\pi_\theta(y_t\mid s_t)\right],\\
+      J_t &amp;= \min\!\left(\rho_t\bar A_t,\ \operatorname{clip}(\rho_t,1-\epsilon,1+\epsilon)\bar A_t\right).
+    \end{aligned}</div><figcaption>普通反向 KL 蒸馏的 token 更新示意。q 是教师，sg 表示本遍更新固定优势，作者取 ε=0.2。这个概率比修正同一前缀上的 token 权重，前缀本身仍来自旧学生。裁剪也会改变实际梯度。</figcaption></figure>
+    <p>作者的表 2 将更新遍数对齐。Qwen3-1.7B-Base 用 Qwen3-4B-Instruct-2507 教师，在 DAPO 英文数学题上训练。普通 OPD 每批更新一遍，三项数学基准均分为 21.0%。每批更新八遍时是 19.5%，配对差为 −1.5 ± 0.7 个百分点，训练步骤总耗时的比值为 4.39×。更快的这一组也有可见的分数代价。</p>
+    <p>作者第 6 节用同一批轨迹测梯度方向。初始学生在 OPD 下，两半数据的梯度余弦约为 0.98，而同一轨迹上的结果奖励梯度在所测检查点接近零。将复用移到非思考版学生的 GRPO 对照，固定总计 72 遍更新，无教师时，一遍、四遍、八遍相对初始学生的得分增益依次为 7.4、3.5 和 0.7 个百分点。复用是否划算要同时看采样占比、策略漂移和新鲜样本带来的梯度信息。</p>
+    <p class="source-note">Encore v1（2026-12-13）§3、表 2、图 4–5。表 2 的数学评估是 AIME 2024、AIME 2025 和 AMC 2023，每题 16 次采样，温度 1.0，最多 31,744 个新 token。耗时为 4 张 RTX Pro 6000 上采样、评分和更新的训练步骤总和，评估和保存 checkpoint 单独计。±0.7 是按题配对的标准误，普通 OPD 每个设置只有一次训练。<a href="https://arxiv.org/html/2612.20324v1">Encore 论文固定版本</a></p>
+    <div class="reading-links"><a href="rl-posttraining.html#rl-staleness">行为策略与当前策略</a><a href="architecture-variants.html#dory-loop-budget">Dory 按循环深度做自蒸馏</a><a href="paired-evaluation.html">按题配对比较</a></div>
+  </section>
   <section class="section" aria-labelledby="multi-teacher-opd"><div class="section-heading"><span class="section-number">06 / VERSIONED CASE</span><h2 id="multi-teacher-opd">NVIDIA MOPD：怎样把领域教师合到一个学生？</h2></div>
     <p>Nemotron 3 Ultra 的 2026-06-09 报告先以多环境 RLVR 建立学生，再让领域教师在学生生成的前缀上提供密集 token 信号，迭代做 Multi-teacher On-Policy Distillation。教师与领域数据对应，不能把它理解为无差别平均所有教师的参数或输出。</p>
     <div class="mechanism-flow"><div><span>01 / STUDENT</span><h3>采样学生轨迹</h3><p>记录实际生成前缀和行为策略。</p></div><div><span>02 / TEACHER</span><h3>对应领域评分</h3><p>按报告定义提供 token 级信号。</p></div><div><span>03 / UPDATE</span><h3>处理策略版本</h3><p>异步估计器区分行为、proximal 与当前策略。</p></div><div><span>04 / EVALUATE</span><h3>检查各领域迁移</h3><p>教师匹配程度与独立任务完成分别测量。</p></div></div>

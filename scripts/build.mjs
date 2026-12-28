@@ -7,7 +7,7 @@ import { pageEvidence, sources } from "../src/references.mjs";
 import { wikiGroups, pageLabel, icon } from "../src/wiki.mjs";
 import { renderMath } from "./render-math.mjs";
 import katex from "katex";
-import { renderLearningPath, renderLearningBranches, renderReadingContext, renderLearningContinuation } from "./render-learning.mjs";
+import { renderLearningPath, renderChapterReferences, renderLearningBranches, renderReadingContext, renderLearningContinuation } from "./render-learning.mjs";
 import { verifyExperimentSources, copyExperimentSources, renderExperimentSources, learningRunSummaries } from "./experiment-sources.mjs";
 import { renderExperimentNavigator } from "./render-experiment-navigator.mjs";
 import { renderFinetuningAttribution } from "./render-finetuning-attribution.mjs";
@@ -182,6 +182,13 @@ await mkdir(path.join(outDir, "assets/js/data"), { recursive: true });
 await mkdir(path.join(outDir, "assets"), { recursive: true });
 await copyExperimentSources(experimentSources, outDir);
 
+for (const [name, dataFile] of [["loop-depth", "inputs.json"], ["2026-12-methods", "inputs.json"], ["serving-replay", "report.json"]]) {
+  const evidenceAssets = path.join(outDir, "assets/evidence", name);
+  await mkdir(evidenceAssets, { recursive: true });
+  await Promise.all(["check.py", dataFile].map(file =>
+    copyFile(path.join(root, "docs/evidence", name, file), path.join(evidenceAssets, file))
+  ));
+}
 await copyFile(path.join(root, "src/assets/favicon.svg"), path.join(outDir, "assets/favicon.svg"));
 await copyFile(path.join(root, "src/assets/lucide-LICENSE.txt"), path.join(outDir, "assets/lucide-LICENSE.txt"));
 const katexDir = `assets/katex-${katex.version}`;
@@ -242,8 +249,8 @@ let equationCount = 0;
 for (const page of pages) {
   const math = renderedContent.get(page.slug);
   const content = math.html
-    .replaceAll("{{learningPath}}", renderLearningPath())
-    .replaceAll("{{learningPathDetailed}}", renderLearningPath(true))
+    .replaceAll("{{readingContents}}", renderLearningPath())
+    .replaceAll("{{chapterReferences}}", renderChapterReferences())
     .replaceAll("{{learningBranches}}", renderLearningBranches())
     .replaceAll("{{experimentNavigator}}", experimentNavigator)
     .replaceAll("{{experimentSources}}", renderExperimentSources(page.slug, experimentSources))
@@ -304,7 +311,6 @@ for (const page of pages) {
     .replaceAll("{{bodyPage}}", escapeHtml(page.bodyPage))
     .replaceAll("{{library}}", library)
     .replaceAll("{{pageLabel}}", escapeHtml(pageLabel(page.slug)))
-    .replaceAll("{{pageCount}}", String(pages.length))
     .replaceAll("{{iconPanel}}", icon("panel"))
     .replaceAll("{{iconSearch}}", icon("search"))
     .replaceAll("{{iconTheme}}", icon("theme"))

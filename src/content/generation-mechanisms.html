@@ -116,6 +116,20 @@ Y_0\sim\mathcal N(0,1).
     <p class="source-note">条件回归与边缘速度场的构造见 Lipman 等的 §3，§4 给出多种高斯条件路径。上面的两种配对是一维解析例，脚本从协方差重算表格并独立积分 ODE。<a href="https://arxiv.org/html/2210.02747v2#S3">Flow Matching for Generative Modeling，arXiv v2</a></p>
     <details><summary>离线核对方差、速度与 ODE</summary><pre class="decision-code"><code>python3 -B docs/evidence/flow-matching/check.py</code></pre></details>
   </section>
+  <section class="section" aria-labelledby="flung-text-flow">
+    <div class="section-heading"><h2 id="flung-text-flow">词表概率怎样变成一步流动？</h2></div>
+    <div class="prose book-prose">
+      <p>上一节的高斯例子直接学速度。换成文本，FLUNG 先让网络看带噪的 embedding，用交叉熵预测每个位置原来的 token。得到整排概率以后，就可以按这些概率对词表向量求平均，作为这个位置的干净向量估计。</p>
+      <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
+\widehat x_0&amp;=\sum_{w\in\mathcal V}p_\theta(w\mid x_t,t)e(w),\\
+v_\theta(x_t,t)&amp;=\frac{x_t-\widehat x_0}{t},\qquad t&gt;0.
+\end{aligned}</div><figcaption>沿用 FLUNG 的时间记法，数据在 0，纯噪声在 1。求解概率流 ODE 时从 1 往 0 积分。</figcaption></figure>
+      <p>只用两个一维词向量手算。A 在 −1，B 在 1，模型给它们的概率是 0.25 和 0.75。干净向量的估计是 <code data-method-readout="flung-clean">0.5</code>。若当前 <code>x_t = 0.75</code>、<code>t = 0.5</code>，速度为 <code data-method-readout="flung-velocity">0.5</code>，把时间减去 0.25 走一步 Euler，位置来到 <code data-method-readout="flung-euler">0.625</code>。词表概率可以先推动连续状态变化，到最后一步再挑离散 token。</p>
+      <p>FLUNG 生成时一块接一块，每块内部可以并行去噪。训练把文档的干净副本与带噪副本一起送入，使用分块因果注意力，只在带噪副本上计监督。第一块的长度随机取值，让不同长度的 prompt 都能落在训练见过的块边界上。</p>
+      <p>Black Forest Labs 的 1B 对照为四种模型使用相同骨干规模和数据，先预训练 1,000 亿 token，再中训练 200 亿 token，随后用同一批数据微调。每步生成约 1 个 token 时，流模型和掩码扩散的平均分为 23.3 和 24.1；把并行程度提高到约 8 个 token 每步，流模型在所测七项任务上都领先掩码扩散。自回归对照在七项任务上都更强。图 5 比较的是质量和每次前向的产出，实际时延还取决于每次前向的成本。</p>
+      <p class="source-note"><a href="https://arxiv.org/html/2612.06003v1">Abdessaied 等，FLUNG，v1（2026-12-03），式 6–8、§4.4–4.5 与图 5</a>。<a href="reproducibility-lab.html#recent-methods-check">复算一个词表分布如何推动状态</a>。</p>
+    </div>
+  </section>
   <section class="section" aria-labelledby="latent-objectives"><div class="section-heading"><span class="section-number">04 / LATENT REPRESENTATIONS</span><h2 id="latent-objectives">Latent space、JEPA 与 J-space 分别指什么？</h2></div>
     <div class="concept-pairs"><div><h3>潜在空间：模型的内部表示</h3><p>hidden state、VAE latent、句向量都属于潜在表示。理解一种表示，要看它怎样从输入得到、用什么目标训练，以及后续模块怎样使用它。</p></div><div><h3>JEPA：在表示空间里做预测</h3><p>上下文编码器和 predictor 根据可见区域，预测缺失区域的表示。I-JEPA 将这个目标用于图像；目标分支通常采用 stop-gradient、EMA 等设计，训练还要处理表示坍缩。</p></div><div><h3>J-space：与概念相关的激活模式</h3><p>Anthropic 把研究中识别出的一组内部激活模式称为 J-space。这些模式与特定概念有关。CoT 专题介绍了它们的识别方法、干预实验和研究结论。</p></div><div><h3>潜在推理：让连续状态参与下一步计算</h3><p>模型把中间连续状态反馈到后续步骤，在内部迭代计算。训练目标、状态更新方式和停止策略决定这套过程怎样运行；实验要比较计算成本和新任务上的表现。</p></div></div>
     <div class="reading-links"><a href="reasoning-compute.html#internal-reasoning">CoT、J-space 与内部表示</a><a href="multimodal.html">多模态输入与输出</a><a href="inference-engine.html">自回归的 KV 账本</a></div>

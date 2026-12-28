@@ -61,7 +61,7 @@ P_{\mathrm{select}} &amp;=p^N+q\bigl[1-(1-p)^N-p^N\bigr].
 
   <section class="section" aria-labelledby="internal-reasoning"><div class="section-heading"><span class="section-number">04 / INTERNAL REPRESENTATIONS</span><h2 id="internal-reasoning">潜在推理与 J-space：模型内部发生了什么？</h2></div>
     <div class="concept-pairs"><div><h3>连续潜在空间推理</h3><p>Coconut 等研究将某步 hidden state 直接作为后续输入表示，让连续状态承载中间计算。采用这种回路需要相应的训练流程和执行方式。</p></div><div><h3>Anthropic 的 J-space</h3><p>Anthropic 在 2026-07-06 的研究中，用 Jacobian lens 识别了一组与概念相关的内部激活模式，并将它们称为 J-space。研究者观察模型能否报告和调控这些模式，再通过干预检验它们对任务结果的影响。</p></div><div><h3>观测、探针与干预</h3><p>探针从激活中预测某个概念，说明相关信息可以被读出。要了解这些信息是否参与了任务计算，还可以改变激活，观察结果怎样变化，并用对照实验检查影响是否来自特定表示。</p></div><div><h3>怎样读这些研究</h3><p>先看研究测了哪些模型和任务，再看干预改动了什么、行为变化有多大。一次实验能解释某种表示的作用；更广的结论还需要跨模型、跨任务复现。</p></div></div>
-    <div class="prose"><p>JEPA 的训练目标是在表示空间预测缺失部分。详见<a href="generation-mechanisms.html#latent-objectives">潜在空间与预测目标</a>。</p></div>
+    <div class="prose"><p>JEPA 的训练目标是在表示空间预测缺失部分。详见<a href="generation-mechanisms.html#latent-objectives">潜在空间与预测目标</a>。</p><p><a href="architecture-variants.html#looped-transformer">深度循环</a>在同一输出位置多次调用共享层组；GLM 和 Dory 的配置算例展示了层访问次数、权重复用和 KV 开销。</p></div>
   </section>
 
   <section class="section" aria-labelledby="reasoning-state-tracking">

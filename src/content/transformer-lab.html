@@ -1,26 +1,18 @@
-<section class="page-intro">
+<section class="page-intro book-chapter-intro">
       <div>
-        <p class="eyebrow">ARCHITECTURE / WEIGHTS / INFERENCE</p>
-        <h1>Transformer 架构：<span class="accent-text">结构、权重与推理</span></h1>
-        <p class="lede">
-          这里把架构拆成三种视角：它从 2017 年到现代 decoder 改了什么；一层里有哪些权重矩阵与残差路径；
-          推理时 prefill、decode 和 KV Cache 为什么形成完全不同的瓶颈。
-        </p>
+        <h1>模型怎样猜下一个符号？</h1>
+        <p class="lede">模型已经读到 <code>A B C SEP</code>，接下来该猜什么？我们盯着 <code>SEP</code> 那个位置。注意力让这个位置读到前面的符号，经过一层层计算，输出头给词表里的每个候选一个分数。整排分数叫作 logits。</p>
       </div>
-      <aside class="intro-aside">
-        <p class="micro-label">三个分析角度</p>
-        <p>模型结构决定有哪些张量与计算；参数规模决定权重和显存；推理速度还取决于 batch、KV Cache、内存带宽和调度。</p>
-      </aside>
     </section>
 
     <section class="section compact" aria-labelledby="arch-map-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">MODEL MAP</span>
-          <h2 id="arch-map-title">从 token 到 logits 的计算路径</h2>
+          <h2 id="arch-map-title">跟着 SEP 走</h2>
         </div>
-        <p class="section-note">现代 decoder-only LLM 的常见骨架；具体模型会改变 Norm、位置编码、Attention 形状和 MLP/MoE。</p>
       </div>
+
+      <div class="prose book-prose"><p>只送一道题 <code>BOS A B C SEP</code>，输入就有一条序列、五个位置。查表先得到五行、每行 <code>d</code> 个数，张量形状是 <code>[1, 5, d]</code>。第二行是 <code>A</code>，这一行最多能读到开头和自身。第五行是 <code>SEP</code>，它能读到题目里所有符号。答案还没送进来。</p></div>
 
       <div class="arch-stack-diagram">
         <div><span>INPUT</span><strong>token IDs</strong><code>[B, T]</code></div>
@@ -54,47 +46,27 @@
         <div class="block-add">+ x</div>
       </div>
       <p class="figure-caption">这是一个常见的 pre-norm decoder block。真实模型可能加入 QK-Norm、共享专家、滑动窗口、稀疏注意力或额外路由，但 Q/K/V、残差、FFN/MoE 和归一化仍是主要构件。</p>
+      <div class="prose book-prose">
+        <p>跟着第五行进一层。取其中一个注意力头，用第五行的查询 <code>Q</code> 给可见位置的键 <code>K</code> 打分，再把相应的值 <code>V</code> 按权重加起来。各头的结果经过输出投影，再加回第五行的残差主干。接下来的 MLP 按位置分别计算。这样走过多层以后，最后一行就有了从前面位置汇入的信息。</p>
+        <p>最后，输出头把每个位置的 <code>d</code> 个数换成词表大小的一排分数，整个张量变成 <code>[1, 5, V]</code>。要开始回答，只取 <code>SEP</code> 对应的第五排。接下来训练时要用这一排分数和标签 <code>C</code> 算损失。</p>
+      </div>
     </section>
 
+<details class="guide-resources">
+  <summary>继续看模型里面</summary>
     <section class="section" aria-labelledby="modules-title">
       <div class="section-heading">
-        <div>
-          <span class="section-number">FOUR VIEWS</span>
-          <h2 id="modules-title">按问题进入专题</h2>
-        </div>
-        <p class="section-note">下面分别介绍结构演化、权重形状、推理性能和架构变体。</p>
+        <h2 id="modules-title">一层还能怎么改？</h2>
       </div>
 
-      <div class="arch-module-grid">
-        <a href="transformer-evolution.html">
-          <span>01 / EVOLUTION</span>
-          <h3>Transformer 一路改了什么？</h3>
-          <p>Post-LN → Pre-LN、GELU → SwiGLU、绝对位置 → RoPE、MHA → GQA/MQA、Dense → MoE。</p>
-          <strong>看设计选择与代价 →</strong>
-        </a>
-        <a href="transformer-anatomy.html">
-          <span>02 / ANATOMY</span>
-          <h3>一层里有哪些权重？</h3>
-          <p>逐层 Q/K/V/O、SwiGLU、残差、Norm；用参数量公式算总权重、每 token 激活参数与 MoE 路由。</p>
-          <strong>打开矩阵与参数计算器 →</strong>
-        </a>
-        <a href="inference-engine.html">
-          <span>03 / INFERENCE</span>
-          <h3>为什么有 prefill、decode 和 KV Cache？</h3>
-          <p>看 prompt 并行计算、逐 token 解码、KV 增长、GQA、Paged Attention 与连续批处理的真实瓶颈。</p>
-          <strong>打开推理过程与 KV 计算器 →</strong>
-        </a>
-        <a href="architecture-variants.html">
-          <span>04 / VARIANTS</span>
-          <h3>各类结构变体有哪些收益与成本？</h3>
-          <p>MHA/MQA/GQA/MLA、滑窗与稀疏、RoPE、Norm、SwiGLU、MoE、SSM 混合，以及结构分析结论。</p>
-          <strong>按设计轴比较与选型 →</strong>
-        </a>
+      <div class="prose book-prose">
+        <p>上图在 Attention 和 MLP 之前做归一化。<a href="transformer-evolution.html">结构演化一章</a>说明了归一化为什么有人挪到残差相加之后、有人放在前面，也沿着同一层追踪 GELU 到 SwiGLU、绝对位置到 RoPE，以及从稠密 MLP 到 MoE 的变化。想自己换一下头数或专家数，可以在<a href="transformer-anatomy.html">权重与参数计算器</a>里比对 Q/K/V/O 的形状、总权重和每个 token 激活的参数。</p>
+        <p>要是瓶颈出现在回答越来越长的时候，就顺着第五行再往后走。<a href="inference-engine.html">推理一章</a>会算每多处理一个 token 要留多少 KV，以及缓存分页和连续批处理怎样影响服务。碰到 GQA、MQA、MLA、滑窗、稀疏注意力或 SSM 混合结构时，可以沿着<a href="architecture-variants.html">架构变体的比较</a>看它们各自改动了这条路径的哪一部分。</p>
       </div>
     </section>
+</details>
 
     <section class="section">
-      <div class="callout">
-        <p><strong>先固定一个例子：</strong>典型的 d=2048、24 层、16 heads、8 KV heads、head_dim=128、SwiGLU FFN=5632 的模型，总参数约 1.3B。训练显存看完整权重与优化器状态；推理显存还要加 KV Cache；每 token 的激活计算则只走当前路径。后续两页会用同一组公式展开。</p>
-      </div>
+      <p>现在我们有了模型给每个候选的分数。如果 <code>C</code> 的分数太低，训练就要把这次猜测与正确答案放在一起算误差。接下来会看到误差怎样传回这些矩阵。</p>
+      <details class="guide-reference"><summary>一个约 13 亿参数的配置</summary><p>取 d=2048、24 层、16 个查询头、8 个 KV 头、头维度 128、SwiGLU 中间维度 5632。训练显存还要计优化器状态，推理则要计 KV Cache。<a href="transformer-anatomy.html">权重与参数页</a>会展开这组数字的口径。</p></details>
     </section>

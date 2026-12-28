@@ -1,27 +1,18 @@
-<p class="learning-route-note">保存完整状态以后，用 <a href="reproducibility-lab.html">复现差异定位实验</a>逐边界比较初值、输入、隐藏状态与更新。</p>
-<section class="page-intro">
+<section class="page-intro book-chapter-intro">
       <div>
-        <p class="eyebrow">ENGINEERING EXTENSION / ARTIFACTS</p>
-        <h1>模型工件：<span class="accent-text">配置、权重与恢复状态</span></h1>
-        <p class="lede">
-          权重只是其中一部分。config 与模型实现共同定义结构和计算规则，tokenizer 决定输入的 ID，safetensors 分片承载参数，
-          generation config 决定推理行为，训练 checkpoint 还要保存优化器、scheduler、RNG 与数据游标。
-        </p>
+        <h1>训练停下来以后</h1>
+        <p class="lede">假设反转模型练到一半，进程关了。明天想让它答一道题，需要模型代码、配置、分词器和保存的权重。若想从昨晚那一步接着练，还得找回优化器和学习率的状态、随机数状态，以及数据读到了哪里。漏掉其中一项，恢复后的参数轨迹就可能变了。</p>
       </div>
-      <aside class="intro-aside">
-        <p class="micro-label">模型工程师的日常问题</p>
-        <p>“这个 loss 是哪个 commit、哪份数据、哪个 tokenizer、哪份权重恢复出来的？”实验记录应能追溯到这些版本。</p>
-      </aside>
     </section>
 
     <section class="section compact" aria-labelledby="bundle-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">01</span>
-          <h2 id="bundle-title">一个部署模型目录里有什么？</h2>
+          <h2 id="bundle-title">打开模型目录</h2>
         </div>
-        <p class="section-note">点击文件，查看它在训练、推理与恢复中的责任。不同框架文件名会变，但依赖关系基本不变。</p>
       </div>
+
+      <div class="prose book-prose"><p>用保存的反转模型再回答一次 <code>A B C</code>。假如我们拿错了词表，把原来的 <code>A=4</code>、<code>B=5</code> 对调了，表的大小还是一样，权重也能照常加载。可送进模型的 <code>A</code> 已经查到了旧 <code>B</code> 那一行，输出 ID 解码时也会用错。下面可以打开各份文件，看看结构、符号约定和权重分别在哪里。</p></div>
 
       <div class="artifact-browser">
         <div class="artifact-tree" role="group" aria-label="模型工件文件">
@@ -60,56 +51,26 @@
     <section class="section" aria-labelledby="config-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">02</span>
-          <h2 id="config-title">config 中哪些字段决定模型结构？</h2>
+          <h2 id="config-title">从 config 读出尺寸</h2>
         </div>
-        <p class="section-note">这些字段能解释参数量、显存与推理行为。可据此核对配置与权重是否匹配。</p>
       </div>
 
-      <div class="config-field-grid">
-        <div><code>hidden_size</code><strong>残差宽度 d</strong><p>注意力/MLP 接口宽度，影响矩阵与激活形状。</p></div>
-        <div><code>num_hidden_layers</code><strong>block 堆叠次数 L</strong><p>参数量、激活与 KV 层数都按 L 增长。</p></div>
-        <div><code>num_attention_heads</code><strong>query heads</strong><p>决定并行 head 数和 Q/O 投影宽度。</p></div>
-        <div><code>num_key_value_heads</code><strong>KV heads</strong><p>决定 K/V 投影和推理 KV Cache 大小。</p></div>
-        <div><code>intermediate_size</code><strong>FFN 宽度</strong><p>dense 或每 expert MLP 的中间维度。</p></div>
-        <div><code>vocab_size</code><strong>词表大小</strong><p>embedding 行数、LM head 宽度和 softmax 成本。</p></div>
-        <div><code>rope_theta</code><strong>RoPE 频率尺度</strong><p>影响位置旋转的频率尺度及长上下文行为。</p></div>
-        <div><code>tie_word_embeddings</code><strong>输入/输出共享</strong><p>省参数，但输入查表与输出预测统计互相耦合。</p></div>
+      <div class="prose book-prose">
+        <p>换成文件面板里给的大模型配置，<code>hidden_size=4096</code> 使每个位置的残差向量有 4096 维，<code>num_hidden_layers=32</code> 让它依次经过 32 个 block。每层有 32 个查询头和 8 个 KV 头。假定均匀分组，每 4 个查询头共用一组 K/V，所以检查 K/V 的投影和缓存大小时都要用 8，而 Q/O 对应 32 个查询头。每层 MLP 的中间宽度则看 <code>intermediate_size</code>。</p>
+        <p>有些错误能靠尺寸找出来。例如 <code>vocab_size</code> 决定 embedding 的行数，也决定输出要为多少候选打分和归一化。<code>tie_word_embeddings</code> 决定输入和输出是否共用同一张表，绑定时两条路径都会更新共享权重。另一些错误要用实际输入才能发现。比如改了 <code>rope_theta</code>，位置旋转的频率会变，张量形状却可以完全一样。拿原配置下保存的固定输入和 logits 比一次，才能同时检查一部分这类计算约定。</p>
       </div>
     </section>
 
     <section class="section" aria-labelledby="checkpoint-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">03</span>
-          <h2 id="checkpoint-title">推理加载与训练恢复各需要什么</h2>
+          <h2 id="checkpoint-title">重新答题，还是接着训练？</h2>
         </div>
-        <p class="section-note">文本推理需要结构、权重及匹配的 tokenizer/模板；恢复原训练轨迹还依赖优化器、调度器、随机数和数据位置。</p>
       </div>
 
-      <div class="resume-vs-deploy">
-        <article>
-          <span>DEPLOYMENT BUNDLE</span>
-          <h3>推理所需</h3>
-          <ul>
-            <li>config + architecture code</li>
-            <li>tokenizer / chat template / special tokens</li>
-            <li>safetensors shards + index</li>
-            <li>generation config / stopping</li>
-            <li>precision / quantization metadata</li>
-          </ul>
-        </article>
-        <article>
-          <span>TRAINING CHECKPOINT</span>
-          <h3>继续训练还要</h3>
-          <ul>
-            <li>模型权重与 optimizer state</li>
-            <li>scheduler / step / grad accumulation</li>
-            <li>RNG / data sampler cursor</li>
-            <li>data mixture / tokenizer / shard hashes</li>
-            <li>parallelism / precision / kernel config</li>
-          </ul>
-        </article>
+      <div class="prose book-prose">
+        <p>复现一次生成，可以从原始文本开始逐项核对。用保存的分词器、模板和特殊符号规则重建输入 ID，按索引装载对应权重分片，再用原版本的结构代码和配置计算 logits。导出时如果做过量化，还要用匹配的精度和量化元数据。最后按生成配置决定怎样选 token、何时停下。</p>
+        <p>接着训练还得从上回保存的边界读下一批数据。数据配比、分片哈希、采样器游标和随机状态决定这一批究竟是什么。Adam 的状态、学习率计数和当前累积进度决定算出梯度后怎样更新。同样要记录并行切分、计算精度和 kernel 配置，之后才能比较两条训练轨迹。</p>
       </div>
 
       <div class="callout">
@@ -118,13 +79,16 @@
     </section>
 
     <div class="modern-page">
-    <section class="section" aria-labelledby="checkpoint-replay"><div class="section-heading"><span class="section-number">EXPERIMENT / RESUME</span><h2 id="checkpoint-replay">恢复之后，能否继续同一条参数轨迹？</h2><p>运行八步小型 Transformer 训练，在指定更新边界保存状态。完整恢复与遗漏状态各自从保存点继续；对照连续运行的相同步数，观察第一次偏差。</p></div>
+    <section class="section" aria-labelledby="checkpoint-replay"><div class="section-heading"><span class="section-number">EXPERIMENT / RESUME</span><h2 id="checkpoint-replay">断点之后的第一步</h2><p>运行八步小型 Transformer 训练，在指定更新边界保存状态。完整恢复与遗漏状态各自从保存点继续；对照连续运行的相同步数，观察第一次偏差。</p></div>
       <div class="prose"><p>模型复用<a href="backpropagation.html">整层反传页</a>的两位置、hidden=2、FFN=3、三类词表 block，训练全部权重和两个 RMSNorm 的缩放参数。四个固定样本按顺序循环，每次输入加入 [−0.05,0.05) 的小扰动；随机源使用明确的整数状态。</p><p>优化器为 AdamW：β₁=0.9、β₂=0.99、ε=10⁻⁸、衰减 0.01；η=0.015/(1+0.15u)，u 是此前完成的更新数。只有末位置监督，输入本身不作为可训练参数。所有读数来自实际前向、解析反传与更新。</p></div>
       <details><summary>四个训练样本与输入扰动规则</summary><div class="compare-wrap"><table class="chain-table"><thead><tr><th>样本</th><th>两位置输入（扰动前）</th><th>末位置目标 ID</th></tr></thead><tbody data-cr-data></tbody></table></div><p>初始随机状态 s=20261027。每次更新状态为 s′=(1664525×s+1013904223) mod 2³²，得到均匀数 u=s′/2³²，再用 0.05×(2u−1) 扰动一个输入元素。按矩阵行顺序消费四个随机数，保存时记录最后的整数状态；样本顺序为 A→B→C→D→A。</p></details>
       <div class="experiment"><div class="experiment-head"><h3>连续训练与断点恢复</h3><span class="assumption">真实小模型更新 · 双精度 · 固定数据</span></div><div class="experiment-body"><div class="experiment-controls recipe-controls"><label><span>保存点：完成几次更新</span><select data-cr-cut><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label><label><span>恢复方式</span><select data-cr-omission><option value="none">完整恢复</option><option value="optimizer">遗漏 Adam 状态</option><option value="scheduler">遗漏学习率计数</option><option value="rng">遗漏随机状态</option><option value="data">遗漏数据游标</option><option value="weights-only">仅恢复权重</option></select></label><p class="experiment-note">保存发生在 optimizer step 完成后，没有待累积梯度。RNG 使用 32 位线性同余状态，每条样本消费四个随机数；不复现 PyTorch RNG。</p></div><div class="experiment-view" aria-live="polite"><div class="metric-row chain-metrics"><div><span>保存边界</span><strong data-cr-saved></strong></div><div><span>首次参数偏差（容差 10⁻¹²）</span><strong data-cr-first></strong></div><div><span>恢复后各步的最大参数差</span><strong data-cr-error></strong></div></div><div class="compare-wrap"><table><thead><tr><th>总步数</th><th>样本：基线 / 恢复</th><th>LR：基线 / 恢复</th><th>Loss：基线 / 恢复</th><th>梯度范数：基线 / 恢复</th><th>更新后参数差</th></tr></thead><tbody data-cr-rows></tbody></table></div><details><summary>保存状态与恢复瞬间的状态</summary><div class="compare-wrap"><table class="chain-table"><thead><tr><th>状态</th><th>保存值</th><th>恢复值</th></tr></thead><tbody data-cr-state-rows></tbody></table></div></details><p class="experiment-note" data-cr-note></p></div></div><p class="experiment-caption">权重经 JSON 序列化再恢复；Adam m/v 与步数同时保存。相同运行环境下完整恢复逐值一致。遗漏数据游标若刚好落在循环边界，本例可能仍一致；这只反映四样本顺序循环的条件。</p></div>
-      <div class="concept-pairs"><div><h3>相同 loss 只验证了当前前向</h3><p>清空 Adam 状态时，第一次恢复前向仍可能得到相同 loss 和梯度。动量与偏置校正不同会改变随后的参数更新，偏差从更新后开始显现。</p></div><div><h3>随机状态需要与消费位置一致</h3><p>相同种子能重建随机序列，恢复训练还需要回到该序列的正确位置。本例保存 RNG 整数状态；真实数据 worker、设备和随机算子可能拥有不同随机源。</p></div><div><h3>数据游标与采样器各有职责</h3><p>本例无 shuffle，仅记录已读样本数。实际训练还可能需要 epoch、采样器置换、worker 进度、数据版本和累积窗口位置，才能解释后续读取的样本。</p></div><div><h3>比较读数必须使用同一时点</h3><p>表格先记录输入、学习率、loss 与梯度范数，再执行更新，最后比较参数。恢复瞬间的参数相同只是起点，应继续比较后续轨迹。</p></div></div>
+      <div class="prose book-prose">
+        <p>在第 3 次更新后保存，第 4 次应该读样本 <code>D</code>。保持这个保存点，切到“遗漏 Adam 状态”。表中恢复后的第一个 loss 和梯度范数与连续运行相同，更新后的参数却已经分开。两边用的是同一输入、同一份权重，差异出现在优化器用不同的矩估计和偏置校正来处理梯度时。只遗漏学习率计数也在这一步分开，因为恢复端用的是起始学习率 <code>0.015</code>。</p>
+        <p>再切到“遗漏数据游标”。同样是第 4 步，恢复端拿到 <code>A</code>，连续运行端拿到 <code>D</code>。单独遗漏随机状态时，两端仍读到同一个样本，但恢复端从随机序列开头给它加扰动。这就是为什么排查时要按表从左往右读，先比较输入和 loss，再比较更新后的参数。换到带打乱和异步预取的系统，还要有办法找回 epoch、采样器置换、worker 进度和各设备的随机流。</p>
+      </div>
     </section>
-    <section class="section" aria-labelledby="cpu-training-lab"><div class="section-heading"><span class="section-number">CPU LAB / REPRODUCIBLE RUN</span><h2 id="cpu-training-lab">在本机运行同一训练与恢复实验</h2><p>项目提供零额外依赖的 Node CPU 实验。它运行连续基线，写出 checkpoint，再为每种恢复方式启动一个新进程，与页面使用的计算逐项核对。</p></div>
+    <section class="section" aria-labelledby="cpu-training-lab"><div class="section-heading"><span class="section-number">CPU LAB / REPRODUCIBLE RUN</span><h2 id="cpu-training-lab">在本机重跑</h2><p>项目提供零额外依赖的 Node CPU 实验。它运行连续基线，写出 checkpoint，再为每种恢复方式启动一个新进程，与页面使用的计算逐项核对。</p></div>
       <pre class="chain-code"><code>npm run lab:cpu
 # 可指定一份新的输出目录
 npm run lab:cpu -- --out-dir /tmp/embedding-cpu-lab</code></pre>
@@ -137,8 +101,7 @@ npm run lab:cpu -- --out-dir /tmp/embedding-cpu-lab</code></pre>
     <section class="section" aria-labelledby="provenance-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">04</span>
-          <h2 id="provenance-title">工件链的最小版本清单</h2>
+          <h2 id="provenance-title">记下这次用的版本</h2>
         </div>
         <p class="section-note">数据顺序、tokenizer、并行和精度设置都会影响复现，需要与代码版本一同保存。</p>
       </div>
@@ -153,6 +116,8 @@ npm run lab:cpu -- --out-dir /tmp/embedding-cpu-lab</code></pre>
       </div>
     </section>
 
+<details class="guide-resources">
+  <summary>权重合并与训练来源核验</summary>
     <div class="modern-page">
     <section class="section" aria-labelledby="task-vectors">
       <div class="section-heading">
@@ -272,11 +237,9 @@ for threads, seed in [(270336, 953049583), (303104, 953049583), (270336, 9530495
       </div>
     </section>
     </div>
+</details>
 
-    <section class="section next-lesson">
-      <div>
-        <p class="eyebrow">NEXT / RUN IT ACROSS DEVICES</p>
-        <h2>当一张卡放不下：并行、精度、activation 与通信如何组合？</h2>
-      </div>
-      <a class="button button-primary" href="training-systems-deep.html">进入训练系统深入 →</a>
+    <section class="section compact">
+      <p>在一台机器上续跑时，我们能核对下一批输入和下一次数值更新。模型大到要分给几张卡时，这个要求仍然有用。准备好以后，可以沿同一次更新看看设备之间怎样分工。</p>
+      <div class="reading-links"><a href="reproducibility-lab.html">找出恢复后的第一处差异</a><a href="training-systems-deep.html">并行训练与精度细节</a></div>
     </section>

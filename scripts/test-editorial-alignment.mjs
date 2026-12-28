@@ -19,14 +19,16 @@ function mount(t) {
     setAttribute(key, value) { this.attributes[key] = value; },
     addEventListener(event, fn) { assert.equal(event, "click"); this.click = fn; },
   }));
+  const documentElement = { lang: "zh-CN" };
   const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
   Object.defineProperty(globalThis, "document", { configurable: true, value: {
+    documentElement,
     querySelector: selector => nodes.get(selector.replace(/^\[data-tokenizer-|\]$/g, "")) || null,
     querySelectorAll: selector => selector === "[data-token-mode]" ? buttons : [],
   } });
   t.after(() => previous ? Object.defineProperty(globalThis, "document", previous) : delete globalThis.document);
   initDataTokenizer();
-  return { nodes, buttons };
+  return { nodes, buttons, documentElement };
 }
 
 test("the saved BPE fallback agrees with the initialized UI, including its unit note", t => {
@@ -41,7 +43,7 @@ test("the saved BPE fallback agrees with the initialized UI, including its unit 
 });
 
 test("all three modes update the same units, selection and actual token chips", t => {
-  const { nodes, buttons } = mount(t);
+  const { nodes, buttons, documentElement } = mount(t);
   const expected = { char: [15, "1.00", "4,096"], bpe: [8, "0.53", "7,680"], byte: [45, "3.00", "1,365"] };
   const sentence = "负样本让模型学会区分错误候选。";
   assert.equal(Buffer.byteLength(sentence, "utf8"), expected.byte[0]);
@@ -56,10 +58,13 @@ test("all three modes update the same units, selection and actual token chips", 
     assert.equal(chips.length, count);
     if (mode === "byte") {
       assert.equal(Buffer.from(chips.map(value => parseInt(value, 16))).toString("utf8"), sentence);
-      assert.match(nodes.get("vocab").textContent, /256/);
+      assert.equal(nodes.get("vocab").textContent, "256 × d（不含特殊项）");
       assert.match(nodes.get("note").textContent, /byte fallback 不同/);
     } else assert.equal(chips.join(""), sentence);
   }
+  documentElement.lang = "en";
+  buttons.find(button => button.dataset.tokenMode === "byte").click();
+  assert.equal(nodes.get("vocab").textContent, "256 × d (excluding special tokens)");
 });
 
 const systemsRoot = parseFragment(await readFile("src/content/training-systems-deep.html", "utf8"));

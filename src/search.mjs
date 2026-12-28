@@ -21,7 +21,7 @@ export const searchMetadata = {
   "packing-correctness.html": { summary: "多轮对话到 token、labels 与 mask；独立 packing、padding、跨样本泄漏及重复 shift 的数值对照", terms: "sft packing padding labels shift mask position ids chat template assistant eos bos 截断 零标签 多轮 模板 样本隔离 监督 边界", priority: 10 },
   "lora-mechanics.html": { summary: "LoRA 前向、A/B 与输入梯度、零初始化、更新、量化底座和合并输出核验", terms: "lora qlora adapter gradient merge frozen detach no_grad initialization int4 quantization 低秩 冻结 梯度 初始化 合并 底座 量化", priority: 10 },
   "numerical-computing.html": { summary: "浮点舍入、稳定归一化、完整混合精度更新与 NVFP4 原生训练", terms: "float fp16 bf16 fp32 ULP numerical stable softmax logsumexp AMP scaler unscale clipping overflow accumulation 数值 浮点 舍入 下溢 上溢 累加 NaN 精度 混合精度 梯度缩放 跳步 更新 FP4 NVFP4 E2M1 E4M3 MXFP8 原生训练 块缩放 Nemotron Super", priority: 10 },
-  "attention-kernels.html": { summary: "在线前向与分块反传：LSE 保存、概率重建、dQ/dK/dV 累加和成本账本", terms: "FlashAttention tile online softmax attention kernel block SRAM HBM backward LSE logsumexp dq dk dv 分块 在线 归一化 反向 重缩放 重算 空行 梯度累加", priority: 10 },
+  "attention-kernels.html": { summary: "FlashAttention 怎样分块重算，LoD 又怎样用摘要表示部分 KV", terms: "FlashAttention tile online softmax attention kernel block SRAM HBM backward LSE logsumexp dq dk dv 分块 在线 归一化 反向 重缩放 重算 空行 梯度累加 LoD Attention 计数校正 KV 摘要", priority: 10 },
   "distributed-execution.html": { summary: "两卡列行分片的前后向张量和四种集合通信", terms: "TP tensor parallel column row allreduce allgather reducescatter alltoall nccl 张量并行 多卡 分片 行并行 列并行 通信 vocab parallel cross entropy 词表并行 目标token 归约", priority: 10 },
   "activation-checkpointing.html": { summary: "激活重算与全局负例梯度缓存：表示梯度、RNG 重放、参数 VJP 和保存量", terms: "activation checkpointing rematerialization recompute lifetime RNG GradCache gradient cache VJP 激活 重算 检查点 生命周期 峰值 内存 dropout 梯度缓存 全局负例 随机状态", priority: 10 },
   "decoding-algorithms.html": { summary: "采样与搜索，以及随机流归属、批次重排和暂停后游标恢复", terms: "decode decoding greedy beam search topk topp nucleus temperature grammar JSON logits mask 采样 解码 搜索 语法 约束 温度 停止 seed rng generator 随机流 请求 身份 槽位 重排 游标 恢复", priority: 10 },
@@ -43,20 +43,20 @@ export const searchMetadata = {
   "reasoning-compute.html": { summary: "CoT 与可见 thinking、J-space 内部表示、监督推理、验证器与推理预算", terms: "cot chain of thought thinking 思维链 思考 reasoning verifier test time compute latent coconut J-space JSpace Jacobian Anthropic 推理 RLVR pass@k CoT-Pass 能力边界 过程正确 采样效率 状态跟踪 中间状态 占位符 循环推理 长度外推 filler", priority: 10 },
   "multimodal.html": { summary: "图像 patch、原生多模态联合训练、Qwen3-Omni 与流式时间线", terms: "multimodal 多模态 vision vlm image audio video connector projector 视觉 音频 视频 streaming Thinker Talker codec Qwen3 Omni 流式 首包 队列 原生", priority: 9 },
   "agents-context.html": { summary: "工具调用、上下文压缩、证据记忆、冲突更新与持续学习", terms: "agent tool context memory rag 工具 上下文 记忆 轨迹 环境 compaction continual test time training 持续学习 压缩 约束 遗忘 prompt injection 提示注入 授权 信任", priority: 9 },
-  "distillation-data.html": { summary: "教师、学生轨迹与 NVIDIA 多教师 On-Policy Distillation", terms: "teacher student distillation synthetic data 蒸馏 教师 合成 数据 软标签 on-policy opd reverse kl forward 前缀 轨迹 恢复 遗忘 MOPD NVIDIA Nemotron Ultra 多教师 中间权重", priority: 9 },
+  "distillation-data.html": { summary: "教师、学生轨迹、Encore 复用与 NVIDIA 多教师 On-Policy Distillation", terms: "teacher student distillation synthetic data 蒸馏 教师 合成 数据 软标签 on-policy opd reverse kl forward 前缀 轨迹 恢复 遗忘 MOPD NVIDIA Nemotron Ultra 多教师 中间权重 Encore rollout reuse 轨迹复用 采样锚定", priority: 9 },
   "efficient-inference.html": { summary: "量化、精确投机验收、MTP boosting 与 DSpark 验收预算", terms: "quantization int4 int8 fp8 awq gptq ptq qat 量化 校准 speculative draft residual distribution rejection 投机 解码 采样 残差 概率分布 接受 拒绝 MTP boosting Nemotron 3.5 LK losses Nebius 草稿头 冻结 蒸馏 状态混合 接受率 DSpark STS confidence verification budget 条件接受率 前缀存活 预计产出 验收长度 选择偏差 调度成本", priority: 9 },
   "index.html": {
-    "summary": "一次学习的输入、预测、监督、损失和参数更新，连接六步主线",
-    "terms": "overview 表示 token id embedding pipeline",
+    "summary": "从反转 A B C 开始，看符号怎样进入模型",
+    "terms": "overview 表示 token id embedding pipeline 反转 符号 学习",
     "priority": 10
   },
   "training-engineer-guide.html": {
-    "summary": "从头学习或按问题查阅：六步主线、问题雷达、七个契约与专题选读",
+    "summary": "从小模型的两次实际预测开读，也可以按问题查阅",
     "terms": "guide 训练工程师 排查 contract 问题 方向 学习实验 故障回放 初始化 宽度 batch 梯度噪声 分块交叉熵",
     "priority": 10
   },
   "engineering.html": {
-    "summary": "预训练、表示训练、SFT、DPO 的执行流程、资源与故障",
+    "summary": "跟一次参数更新，看看多张卡各自读什么、算什么",
     "terms": "engineering dataloader batch tokens update zero 显存 oom 故障",
     "priority": 9
   },
@@ -71,7 +71,7 @@ export const searchMetadata = {
     "priority": 9
   },
   "inference-engine.html": {
-    "summary": "prefill、decode、GQA/MQA、KV 计算与 serving",
+    "summary": "从第一个 token 开始，跟踪哪些位置进入缓存，以及请求怎样共享算力",
     "terms": "prefill decode kv cache ttft tpot gqa mqa paged attention serving 调度 连续批 请求队列 前缀缓存 引用计数",
     "priority": 9
   },
@@ -81,8 +81,8 @@ export const searchMetadata = {
     "priority": 8
   },
   "model-evaluation.html": {
-    "summary": "指标、判分器误差、RaR 奖励聚合与公开训练声明核验",
-    "terms": "eval evaluation metric recall mrr ndcg f1 contamination confidence generalization early stopping 泛化 训练好了 过拟合 停止 评估 judge grader pass^k pass@k 判分器 混淆矩阵 可靠性 harness 训练声明 一手来源 披露边界 复现 Rubrics as Rewards RaR Scale 显式 隐式 评分标准 权重 聚合",
+    "summary": "核对任务指标、判分器误差和训练奖励，看看模型究竟改进了什么",
+    "terms": "eval evaluation metric recall mrr ndcg f1 contamination confidence generalization early stopping 泛化 训练好了 过拟合 停止 评估 judge grader pass^k pass@k 判分器 混淆矩阵 可靠性 harness 训练声明 一手来源 披露边界 复现 Rubrics as Rewards RaR Scale 显式 隐式 评分标准 权重 聚合 PostTrainBench-Pro 自主后训练 递归自我改进 DeepSeek 1214 GPU 小时 ROR Reader Outcome Rewards Decision Assistants Brier 长篇预测 读者结果奖励",
     "priority": 8
   },
   "posttraining.html": {
@@ -96,13 +96,13 @@ export const searchMetadata = {
     "priority": 8
   },
   "architecture-variants.html": {
-    "summary": "注意力、GDN/KDA 循环状态、mHC 与 AttnRes 深度聚合",
-    "terms": "mha mqa gqa mla sparse window rope swiglu moe ssm hybrid 变体 mHC hyper connections Sinkhorn Knopp doubly stochastic Single-Pass Mega-mHC 残差 混合 双随机 行和 列和 Jacobian 系数 移位 Gated DeltaNet GDN Kimi Linear KDA Qwen3.5 delta rule recurrent state chunk training detach 仿射 分块 跨块梯度 循环状态 写入 遗忘门 逐通道 衰减 缓存回滚 Attention Residuals AttnRes Full Block pseudo query 深度注意力 深度来源 两阶段合并 结构分块 执行分块 RMS键",
+    "summary": "注意力、GDN/KDA 序列状态、残差聚合与 Loop 深度循环",
+    "terms": "mha mqa gqa mla sparse window rope swiglu moe ssm hybrid 变体 mHC hyper connections Sinkhorn Knopp doubly stochastic Single-Pass Mega-mHC 残差 混合 双随机 行和 列和 Jacobian 系数 移位 Gated DeltaNet GDN Kimi Linear KDA Qwen3.5 delta rule recurrent state chunk training detach 仿射 分块 跨块梯度 循环状态 写入 遗忘门 逐通道 衰减 缓存回滚 Attention Residuals AttnRes Full Block pseudo query 深度注意力 深度来源 两阶段合并 结构分块 执行分块 RMS键 Loop Looped Transformer LoopLM recurrent depth 深度循环 GLM-5.4 Dory 2.0 深度自蒸馏",
     "priority": 8
   },
   "scaling-laws.html": {
-    "summary": "compute、参数、token、重复数据与推理感知训练",
-    "terms": "scaling chinchilla compute nd tokens epochs inference budget 幂律 推导 最优分配 微分 预算",
+    "summary": "算力有限时，怎样在模型、语料和推理预算之间分配",
+    "terms": "scaling chinchilla compute nd tokens epochs inference budget 幂律 推导 最优分配 微分 预算 TRIP Thoughtful Prediction 语料效率 等损失 继续预训练",
     "priority": 8
   },
   "model-case-studies.html": {
@@ -111,7 +111,7 @@ export const searchMetadata = {
     "priority": 8
   },
   "transformer-lab.html": {
-    "summary": "结构、权重、推理与变体四条路径",
+    "summary": "沿着 SEP 的位置追踪一次前向，从查表到给候选符号打分",
     "terms": "transformer architecture map qkv residuals 架构",
     "priority": 8
   },
@@ -161,8 +161,8 @@ export const searchMetadata = {
     "priority": 7
   },
   "deep-dive.html": {
-    "summary": "六步学习路线，以及按症状查找已登记的实测、来源和独立重跑条件",
-    "terms": "learning map deep dive 学习路径 六步 主线 前置 自检 复现 泛化 实测 实验 来源 核验 重跑 padding ddp 检索过滤",
+    "summary": "全书章节目录、技术专题与可核验的实验档案",
+    "terms": "table of contents book chapter 学习路径 目录 正文 复现 泛化 实测 实验 来源 核验 重跑 padding ddp 检索过滤",
     "priority": 10
   },
   "simulator.html": {

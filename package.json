@@ -15,6 +15,7 @@
     "test:practice": "node --test scripts/test-practice.mjs && .venv-framework/bin/python scripts/test-practice.py",
     "serve": "python3 -m http.server 4173 --bind 127.0.0.1 --directory dist",
     "check": "node scripts/check-source.mjs && node scripts/build.mjs",
+    "check:offline": "npm run check && node scripts/check-offline.mjs",
     "test:core": "node --test scripts/test-core.mjs",
     "test:reading": "node --test scripts/test-reading.mjs",
     "test:provenance": "node --test scripts/test-experiment-sources.mjs",

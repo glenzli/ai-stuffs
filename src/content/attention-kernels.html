@@ -42,6 +42,20 @@ G = [[.2,-.1],[.3,.5],[-.4,.2],[.1,-.3],[.6,.4]]</code></pre><p>全部屏蔽的 
     <p>5×5 概率表有 25 个元素，LSE 有 5 个；默认 2×2 概率块最多 4 个。前向对因果可见位置计算 15 次 QK 点积，反向重建再计算 15 次。JavaScript 交互保存的逐步快照和完整参考仅用于展示，未包含在算法账本里。</p>
     <div class="reading-links"><a href="backpropagation.html#attention-backward">完整矩阵反向公式</a><a href="activation-checkpointing.html#gradient-cache-lab">编码器梯度缓存</a><a href="performance-analysis.html#memory-measurement-lab">运行独立验证与实测报告</a></div>
   </section>
+  <section class="section" aria-labelledby="lod-attention">
+    <div class="section-heading"><h2 id="lod-attention">没展开的 KV，还占多少权重？</h2></div>
+    <div class="prose book-prose">
+      <p>FlashAttention 分块读取时，原本可见的位置仍全部参与计算。LoD Attention 让当前查询只精读部分区域，其余区域以摘要参加同一个 softmax。把 3 个位置压成一行时，这一行还得记住它原来代表 3 个位置。</p>
+      <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
+\widetilde Z_A&amp;=n_A e^{\bar s_A},\qquad \widetilde N_A=\widetilde Z_A\bar v_A,\\
+\widetilde s_A&amp;=\bar s_A+\log n_A.
+\end{aligned}</div><figcaption>这里用论文语言模型版本的简单区域摘要。若查询与处理后的键做线性打分，平均键得分等于区域内得分的平均值。</figcaption></figure>
+      <p>一个精读位置的 value 为 9，另一区域三个位置的 value 是 2、4、6。若四个位置的分数都是 0，全部展开得到 <code data-method-readout="lod-equal-dense">5.250</code>；用带计数的均值摘要，结果仍是 <code data-method-readout="lod-equal-summary">5.250</code>。丢掉那三个位置就只剩 <code data-method-readout="lod-pruned">9.000</code>。</p>
+      <p>如果把摘要区域的分数换成 <code>0, ln 2, ln 4</code>，精确输出变成 <code data-method-readout="lod-mixed-dense">5.375</code>，带计数摘要的输出是 <code data-method-readout="lod-mixed-summary">4.714</code>。因为指数是凸函数，摘要给该区域的分母贡献是精确质量的下界。分母更接近时，分子仍可能因为高分和 value 相关而偏移，所以还要量输出误差。</p>
+      <p>论文对 Qwen3.8-27B 的 128K、batch 8 条件，报告两级方案在 prefill 和 decode 的注意力部分均加速超过 6 倍。该部分耗时用完整模型与将注意力换成空操作的耗时差估计，端到端耗时另见图 4。附录表 4 则看单请求、固定容量的三层 INT4 缓存。Qwen 的 128K 缓存由 8.000 GiB 到 3.413 GiB，复算减少 <code data-method-readout="lod-cache-reduction">57.3%</code>；K2 Horizon 的 8K 读数反而从 2.000 GiB 增至 2.207 GiB。这些是持久注意力缓存的读数，权重和临时工作区另计。分组、摘要、缩放和索引也占空间。</p>
+      <p class="source-note"><a href="https://arxiv.org/html/2612.06330v1">Goldstein 等，LoD Attention，v1（2026-11-04），§2、§4.4 与附录 A.4</a>。<a href="reproducibility-lab.html#recent-methods-check">复算摘要质量、输出和缓存差</a>。</p>
+    </div>
+  </section>
 </div>
 
 <div class="modern-page"><div class="reading-links"><a href="context-parallel.html">继续看上下文并行：跨卡 K/V 与梯度归还</a></div></div>

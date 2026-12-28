@@ -1,23 +1,16 @@
 <section class="home-hero">
       <div class="hero-copy">
-        <p class="eyebrow">第一步 / 输入、预测与监督</p>
-        <h1>模型怎样学习：<span class="accent-text">从输入走到一次更新</span></h1>
-        <p class="hero-lede">
-          先给定输入和要预测的答案。输入经 tokenizer 得到 <strong>token ID</strong>，模型把它变成向量和预测，
-          再根据监督位置计算损失、更新参数。更新是否有效，还需要看新的输入和实际生成结果。
-        </p>
+        <h1>从一个反转任务开始</h1>
+        <p class="hero-lede">给模型 <code>A B C</code>，希望它接出 <code>C B A</code>，最后说一声 <code>EOS</code>，表示答完了。光看任务就知道第一个答案应该是 <code>C</code>。模型拿到的却是一串编号，得先靠自己的权重猜出这个符号。</p>
         <div class="hero-actions">
-          <a class="button button-primary" href="transformer-lab.html">下一步：看模型怎样计算</a>
-          <a class="button" href="deep-dive.html">查看六步路线</a>
-          <a class="text-link" href="learning-run.html">先看实际学习结果 <span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="learning-run.html#lr-report">直接看训练前后的回答 <span aria-hidden="true">↗</span></a>
         </div>
       </div>
 
       <div class="hero-model" aria-labelledby="hero-model-title">
         <div class="model-header">
           <div>
-            <p class="micro-label">ONE TRANSITION / 一个关键转换</p>
-            <h2 id="hero-model-title">符号先变成 ID，再查成向量</h2>
+            <h2 id="hero-model-title">A 在表里的那一行</h2>
           </div>
           <span class="status-dot">前向传播</span>
         </div>
@@ -56,10 +49,13 @@
     <section class="section home-pipeline" aria-labelledby="pipeline-title">
       <div class="section-heading">
         <div>
-          <p class="eyebrow">THE FULL LOOP</p>
-          <h2 id="pipeline-title">从一句话到一次参数更新</h2>
+          <h2 id="pipeline-title">一次猜测怎样变成一次更新？</h2>
         </div>
-        <p class="section-note">点每一步，看看实际进入计算的对象和形状。</p>
+      </div>
+
+      <div class="prose book-prose">
+        <p>把 <code>A B C</code> 放进模型时，实际送入的是 <code>BOS A B C SEP</code>。<code>BOS</code> 标出开头，<code>SEP</code> 标出题目到此为止。分词器把它们换成整数，模型拿着各个整数去查表。上图里的 <code>A</code> 用的是索引 4 对应的那一行，换一套词表就可能换个行号。</p>
+        <p>等模型读到 <code>SEP</code>，我们只看这个位置的一排分数。假如它给 <code>B</code> 的分数最高，按最高分生成就会先写下 <code>B</code>。训练数据会告诉我们这一格的正确答案是 <code>C</code>。现在才能根据模型给 <code>C</code> 的概率计算损失，再把这次失误传回参与计算的权重。下面的图可以逐段看这些中间结果，<a href="learning-run.html#lr-task">实验样本</a>里也能核对每一格的监督位置。</p>
       </div>
 
       <div class="pipeline-controls" role="tablist" aria-label="训练流水线步骤">
@@ -95,21 +91,22 @@
         <div class="pipeline-meta">
           <div><span>进入模型</span><code data-pipeline-input>字符串 / 字节</code></div>
           <div><span>关键动作</span><strong data-pipeline-action>tokenize</strong></div>
-          <div><span>下一站</span><strong data-pipeline-next>整数 ID</strong></div>
+          <div><span>得到</span><strong data-pipeline-next>整数 ID</strong></div>
         </div>
       </div>
     </section>
 
-    <div class="reading-choice"><p><strong>贯穿案例：</strong>给定内容 <code>A B C</code>，希望模型生成 <code>C B A EOS</code>。完整输入还包含 BOS、SEP 等控制符号，<a href="learning-run.html#lr-task">学习实验</a>会说明它们怎样形成监督。本页先把输入、预测、损失和更新连接起来。</p></div>
-
+<details class="guide-resources">
+  <summary>想细看向量与相关概念</summary>
     <section class="section scale-section" aria-labelledby="scale-title">
       <div class="section-heading">
         <div>
           <p class="eyebrow">REPRESENTATION LEVELS</p>
-          <h2 id="scale-title">三种表示：词向量、上下文状态与句向量</h2>
+          <h2 id="scale-title">两次读到 B</h2>
         </div>
-        <p class="section-note">三种表示对应不同的计算阶段，表示单位和使用方式各有区别。</p>
       </div>
+
+      <div class="prose book-prose"><p>比较 <code>A B C</code> 和 <code>C B A</code>。两次都在中间读到 <code>B</code>，查出来的向量一样。经过因果注意力，第一串的这个位置能读到前面的 <code>A</code>，第二串能读到 <code>C</code>，所以同一个 <code>B</code> 可以得到两个不同的上下文状态。假如任务改成找相似句子，可以用面向检索训练的编码器把整句变成一个向量，再比较两句话。下面三个选项可以对照向量各是从哪里来的。</p></div>
 
       <div class="scale-switcher" role="tablist" aria-label="表示尺度">
         <button type="button" role="tab" aria-selected="true" aria-controls="scale-detail" data-scale="token">
@@ -146,10 +143,8 @@
     <section class="section lesson-map" aria-labelledby="map-title">
       <div class="section-heading">
         <div>
-          <p class="eyebrow">YOUR ROUTE</p>
-          <h2 id="map-title">按你的问题进入专题</h2>
+          <h2 id="map-title">想查某个细节时</h2>
         </div>
-        <p class="section-note">主线的下一步是模型前向；已有具体目标时，也可以直接选择对应专题。</p>
       </div>
 
       <div class="lesson-list">
@@ -218,29 +213,11 @@
         </a>
       </div>
     </section>
+</details>
 
     <section class="section anchor-section" aria-labelledby="anchor-title">
       <div class="section-heading">
-        <div>
-          <p class="eyebrow">KEEP THESE THREE</p>
-          <h2 id="anchor-title">先带走三个锚点</h2>
-        </div>
+        <h2 id="anchor-title">模型在哪里给 C 打分？</h2>
       </div>
-      <div class="anchor-grid">
-        <article>
-          <span class="anchor-index">A</span>
-          <h3>表示进入后续计算</h3>
-          <p>查表向量只是输入的一站。模型还会结合上下文形成隐藏状态，再通过输出头得到预测；下一步沿这些张量看一次前向。</p>
-        </article>
-        <article>
-          <span class="anchor-index">B</span>
-          <h3>目标决定优化信号</h3>
-          <p>语言模型对有效监督位置计算交叉熵，检索模型可以用正负样本构造对比目标。需要先明确目标、分母和参与计算的位置。</p>
-        </article>
-        <article>
-          <span class="anchor-index">C</span>
-          <h3>学习效果需要独立检验</h3>
-          <p>训练 loss 下降以后，还要检查自由生成、独立输入和未见长度。小模型实验会展示拟合成功与长度外推失败同时出现的实际结果。</p>
-        </article>
-      </div>
+      <p>查表只是开始。模型还要把题目里各个位置的信息汇到答案前的那个位置，再给词表里的每个候选打分。接下来跟着这排分数往回找，看看它经过了哪些计算。</p>
     </section>

@@ -9,5 +9,5 @@
 .venv-framework/bin/python scripts/text-inference.py \
   --checkpoint artifacts/practice-20261028T152417Z/practice/text/seed-11-final.pt \
   --tokenizer artifacts/practice-20261028T152417Z/practice/text/tokenizer.json \
-  --prompt '模型训练'</code></pre><p>加载先按包内 SHA256SUMS 核对权重与 tokenizer 文件身份，再检查词表大小；推理保持相同配置和 48-token greedy 策略。训练用的 <code>tokenizer.json</code>、<code>windows.json</code>、逐步轨迹和三 seed 权重均在完整来源中。</p>{{experimentSources}}<div class="reading-links"><a href="generalization-analysis.html">泛化诊断</a><a href="reproducibility-lab.html">追踪复现差异</a><a href="training-step-profile.html">测量同一模型的完整 step</a><a href="finetuning-recipe.html">进入指令微调配方</a></div></section>
+  --prompt '模型训练'</code></pre><p>加载先按包内 SHA256SUMS 核对权重与 tokenizer 文件身份，再检查词表大小；推理保持相同配置和 48-token greedy 策略。训练用的 <code>tokenizer.json</code>、<code>windows.json</code>、逐步轨迹和三 seed 权重均在完整来源中。</p><p>拿这条固定输入做一次<a href="inference-engine.html#serving-replay">上线回放</a>，可以看到请求模板多写一个换行时，输出从哪一步开始变。</p>{{experimentSources}}<div class="reading-links"><a href="generalization-analysis.html">泛化诊断</a><a href="reproducibility-lab.html">追踪复现差异</a><a href="training-step-profile.html">测量同一模型的完整 step</a><a href="finetuning-recipe.html">进入指令微调配方</a></div></section>
 </div>

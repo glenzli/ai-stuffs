@@ -1,23 +1,14 @@
-<section class="page-intro">
+<section class="page-intro book-chapter-intro">
       <div>
-        <p class="eyebrow">02 / TRAINING LOOP</p>
-        <h1>训练回路：从<span class="accent-text">ID 与目标</span>到参数更新</h1>
-        <p class="lede">
-          模型先接收 token ID 或样本配对，查表得到浮点向量，再经过上下文层和输出层。
-          损失函数把预测与目标之间的差变成标量；反向传播求出各可训练参数的梯度，优化器据此更新查表行与其他层的权重。
-        </p>
+        <h1>猜错之后，权重怎样变？</h1>
+        <p class="lede">题目是 <code>A B C</code>。在答案的第一个位置，我们知道应该预测 <code>C</code>。模型给 <code>C</code> 的概率越低，这一格的交叉熵越大。反向传播告诉我们改动哪些权重会怎样改变损失，优化器再决定这次实际改多少。</p>
       </div>
-      <aside class="intro-aside">
-        <p class="micro-label">训练信号</p>
-        <p>预训练的反馈来自目标与预测之间的误差。交叉熵提高正确目标的相对概率，负采样目标则鼓励正例得分更高、负例得分更低。</p>
-      </aside>
     </section>
 
 <section class="section compact" aria-labelledby="packet-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">01</span>
-          <h2 id="packet-title">一个 causal LM batch 长什么样？</h2>
+          <h2 id="packet-title">标签放在哪一格？</h2>
         </div>
         <p class="section-note">真实训练里，数据加载器会把许多样本拼成 batch。每个样本包含 token ID、目标位置和相应的 mask。</p>
       </div>
@@ -54,23 +45,20 @@ loss = CE(logits.reshape(-1, V),
         </div>
       </div>
 
-      <div class="lookup-steps">
-        <div>
-          <span class="lookup-step-number">01</span>
-          <p><strong>输入 ID：</strong>分词后得到整数 ID，例如 17。模型据此定位 embedding 表中索引为 17 的一行。</p>
-        </div>
-        <div>
-          <span class="lookup-step-number">02</span>
-          <p><strong>查表结果：</strong>取出该行当前的 d 个参数。例如 d = 768 时，得到一个 768 维向量；后续训练会更新这些数值。</p>
-        </div>
+      <div class="prose book-prose">
+        <p>顺着上面的数字走一格。第三个输入是 <code>17</code>，<code>E[ids]</code> 取出索引 17 对应的向量。如果 <code>d = 768</code>，这个位置就拿到 768 个数。经过模型计算，训练拿这一格的输出去对照下一格的标签 <code>889</code>。</p>
+        <p>现在换成反转题的完整训练串 <code>BOS A B C SEP C B A EOS</code>。<code>SEP</code> 位置要猜 <code>C</code>，答案里的 <code>C</code> 再猜 <code>B</code>，后两格接着猜 <code>A</code> 和 <code>EOS</code>。训练时四格都用真实的前缀，即使模型在第一格猜成了 <code>B</code>，第二格喂进去的仍然是 <code>C</code>。这就是 teacher forcing。上面的通用例子会给每个位置打分。反转实验把 <code>SEP</code> 之前的输出标签设为 <code>−100</code>，只为答案和结束符计算损失。</p>
+        <details class="guide-reference" data-reading-check="eos-target">
+          <summary>如果漏写了末尾的 EOS，哪一格会失去监督？</summary>
+          <p>答案里最后一个 <code>A</code> 所在的格子。照常预测下一个 token 时，这一格的标签本该是 <code>EOS</code>，模型靠这次监督学习答到这里就停。</p>
+        </details>
       </div>
     </section>
 
 <section class="section" aria-labelledby="route-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">02</span>
-          <h2 id="route-title">沿着一条训练样本走完整回路</h2>
+          <h2 id="route-title">走一遍训练</h2>
         </div>
         <p class="section-note">先选训练范式，再按“上一步 / 下一步”走。输入、输出和损失会一起切换。</p>
       </div>
@@ -139,54 +127,32 @@ loss = CE(logits.reshape(-1, V),
 <section class="section" aria-labelledby="gradient-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">03</span>
-          <h2 id="gradient-title">自动微分怎样计算梯度</h2>
+          <h2 id="gradient-title">从损失往回走</h2>
         </div>
-        <p class="section-note">反向模式自动微分从标量 loss 往回走，用每一步的局部导数相乘，得到每个参数对 loss 的敏感度。</p>
       </div>
 
-      <div class="chain-board">
-        <div class="chain-flow">
-          <div><span>01</span><strong>loss 很小或很大</strong><small>当前预测与目标差多少</small></div>
-          <i aria-hidden="true">→</i>
-          <div><span>02</span><strong>dL/dlogits</strong><small>抬高/压低哪些得分</small></div>
-          <i aria-hidden="true">→</i>
-          <div><span>03</span><strong>dL/dh</strong><small>hidden state 怎样改</small></div>
-          <i aria-hidden="true">→</i>
-          <div><span>04</span><strong>dL/dE[row]</strong><small>查表行怎样改</small></div>
-          <i aria-hidden="true">→</i>
-          <div><span>05</span><strong>optimizer.step()</strong><small>按学习率迈一小步</small></div>
-        </div>
-
-        <div class="formula-grid">
-          <article>
-            <span class="micro-label">SOFTMAX + CROSS ENTROPY</span>
-            <div class="math-display" data-math>\frac{\partial\mathcal L}{\partial z}=p-y</div>
-            <p>对正确类别，logit 梯度为 p−1；对每个非目标类别为 p。完整词表 softmax 因此通常给所有候选输出梯度，不需要逐个标注负例。</p>
-          </article>
-          <article>
-            <span class="micro-label">EMBEDDING LOOKUP</span>
-            <div class="math-display" data-math>\nabla_{E_{k,:}}\mathcal L=\sum_{t:\mathrm{id}_t=k}\nabla_{x_t}\mathcal L</div>
-            <p>token k 出现三次，lookup 分支就把三个位置的梯度加回同一行。未出现的行没有 lookup 梯度，但绑定输出头时仍可能有输出梯度；历史动量与权重衰减也可能改变参数。</p>
-          </article>
-          <article>
-            <span class="micro-label">UPDATE</span>
-            <div class="math-display" data-math>E\leftarrow E-\eta\nabla_E\mathcal L</div>
-            <p>η 是学习率。AdamW 等优化器还会结合一阶/二阶矩估计并做权重衰减；“负号”表示往降低当前损失的方向走。</p>
-          </article>
-        </div>
+      <div class="prose book-prose">
+        <p>先只算 <code>SEP</code> 这一格。假设模型给正确答案 <code>C</code> 的概率是 <code>1/4</code>，这一格的交叉熵就是 <code>−ln(1/4) ≈ 1.386</code>。如果把 <code>C</code> 的概率提高到 <code>1/2</code>，同一格的损失会降到约 <code>0.693</code>。要知道怎样改模型，我们先看损失对输出分数的导数。这里 <code>z</code> 是 logits，<code>p</code> 是 softmax 概率，<code>y</code> 在正确类别取 1、其余取 0。</p>
+        <div class="math-display" data-math>\frac{\partial\mathcal L}{\partial z}=p-y</div>
+        <p>在 <code>p(C) = 1/4</code> 时，<code>C</code> 的导数是 <code>−3/4</code>。若某个错误候选也拿到 <code>1/4</code> 的概率，它的导数就是 <code>+1/4</code>。只看这一格，抬高前者的分数或压低后者的分数，都能在局部降低损失。对完整词表做 softmax 时，这个式子同时给出所有候选的导数。</p>
+        <p>分数是用输出头从隐藏状态算出来的。反向传播沿计算图应用链式法则，从输出头传回各层，最后到查表得到的输入向量。反转样本里 <code>A</code> 在题目和答案各出现一次，所以算整条样本的损失时，两处查表的梯度要加回同一行。</p>
+        <div class="math-display" data-math>\nabla_{E_{k,:}}\mathcal L=\sum_{t:\mathrm{id}_t=k}\nabla_{x_t}\mathcal L</div>
+        <p>没查过的行在这条路径上没有梯度。如果输出头和 embedding 共用权重，输出端还会贡献梯度。各路梯度汇总以后，最简单的更新是用学习率 <code>η</code> 乘以梯度，从当前权重里减掉。</p>
+        <div class="math-display" data-math>E\leftarrow E-\eta\nabla_E\mathcal L</div>
+        <p>实际用 AdamW 时，还会按过去梯度的一阶、二阶矩估计来更新，并单独做权重衰减。因此即使某行这一步的梯度是零，历史动量和衰减也可能改动它。</p>
       </div>
 
       <div class="callout">
-        <p><strong>梯度的形状与计算量：</strong> 对 embedding 行求导得到 d 维向量；对整个模型求导则得到与所有可训练参数同形的梯度。反向自动微分沿计算图组合局部导数，计算量通常是前向的常数倍，不需要在参数空间逐个试方向。它提供局部方向，不保证有限步更新一定降 loss 或达到全局最优。</p>
+        <p>刚才取出的 embedding 行有 d 个数，传回这一行的梯度也有 d 个数。从模型反向传回的梯度，与对应的可训练参数形状相同。反向自动微分沿计算图把它们一起算出，通常只需前向计算的常数倍。梯度描述当前位置附近的变化，真正迈一步后的损失还取决于学习率和优化器。</p>
       </div>
     </section>
 
+<details class="guide-resources">
+  <summary>其他训练目标与负采样</summary>
 <section class="section" aria-labelledby="signal-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">04</span>
-          <h2 id="signal-title">四种训练信号的来源与作用</h2>
+          <h2 id="signal-title">谁给训练信号？</h2>
         </div>
         <p class="section-note">它们都会产生梯度，但监督信息从哪来、惩罚什么，差别很大。</p>
       </div>
@@ -241,7 +207,6 @@ loss = CE(logits.reshape(-1, V),
 <section class="section" aria-labelledby="negative-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">05</span>
           <h2 id="negative-title">负样本怎样变成梯度？</h2>
         </div>
         <p class="section-note">这里用二维向量和 logistic 负采样做真实一步 SGD。固定 query 是为了看清 context 向量往哪走。</p>
@@ -291,17 +256,9 @@ loss = CE(logits.reshape(-1, V),
         </div>
       </div>
     </section>
+</details>
 
-<p>沿训练回路继续看<a href="learning-run.html">小型 decoder 的实际学习、自由生成与独立泛化实验</a>，分别比较 loss、token accuracy 和整段 exact match。</p>
-
-<section class="section next-lesson">
-      <div>
-        <p class="eyebrow">选读 / 其他训练目标</p>
-        <h2>按任务需要，继续比较后训练目标</h2>
-      </div>
-      <div class="next-actions">
-        <a class="button" href="training-deep.html">深入损失与梯度</a>
-        <a class="button" href="optimization-dynamics.html">优化器怎样更新</a>
-        <a class="button" href="posttraining.html">选读后训练 →</a>
-      </div>
-    </section>
+<section class="section compact">
+  <p>到这里，我们知道一次更新是怎样发生的。反复做很多次之后，如果只给题目，让模型自己生成，它还能把顺序倒过来吗？下一章用保存下来的模型回答这个问题。</p>
+  <div class="reading-links"><a href="training-deep.html">深入损失与梯度</a><a href="optimization-dynamics.html">优化器怎样更新</a><a href="posttraining.html">比较其他训练目标</a></div>
+</section>

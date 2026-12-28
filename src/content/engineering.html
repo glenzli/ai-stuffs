@@ -1,23 +1,14 @@
-<section class="page-intro">
+<section class="page-intro book-chapter-intro">
       <div>
-        <p class="eyebrow">SYSTEMS / TRAINING ENGINEERING</p>
-        <h1>训练工程：<span class="accent-text">从数据读取到参数更新</span></h1>
-        <p class="lede">
-          从数据 shard 到一次 optimizer step，需要跟踪每步处理的 token 数、显存占用、
-          多卡同步的张量，以及 checkpoint 的评估结果。本页对照预训练、对比学习、SFT 和 DPO 的运行流程。
-        </p>
+        <h1>一张卡放不下时</h1>
+        <p class="lede">小反转模型在 CPU 上就能跑。换成大模型，一张卡可能放不下权重，也可能放不下反向传播要用的中间结果。仍然只看一次更新。先问每张卡读什么、算什么，最后再看它需要把哪一份结果交给别的卡。</p>
       </div>
-      <aside class="intro-aside">
-        <p class="micro-label">先建立操作视角</p>
-        <p>沿着一次参数更新检查：microbatch 从哪来、是什么形状，forward 产生什么 loss，反向时同步哪些张量，更新后保存什么。</p>
-      </aside>
     </section>
 
     <section class="section compact" aria-labelledby="cockpit-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">01</span>
-          <h2 id="cockpit-title">一次训练 step 的执行流程</h2>
+          <h2 id="cockpit-title">跟着一次更新走</h2>
         </div>
         <p class="section-note">先选训练范式，再逐站看 data、GPU 和网络各做什么。各环节列出输入、输出、资源消耗和失败征兆。</p>
       </div>
@@ -90,10 +81,17 @@
     <section class="section" aria-labelledby="budget-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">02</span>
-          <h2 id="budget-title">一次 optimizer step 处理多少 token？</h2>
+          <h2 id="budget-title">一次更新读了多少 token？</h2>
         </div>
-        <p class="section-note">“batch size”常被混着说。这里分开 microbatch、gradient accumulation 和全局 optimizer step。</p>
+      </div>
+
+      <div class="prose book-prose">
+        <p>按计算器的默认配置跟一张卡走。它每轮读 4 条序列，每条长 2,048 个 token，所以一次 forward 要处理 8,192 个位置。8 个数据并行副本一轮合计 65,536 个位置，再跑满 8 轮才更新一次权重。这一步就处理了 524,288 个输入位置。看日志时，可以据此分辨“每轮”与“每次更新”为什么差一个累积轮数。</p>
+        <p>反转任务里，题目部分也要经过 forward，只有答案和结束符算损失。统计训练量时，我们数所有输入位置。要算平均 loss，就得数累积窗口里实际有监督的 token。</p>
+        <details class="guide-reference" data-reading-check="loss-denominator">
+          <summary>两个 microbatch 的 loss 能直接取平均吗？</summary>
+          <p>假设两批有效 token 的 loss 分别是 <code>[1, 1, 1]</code> 和 <code>[5]</code>。每个 token 权重相同时，应该算 <code>(3 + 5) / 4 = 2</code>。两批各求均值再平分权重会得到 3，相当于把第二批唯一那个 token 的权重放大了。</p>
+        </details>
       </div>
 
       <div class="step-budget-lab">
@@ -115,7 +113,7 @@
             <input type="range" min="1" max="64" value="8" step="1" data-budget-accum>
           </label>
           <p class="budget-formula"><code>输入 tokens / update = DP × B<sub>micro</sub> × T × accum</code></p>
-          <p>这里假设等长、满填充样本。TP/PP/CP 卡协作处理同一份样本，不能把 GPU 总数当 DP 数。有效监督 token 还要扣除 padding 与不计 loss 的位置；对比学习的梯度累积也不会自动扩大每个 microbatch 的负例池。</p>
+          <p>这里按等长且没有补位的序列计算输入量。用了张量、流水线或上下文并行时，一个数据并行副本可能跨好几张卡。算有效监督时，只数计入 loss 的位置。对比学习若在每个 microbatch 内选负例，累积梯度也不会扩大那一轮的候选池。</p>
         </div>
 
         <div class="budget-output">
@@ -125,9 +123,9 @@
             <small>tokens / optimizer step</small>
           </div>
           <div class="budget-breakdown">
-            <div><span>每卡一次 forward</span><strong data-budget-forward>8.2K</strong><small>tokens</small></div>
-            <div><span>全局 microstep</span><strong data-budget-global-micro>65.5K</strong><small>tokens / forward round</small></div>
-            <div><span>样本等价数</span><strong data-budget-samples>256</strong><small>microbatch × DP × accum</small></div>
+            <div><span>每个副本一轮</span><strong data-budget-forward>8.2K</strong><small>tokens</small></div>
+            <div><span>所有副本一轮</span><strong data-budget-global-micro>65.5K</strong><small>tokens / forward round</small></div>
+            <div><span>每次更新的序列数</span><strong data-budget-samples>256</strong><small>microbatch × DP × accum</small></div>
           </div>
           <div class="budget-flow" aria-hidden="true">
             <div><span>1</span>fwd/back</div><i>×8 accum</i>
@@ -142,11 +140,11 @@
     <section class="section" aria-labelledby="memory-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">03</span>
-          <h2 id="memory-title">训练显存：权重、梯度与优化器状态</h2>
+          <h2 id="memory-title">权重放进去以后</h2>
         </div>
-        <p class="section-note">这里只算“静态训练状态”，不含 activations 和临时 workspace；它仍然足以看出大模型为何必须分片。</p>
       </div>
+
+      <div class="prose book-prose"><p>回到一张卡。下面的 70 亿参数配置里，BF16 权重和梯度各占 14 GB，FP32 主权重和 Adam 的两份矩状态共占 84 GB。普通数据并行把三部分都复制到每张卡上，因此是每卡 112 GB。点 ZeRO-1，仅把 84 GB 那部分分给 8 张卡，每卡就变成 <code>14 + 14 + 84/8 = 38.5 GB</code>。这样算的是常驻训练状态，实际运行还要留出激活、通信和临时计算的峰值空间。</p></div>
 
       <div class="memory-lab">
         <div class="memory-controls">
@@ -206,37 +204,13 @@
     <section class="section" aria-labelledby="parallel-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">04</span>
-          <h2 id="parallel-title">多卡训练的几种分工方式</h2>
+          <h2 id="parallel-title">两张卡各算什么？</h2>
         </div>
-        <p class="section-note">不同并行方式切的是不同维度；大规模训练通常组合 DP、TP、PP 和序列并行。</p>
       </div>
 
-      <div class="parallel-grid">
-        <article>
-          <span>DATA PARALLEL</span>
-          <h3>复制模型，切 batch</h3>
-          <p>每卡处理不同样本，反向同步梯度。实现简单、吞吐高，但每卡必须放得下完整训练状态。</p>
-          <code>all-reduce gradients</code>
-        </article>
-        <article>
-          <span>ZeRO / FSDP</span>
-          <h3>切参数、梯度、优化器状态</h3>
-          <p>训练状态分片保存，计算所需的参数在使用前重聚。省显存，代价是更多 all-gather / reduce-scatter。</p>
-          <code>shard → gather → compute → reshard</code>
-        </article>
-        <article>
-          <span>TENSOR PARALLEL</span>
-          <h3>切单层矩阵计算</h3>
-          <p>把 attention / MLP 的权重和计算按维度拆到多卡，层内需要高频通信。适合单卡装不下单层或需要更多 compute 并行。</p>
-          <code>layer-level sharding</code>
-        </article>
-        <article>
-          <span>PIPELINE PARALLEL</span>
-          <h3>切模型层，流水线送 batch</h3>
-          <p>不同 GPU 负责不同层；需要 micro-batch 填充流水线，并处理 bubble、激活缓存和跨阶段通信。</p>
-          <code>stage 1 → stage 2 → …</code>
-        </article>
+      <div class="prose book-prose">
+        <p>想知道两张卡在合作还是各做一份，跟踪一条训练样本就行。普通数据并行让两张卡各收不同样本，各自在完整模型上跑一遍，反向后用 <code>all-reduce</code> 汇总梯度。用 ZeRO-3 或全分片 FSDP 时，样本依旧按数据并行分配。变化是每张卡只常驻部分权重。算某层前先 <code>all-gather</code> 该层所需参数，反向时可用 <code>reduce-scatter</code> 把归约后的梯度交给持有对应分片的卡。</p>
+        <p>如果连一层的矩阵乘法都想分开做，可以用张量并行。比如把同一个 MLP 的第一块投影矩阵按输出列分成两半，两张卡收到的是同一条样本的激活，各算一半中间结果，再按后续投影的切分方式交换或归约结果。若卡间传的是若干层之后的整份激活，可能是在做流水线并行。第一张先完成前几层，把结果交给第二张，再开始下一个 microbatch。队列开头、结尾和各阶段不均衡时，部分卡会空等。长序列还可以沿 token 位置分工。这几种切法在大训练里常放在一起，用总卡数推全局 batch 前要先找出真正的数据并行副本数。</p>
       </div>
 
       <div class="callout">
@@ -244,13 +218,14 @@
       </div>
     </section>
 
-    <div class="modern-page"><section class="section" aria-labelledby="execution-details"><div class="section-heading"><h2 id="execution-details">继续追踪具体的计算与执行</h2></div><div class="exact-route-list"><a href="backpropagation.html"><strong>整层梯度核验</strong><p>前向数值、局部导数和有限差分。</p></a><a href="distributed-execution.html"><strong>每张卡的张量</strong><p>行列分片、局部梯度和集合通信。</p></a><a href="activation-checkpointing.html"><strong>激活何时释放</strong><p>保存与重算的峰值和计算次数。</p></a><a href="numerical-computing.html"><strong>每个数字怎样舍入</strong><p>有限精度、稳定归一化与误差检查。</p></a></div></section></div>
+<details class="guide-resources">
+  <summary>计算细节、故障与实验记录</summary>
+    <div class="modern-page"><section class="section" aria-labelledby="execution-details"><div class="section-heading"><h2 id="execution-details">顺着张量继续看</h2></div><div class="exact-route-list"><a href="backpropagation.html"><strong>整层梯度核验</strong><p>前向数值、局部导数和有限差分。</p></a><a href="distributed-execution.html"><strong>每张卡的张量</strong><p>行列分片、局部梯度和集合通信。</p></a><a href="activation-checkpointing.html"><strong>激活何时释放</strong><p>保存与重算的峰值和计算次数。</p></a><a href="numerical-computing.html"><strong>每个数字怎样舍入</strong><p>有限精度、稳定归一化与误差检查。</p></a></div></section></div>
     <div class="modern-page"><div class="reading-links"><a href="finetuning-recipe.html#sample-delivery">每张卡读到哪些样本</a><a href="distributed-execution.html#vocab-parallel">词表分片的 loss</a><a href="training-systems-deep.html#pipeline-timeline">流水线执行顺序</a><a href="inference-engine.html#serving-schedule">多请求与物理 KV 块</a><a href="engineering-check.html">综合理解检查</a></div></div>
     <section class="section" aria-labelledby="runbook-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">05</span>
-          <h2 id="runbook-title">从代码到可信 checkpoint 的操作顺序</h2>
+          <h2 id="runbook-title">先用一个 batch 跑通</h2>
         </div>
         <p class="section-note">从小规模验证开始，再逐步扩大计算量和并行规模。</p>
       </div>
@@ -266,8 +241,7 @@
     <section class="section" aria-labelledby="debug-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">06</span>
-          <h2 id="debug-title">训练事故的排查顺序</h2>
+          <h2 id="debug-title">出问题了，先查哪里？</h2>
         </div>
         <p class="section-note">下面按症状列出观测信号和排查步骤，结合数据、梯度、运行状态与评估结果定位。</p>
       </div>
@@ -303,8 +277,7 @@
     <section class="section" aria-labelledby="artifact-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">07</span>
-          <h2 id="artifact-title">一次实验需要保存哪些“证据”？</h2>
+          <h2 id="artifact-title">这次跑完要留下什么？</h2>
         </div>
         <p class="section-note">复现实验需要同时保存随机状态、数据顺序和运行配置。</p>
       </div>
@@ -324,7 +297,6 @@
     <section class="section" aria-labelledby="engineering-extension-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">08</span>
           <h2 id="engineering-extension-title">数据、评估、工件与并行专题</h2>
         </div>
         <p class="section-note">本页介绍一次训练的流程，下面四页分别展开数据、评估、工件和系统并行。</p>
@@ -360,17 +332,8 @@
       <a href="performance-analysis.html"><span>03 / PERFORMANCE</span><strong>性能瓶颈的定量分析</strong><p>算术强度、带宽、算力、关键路径与 profiler 测量。</p></a>
       <a href="engineering-cases.html"><span>04 / EVIDENCE</span><strong>逐步诊断工程案例</strong><p>从多卡、数据、MoE 和奖励异常选择下一条证据。</p></a>
     </div></section></div>
-    <section class="section closing">
-      <p class="eyebrow">MENTAL MODEL TO KEEP</p>
-      <h2>继续查看训练目标、资源与评估</h2>
-      <p>
-        当你看到一个新的训练方法时，可以沿这条链逐项问：样本单位是什么；真实目标在哪里；一次 optimizer update 覆盖多少 token；
-        显存账本怎样分布到 GPU；最终用什么证据判断它比旧系统更好。把这些记录放在一起，才能比较训练方案及其结果。
-      </p>
-      <div class="closing-links">
-        <a class="button" href="simulator.html">亲手运行训练模拟器</a>
-        <a class="button button-primary" href="training-deep.html">回到梯度账本</a>
-        <a class="button" href="posttraining-deep.html">回到后训练目标</a>
-        <a class="button" href="lab.html">回到检索系统</a>
-      </div>
+</details>
+    <section class="section compact">
+      <p>卡多了，训练依然靠样本和目标告诉模型该学什么。若模型已经预训练好，后来换成问答示例，或者给两个回答排出好坏，它会沿着怎样的方向继续变？</p>
+      <div class="reading-links"><a href="simulator.html">训练模拟器</a><a href="training-deep.html">损失与梯度</a><a href="posttraining-deep.html">后训练目标的推导</a><a href="lab.html">检索沙盘</a></div>
     </section>

@@ -2,7 +2,7 @@
 
 [简体中文](README.md)
 
-An interactive guide to how models learn, generalize, run, and fail. Follow one prediction through a parameter update, or look up a problem in your own training or inference pipeline.
+An interactive book that starts with a small model learning to reverse a string of symbols. Follow a guess through training, see where the model gets longer examples wrong, and read on to checkpoints, distributed training, post-training, and serving.
 
 ## Run the Wiki locally
 
@@ -14,24 +14,27 @@ npm run build
 npm run serve
 ```
 
-Open the [English guide](http://127.0.0.1:4173/en/training-engineer-guide.html) or the [Chinese guide](http://127.0.0.1:4173/training-engineer-guide.html). The language switch opens the same topic in the other edition.
+Open the [English introduction](http://127.0.0.1:4173/en/training-engineer-guide.html) or the [Chinese introduction](http://127.0.0.1:4173/training-engineer-guide.html). The language switch opens the same topic in the other edition.
 
 The site uses static files. Search and interactive examples run in the browser. Node.js builds the site, and Python serves it locally.
 
 ## Where to start
 
-- Follow the [six-step learning path](http://127.0.0.1:4173/en/deep-dive.html) for a tour of a training run.
+- Read [the first chapter](http://127.0.0.1:4173/en/index.html) or pick a chapter from the [contents](http://127.0.0.1:4173/en/deep-dive.html#deep-routes-title). The links at the end of each chapter take you forward or back.
 - Use the [troubleshooting guide](http://127.0.0.1:4173/en/training-engineer-guide.html#radar-title) to investigate loss, memory, throughput, or restart problems.
 - Open the [experiment index](http://127.0.0.1:4173/en/deep-dive.html#verified-experiments) to inspect reports, source archives, inputs, and checksums.
 
 The Wiki covers tokenization and data preparation, model architecture, training objectives, optimization, distributed systems, post-training, inference, retrieval, evaluation, and reproducibility.
 
+For a companion account of model generation, probability, and tool permissions, see [Anatomy of the Stochastic Parrot](https://glenzli.com/dr-stochastic-parrot/stochastic-parrot-anatomy/) (in Chinese).
+
 ## Check the evidence
 
 ```sh
-npm run check
-npm run test:provenance
+npm run check:offline
 ```
+
+Once the build dependencies are installed, this command recomputes the saved examples and checks both editions, downloads, and archived experiments. If you have the local PyTorch environment, add `-- --with-pytorch` to rerun first-token replay, weight deletion, and cross-rank checkpoint recovery on CPU.
 
 Pages identify toy calculations, measured results, and claims from published papers. Most local training and performance measurements are CPU experiments. Each experiment links to its archived inputs, report, and verification instructions.
 

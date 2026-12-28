@@ -12,7 +12,8 @@ import { matchedRuns } from '../src/scripts/features/matched-budget.js';
 import { retrievalView } from '../src/scripts/features/retrieval-project.js';
 import { experimentQuestions, gradeExperimentAnswer } from '../src/scripts/features/experiment-check.js';
 import { resolveViewState, viewUrl } from '../src/scripts/experiment-view.js';
-import { learningAttachments } from '../src/learning.mjs';
+import { learningAttachments, learningPath } from '../src/learning.mjs';
+import { pages } from '../src/pages.mjs';
 
 const manifest = JSON.parse(await readFile('src/experiment-sources.json', 'utf8'));
 const read = async file => JSON.parse(await readFile(file, 'utf8'));
@@ -86,15 +87,26 @@ test('each prediction question gives distinct feedback and rejects impossible an
   }
   assert.throws(() => gradeExperimentAnswer('__proto__', 0), RangeError);
 });
-test('all practical attachments have a route back, a prediction and an accepted source card', async () => {
-  for (const slug of Object.keys(learningAttachments)) {
+test('practical attachments link back to the book and keep their evidence and registered questions', async () => {
+  for (const [slug, attachment] of Object.entries(learningAttachments)) {
     const html = await readFile(`dist/${slug}.html`, 'utf8'), nodes = walk(parse(html));
-    assert.ok(nodes.some(n => attrs(n)['aria-label'] === '实战与学习主线的连接'), slug);
-    assert.ok(nodes.some(n => 'data-experiment-check' in attrs(n)), slug);
+    const chapter = learningPath.find(step => step.id === attachment.stage);
+    const continuation = nodes.find(n => attrs(n)['data-book-navigation'] === 'topic');
+    assert.ok(continuation && walk(continuation).some(n => n.tagName === 'a' && attrs(n).href === chapter.href), slug);
+    const questions = nodes.filter(n => 'data-experiment-check' in attrs(n));
+    const page = pages.find(item => item.slug === slug);
+    assert.equal(questions.length > 0, page.features.includes('experiment-check'), slug);
+    for (const question of questions) assert.ok(Object.hasOwn(experimentQuestions, attrs(question)['data-experiment-check']), slug);
     const expected = Object.values(manifest.experiments).filter(e => e.pages.includes(slug)).length * 3;
-    assert.equal(nodes.filter(n => n.tagName === 'a' && 'download' in attrs(n)).length, expected, slug);
+    const experimentDownloads = nodes.filter(n => n.tagName === 'a'
+      && 'download' in attrs(n) && attrs(n).href?.startsWith('assets/experiments/'));
+    assert.equal(experimentDownloads.length, expected, slug);
   }
-  const route = await readFile('dist/deep-dive.html', 'utf8'); assert.ok(route.includes('五个可运行实战')); assert.ok(route.includes('href="retrieval-project.html"'));
+  const toc = parse(await readFile('dist/deep-dive.html', 'utf8'));
+  const practice = walk(toc).find(node => attrs(node)['aria-labelledby'] === 'practice-route');
+  const practiceLinks = walk(practice).filter(node => node.tagName === 'a').map(node => attrs(node).href);
+  assert.deepEqual(practiceLinks, ['generalization-analysis.html', 'text-training-project.html',
+    'reproducibility-lab.html', 'training-step-profile.html', 'retrieval-project.html']);
 });
 test('every emitted static JavaScript import resolves, including shared presentation and URL state', async () => {
   async function files(directory) {

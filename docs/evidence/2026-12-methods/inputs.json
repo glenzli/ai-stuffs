@@ -1,0 +1,55 @@
+{
+  "trip": {
+    "source": "https://arxiv.org/html/2612.05253v1",
+    "unique_tokens": 40000000,
+    "equivalent_unique_tokens": 77400000,
+    "example_rewards": ["-0.5", "-1", "-2"]
+  },
+  "flung": {
+    "source": "https://arxiv.org/html/2612.06003v1",
+    "embeddings": ["-1", "1"],
+    "probabilities": ["0.25", "0.75"],
+    "noisy_state": "0.75",
+    "time": "0.5",
+    "time_step": "-0.25"
+  },
+  "olmo": {
+    "source": "https://allenai.org/blog/google-cloud-neurips",
+    "pools": ["A", "B"],
+    "example_prefix_scores": [[3, 1], [2, 0]],
+    "example_suffix_scores": [[0, 9]]
+  },
+  "lod": {
+    "source": "https://arxiv.org/html/2612.06330v1",
+    "exact_weight": 1,
+    "exact_value": 9,
+    "region_values": [2, 4, 6],
+    "equal_weights": [1, 1, 1],
+    "mixed_weights": [1, 2, 4],
+    "qwen_128k_full_bf16_gib": "8.000",
+    "qwen_128k_three_tier_int4_gib": "3.413"
+  },
+  "ror": {
+    "source": "https://arxiv.org/html/2612.37771v1",
+    "true_option_index": 0,
+    "before": ["0.50", "0.35", "0.15"],
+    "after": ["0.70", "0.20", "0.10"]
+  },
+  "expected": {
+    "trip-advantages": "1, 0.25, −1.25",
+    "trip-multiplier": "1.94×",
+    "flung-clean": "0.5",
+    "flung-velocity": "0.5",
+    "flung-euler": "0.625",
+    "olmo-prefix-pool": "A",
+    "olmo-document-pool": "B",
+    "lod-equal-dense": "5.250",
+    "lod-equal-summary": "5.250",
+    "lod-pruned": "9.000",
+    "lod-mixed-dense": "5.375",
+    "lod-mixed-summary": "4.714",
+    "lod-cache-reduction": "57.3%",
+    "ror-before": "0.605",
+    "ror-after": "0.860"
+  }
+}
