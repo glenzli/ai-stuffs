@@ -7,7 +7,7 @@ import hashlib
 from html.parser import HTMLParser
 from itertools import takewhile
 import json
-from math import exp, expm1, fsum, log1p
+from math import exp, expm1, fsum, log, log1p
 from pathlib import Path
 
 
@@ -18,6 +18,7 @@ PAGES = (
     "generation-mechanisms.html",
     "index.html",
     "data-tokenizer.html",
+    "decoding-algorithms.html",
     "training.html",
 )
 
@@ -196,6 +197,46 @@ def token_prefix_reuse(case):
     }
 
 
+def stop_trace(pieces, ids, marker):
+    """Replay a stream that strips its stop string and leaves sent text in place."""
+    decoder = codecs.getincrementaldecoder("utf-8")()
+    pending = ""
+    for token in ids:
+        payload = pieces[token]
+        decoded = decoder.decode(payload, final=False)
+        candidate = pending + decoded
+        before, match, _ = candidate.partition(marker)
+        if match:
+            yield token, payload, decoded, "", before, True
+            return
+
+        longest = min(len(marker) - 1, len(candidate))
+        overlap = next((size for size in range(longest, 0, -1) if candidate.endswith(marker[:size])), 0)
+        boundary = len(candidate) - overlap
+        pending = candidate[boundary:]
+        yield token, payload, decoded, pending, candidate[:boundary], False
+
+
+def streaming_stop(case, policy):
+    pieces = byte_pieces(case)
+    ids = case["first_generated_ids"]
+    readouts = {}
+    steps = stop_trace(pieces, ids, policy["marker"])
+    for step, (token, payload, decoded, pending, sent, matched) in enumerate(steps, 1):
+        readouts[f"stop-token-{step}"] = f"{token} · {payload.hex(' ').upper()}"
+        readouts[f"stop-decoded-{step}"] = json.dumps(decoded, ensure_ascii=False)
+        readouts[f"stop-pending-{step}"] = json.dumps(pending, ensure_ascii=False)
+        readouts[f"stop-sent-{step}"] = json.dumps(sent, ensure_ascii=False)
+        if matched:
+            readouts["stop-hit-token"] = str(token)
+
+    alternative = stop_trace(pieces, ids, policy["alternative_marker"])
+    send_token, text = next((token, sent) for token, _, _, _, sent, _ in alternative if sent)
+    readouts["stop-alt-send-token"] = str(send_token)
+    readouts["stop-alt-send"] = json.dumps(text, ensure_ascii=False)
+    return readouts
+
+
 def shifted_packet(case):
     symbols = case["symbols"]
     prefix = [symbols["BOS"], *(symbols[name] for name in case["problem"]), symbols["SEP"]]
@@ -222,6 +263,22 @@ def correct_logit_probe(case):
         "gradient-logit-step": decimal(step),
         "gradient-checked-drop": f"{loss_drop:.4f}",
     }
+
+
+def vocabulary_growth(case):
+    old_logits = case["old_logits"]
+    new_logits = [*old_logits, case["new_logit"]]
+    readouts = {}
+    for label, logits in (("old", old_logits), ("new", new_logits)):
+        peak = max(logits)
+        normalizer = fsum(exp(score - peak) for score in logits)
+        target = logits[case["target_index"]] - peak
+        probability = exp(target) / normalizer
+        loss = log(normalizer) - target
+        readouts[f"vocab-{label}-logits"] = json.dumps(logits)
+        readouts[f"vocab-{label}-prob"] = f"{probability:.4f}"
+        readouts[f"vocab-{label}-loss"] = f"{loss:.4f}"
+    return readouts
 
 
 class MarkedReadouts(HTMLParser):
@@ -296,6 +353,7 @@ def main():
         panpipe(inputs["pan"]) | async_rl(inputs["queue"]) | context_bookmark(inputs["bookmark"])
         | basil_depth(inputs["basil"]) | token_trace(inputs["token"]) | shifted_packet(inputs["shift"])
         | token_prefix_reuse(inputs["token"]) | correct_logit_probe(inputs["gradient_probe"])
+        | streaming_stop(inputs["token"], inputs["stream_stop"]) | vocabulary_growth(inputs["vocab_growth"])
     )
     if results != inputs["expected"]:
         raise ValueError(f"Expected {inputs['expected']}, got {results}")

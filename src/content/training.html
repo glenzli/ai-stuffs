@@ -81,6 +81,27 @@ loss = CE(logits.reshape(-1, V),
       <div class="callout">
         <p>刚才取出的 embedding 行有 d 个数，传回这一行的梯度也有 d 个数。从模型反向传回的梯度，与对应的可训练参数形状相同。反向自动微分沿计算图把它们一起算出，通常只需前向计算的常数倍。梯度描述当前位置附近的变化，真正迈一步后的损失还取决于学习率和优化器。</p>
       </div>
+
+      <div class="prose book-prose">
+        <h3 id="vocabulary-loss">分数没动，损失怎么涨了？</h3>
+        <p>还是用 <code>C</code> 当这一格的正确答案。为方便手算，假设词表只有 <code>C</code> 和 <code>B</code>，两个候选的原始分数（logit）都是 0。softmax 先取指数，把两个分数都变成权重 <code>e⁰ = 1</code>，然后把每份权重除以总和。两份里 <code>C</code> 占一份，概率是 <code>1/2</code>。</p>
+        <p>现在加进候选 <code>D</code>，它的 logit 也设为 0，原有分数照旧。<code>C</code> 的权重仍是 1，但要除以三份权重的总和，概率就降到了 <code>1/3</code>。用自然对数算这一格的交叉熵 <code>−ln p(C)</code>，损失从 <code>ln 2</code> 涨到 <code>ln 3</code>。</p>
+        <div class="compare-wrap" role="region" aria-label="加候选前后的分数、概率与损失" tabindex="0">
+          <table class="exact-small-table">
+            <thead><tr><th scope="col">输出候选</th><th scope="col">Logits</th><th scope="col">正确项的概率</th><th scope="col">交叉熵（nat）</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><code>C, B</code></th><td><code data-runtime-readout="vocab-old-logits">[0, 0]</code></td><td><code data-runtime-readout="vocab-old-prob">0.5000</code></td><td><code data-runtime-readout="vocab-old-loss">0.6931</code></td></tr>
+              <tr><th scope="row"><code>C, B, D</code></th><td><code data-runtime-readout="vocab-new-logits">[0, 0, 0]</code></td><td><code data-runtime-readout="vocab-new-prob">0.3333</code></td><td><code data-runtime-readout="vocab-new-loss">1.0986</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>这里固定了模型输入、正确标签和旧分数，只看分母多出一项的影响。实际扩词表后，同一段训练文本可能被切成不同的 token，送进模型的输入和用来计分的标签也会跟着变。</p>
+        <details class="guide-reference">
+          <summary>离线复算两次 softmax</summary>
+          <p>在仓库根目录运行。脚本会保留原来的分数，加一个候选，再算概率与交叉熵。</p>
+          <pre class="decision-code"><code>python3 -B docs/evidence/2026-12-runtime-cases/check.py --repo .</code></pre>
+        </details>
+      </div>
     </section>
 
 <details class="guide-resources">

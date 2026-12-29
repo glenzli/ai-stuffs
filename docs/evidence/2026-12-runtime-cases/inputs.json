@@ -306,6 +306,15 @@
     "correct_probability": "1/4",
     "score_step": "0.01"
   },
+  "stream_stop": {
+    "marker": "目标",
+    "alternative_marker": "目前"
+  },
+  "vocab_growth": {
+    "old_logits": [0, 0],
+    "new_logit": 0,
+    "target_index": 0
+  },
   "expected": {
     "pan-skewed-slot": "16",
     "pan-balanced-slot": "10",
@@ -347,6 +356,27 @@
     "embedding-shape-demo": "8 × 4",
     "gradient-logit-step": "0.01",
     "gradient-checked-drop": "0.0075",
+    "stop-token-1": "287 · E7 9B",
+    "stop-decoded-1": "\"\"",
+    "stop-pending-1": "\"\"",
+    "stop-sent-1": "\"\"",
+    "stop-token-2": "177 · AE",
+    "stop-decoded-2": "\"目\"",
+    "stop-pending-2": "\"目\"",
+    "stop-sent-2": "\"\"",
+    "stop-token-3": "332 · E6 A0 87",
+    "stop-decoded-3": "\"标\"",
+    "stop-pending-3": "\"\"",
+    "stop-sent-3": "\"\"",
+    "stop-hit-token": "332",
+    "stop-alt-send-token": "332",
+    "stop-alt-send": "\"目标\"",
+    "vocab-old-logits": "[0, 0]",
+    "vocab-old-prob": "0.5000",
+    "vocab-old-loss": "0.6931",
+    "vocab-new-logits": "[0, 0, 0]",
+    "vocab-new-prob": "0.3333",
+    "vocab-new-loss": "1.0986",
     "shift-packet": {
       "input_ids": [
         1,

@@ -8,6 +8,27 @@
   <section class="section" aria-labelledby="constrained-decoding"><div class="section-heading"><span class="section-number">02 / CONSTRAINTS</span><h2 id="constrained-decoding">合法 token 取决于已有前缀与语法状态</h2></div>
     <div class="prose"><p>本例的合法完整文本只有 {"ok":true} 和 {"ok":false}。候选 token 接到当前前缀后，必须仍是某个合法文本的前缀；只有完整对象后才允许 EOS。这是有限语言的显式前缀检查，不是通用 JSON grammar 引擎。</p><p>真实 tokenizer 的一个 token 可能包含多个字符、部分字符串或多个语法片段。约束引擎需要结合词表与语法状态生成 token mask；只按单字符判断容易漏掉跨字符和转义情况。XGrammar 等系统专门处理这类计算。</p></div>
     <div class="concept-pairs"><div><h3>语法保证有适用范围</h3><p>约束可以要求合法 JSON 或指定字段类型。事实正确性、外部状态和业务规则还需要独立验证；超时或长度截断可能留下未完成的前缀。</p></div><div><h3>处理顺序会影响候选</h3><p>先 Top-k 再做语法 mask，可能删掉所有合法候选。本例先约束再筛选；真实引擎的处理链和空候选错误处理应明确记录。</p></div><div><h3>停止条件属于协议</h3><p>EOS、停止字符串、最大长度与工具调用边界分别处理。停止字符串可能跨 token，终止时应明确是否保留匹配内容。</p></div><div><h3>缓存跟随实际接受前缀</h3><p>确定输出后才将其作为下一轮输入。修改或拒绝一段候选时，KV 状态需要与保留前缀一致。</p></div></div>
+    <div class="prose book-prose">
+      <h3 id="streaming-stop">「目」能先发出去吗？</h3>
+      <p>假设客户端收到新文字就追加到屏幕，服务端约定一遇到 <code lang="zh-CN" data-no-translate>目标</code> 就停止，并省略这两个字。拿<a href="index.html#first-text-tokens">归档回放</a>的前三个输出 token 来试。把 ID 逐个换回字节，看看每一步哪些文字能发。表里的 <code>""</code> 表示空字符串。</p>
+      <div class="compare-wrap" role="region" aria-label="归档 token 的逐步解码与发送记录" tabindex="0">
+        <table class="exact-small-table">
+          <thead><tr><th scope="col">归档 ID 与字节（十六进制）</th><th scope="col">本步解出的字</th><th scope="col">等下一步确认的字</th><th scope="col">本步发给客户端</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code data-runtime-readout="stop-token-1">287 · E7 9B</code></th><td><code data-runtime-readout="stop-decoded-1">""</code></td><td><code data-runtime-readout="stop-pending-1">""</code></td><td><code data-runtime-readout="stop-sent-1">""</code></td></tr>
+            <tr><th scope="row"><code data-runtime-readout="stop-token-2">177 · AE</code></th><td><code lang="zh-CN" data-no-translate data-runtime-readout="stop-decoded-2">"目"</code></td><td><code lang="zh-CN" data-no-translate data-runtime-readout="stop-pending-2">"目"</code></td><td><code data-runtime-readout="stop-sent-2">""</code></td></tr>
+            <tr><th scope="row"><code data-runtime-readout="stop-token-3">332 · E6 A0 87</code></th><td><code lang="zh-CN" data-no-translate data-runtime-readout="stop-decoded-3">"标"</code></td><td><code data-runtime-readout="stop-pending-3">""</code></td><td><code data-runtime-readout="stop-sent-3">""</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>到第一个 token，<code>E7 9B</code> 只是 <code lang="zh-CN" data-no-translate>目</code> 的前两个字节，UTF-8 解码器先暂存这两个字节。第二个 token 补上 <code>AE</code>，<code lang="zh-CN" data-no-translate>目</code> 才解出来，转交给检查停止字符串的程序。它先扣住这个字，因为接下来的字如果是 <code lang="zh-CN" data-no-translate>标</code>，已经发出的字就收不回来了。到 token <code data-runtime-readout="stop-hit-token">332</code> 时，两个字凑齐，服务端省掉匹配到的 <code lang="zh-CN" data-no-translate>目标</code>，结束这次输出。</p>
+      <p>把停止字符串改成 <code lang="zh-CN" data-no-translate>目前</code>，仍重放同样的三个 ID。第二步的 <code lang="zh-CN" data-no-translate>目</code> 还是要等。到了 token <code data-runtime-readout="stop-alt-send-token">332</code>，后面接的是 <code lang="zh-CN" data-no-translate>标</code>，于是这一步可以一次发出 <code lang="zh-CN" data-no-translate data-runtime-readout="stop-alt-send">"目标"</code>。还没匹配到完整的停止字符串时，只需暂存文本末尾与停止字符串开头重合的最长一段，前面已经确定的文字可以先发。</p>
+      <details class="guide-reference">
+        <summary>离线重放这两条停止规则</summary>
+        <p>在仓库根目录运行。脚本从归档词表还原字节，再对同一串 ID 应用两条停止规则。</p>
+        <pre class="decision-code"><code>python3 -B docs/evidence/2026-12-runtime-cases/check.py --repo .</code></pre>
+      </details>
+    </div>
   </section>
   <section class="section" aria-labelledby="grammar-conditioning">
     <div class="section-heading"><span class="section-number">03 / CONDITIONING</span><h2 id="grammar-conditioning">每步都保留合法候选，为什么仍会改变合法输出的比例？</h2></div>
