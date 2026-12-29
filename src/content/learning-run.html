@@ -1,10 +1,10 @@
 <div class="modern-page learning-page">
 <section class="page-intro book-chapter-intro">
-    <div><h1>模型学会了什么？</h1><p class="lede">把训练前后的模型都拿来答一道没见过的题，选 <code>C D</code>。在 seed 11 的记录里，训练前模型反复输出 <code>BOS</code>，训练后答出了 <code>D C EOS</code>。再把题换成长一点的，你就会看到模型还会在哪里出错。</p></div>
+    <div><h1>模型学会了什么？</h1><p class="lede">回到序言的短题 <code>C D</code>。让模型在训练前和训练后各答一次，可以看到这次训练改变了什么。看完两份回答，再换一道比训练样本更长的题，看看它能把哪一步做对。</p></div>
   </section>
 
 <section class="section" aria-labelledby="lr-report"><div class="section-heading"><h2 id="lr-report">同一道题，两次作答</h2></div>
-<p>下面是随机初始化后在 CPU 上训练四符号反转任务的保存记录。用“评估拆分”切到“长度外推”，就可以看比训练样本更长的题。<a href="#lr-task">任务与监督约定</a>里有实际送入模型的符号。</p>
+<p>默认打开的是 seed 11 的 CPU 训练记录。训练前，模型反复输出表示开头的 <code>BOS</code>。训练后，它写出 <code>D C</code>，再给出表示答完的 <code>EOS</code>。把“评估拆分”切到“长度外推”，就能看序言里的长题。<a href="#lr-task">训练样本</a>里有实际送入模型的符号。</p>
 <p class="figure-caption">{{learningRunSummary}}</p>
 <p class="learning-status" role="status" data-lr-status>正在载入保存的真实快照…</p><div data-lr-output hidden><div class="learning-controls learning-primary-controls">
         <label for="lr-seed"><span>训练 seed</span><select id="lr-seed" data-lr-seed></select></label>
@@ -12,7 +12,7 @@
         
       </div>
 <div class="learning-example" role="group" aria-label="同一道题训练前后的生成" aria-live="polite" data-lr-preview></div>
-<div class="prose book-prose"><p>把默认快照切到 seed 11 的“长度外推”，面板会显示 <code>A B B A D D</code>。正确答案是 <code>D D A B B A EOS</code>，模型实际生成 <code>D B B A EOS</code>。开头的 <code>D</code> 对了，第二次却选了 <code>B</code>。第五次选到 <code>EOS</code> 时，解码直接结束。还差两个位置，提前出现的 <code>EOS</code> 也占一个答错的位置，所以这题逐 token 只对了 <code>1/7</code>，整题得 0 分。</p></div>
+<div class="prose book-prose"><p>把默认快照切到 seed 11 的“长度外推”，面板会显示 <code>A B B A D D</code>。正确答案是 <code>D D A B B A EOS</code>，模型实际生成 <code>D B B A EOS</code>。开头的 <code>D</code> 对了，第二次却选了 <code>B</code>。第五次选到 <code>EOS</code> 时，解码直接结束。这两种错误，一个是选错符号，一个是停得太早，<a href="#lr-scoring">后面会用同一条预测算一次分</a>。</p></div>
 <div class="learning-controls learning-phase-control"><label for="lr-phase"><span>模型或独立基线</span><select id="lr-phase" data-lr-phase><option value="learned">训练后模型</option><option value="initial">初始随机模型</option><option value="identity">复制输入基线</option><option value="constant">训练集最常见符号基线</option><option value="oracle">算法 oracle：显式反转</option></select></label></div>
 <p class="experiment-note" data-lr-selection></p>
 <div class="metric-row learning-metrics"><div><span>Teacher-forced CE · nats/监督 token</span><strong data-lr-ce></strong></div><div><span>自由生成 token accuracy · micro</span><strong data-lr-token></strong></div><div><span>自由生成完整匹配 · 含正确 EOS</span><strong data-lr-em></strong></div></div>
@@ -25,7 +25,7 @@
 <svg class="learning-chart" viewBox="0 0 740 300" role="img" aria-label="保存的实际训练与验证曲线" data-lr-chart></svg>
 <p class="experiment-note">圆点均为保存的实测评估，连线仅连接相邻点。曲线只包含训练和验证；测试与外推在固定预算结束后评估。训练墙钟时间包含周期评估，不能作为纯训练吞吐。</p>
 <details><summary>查看曲线数值</summary><div class="compare-wrap learning-scroll" tabindex="0" role="region" aria-label="实际学习曲线数值"><table class="learning-results"><thead><tr><th>更新</th><th>监督 token</th><th>训练 CE</th><th>验证 CE</th><th>训练自由 token%</th><th>验证自由 token%</th><th>训练 EM%</th><th>验证 EM%</th></tr></thead><tbody data-lr-curve-rows></tbody></table></div></details>
-<details open><summary>逐题看生成</summary>
+<details><summary>逐题看生成</summary>
         <div class="learning-pagination"><label for="lr-errors"><input id="lr-errors" type="checkbox" data-lr-errors>只看失败题</label><button type="button" class="button" data-lr-table-prev>上一页</button><button type="button" class="button" data-lr-table-next>下一页</button><p data-lr-page></p></div>
         <div class="compare-wrap learning-scroll" tabindex="0" role="region" aria-label="自由生成与 teacher-forced 的逐题预测"><table class="learning-results learning-predictions"><thead><tr><th>题目 / 反转等价组</th><th>输入</th><th>正确答案 + EOS</th><th>真实自由生成</th><th>Teacher-forced argmax</th><th>自由 token 计分</th><th>匹配 / 结束 / 内容差额</th></tr></thead><tbody data-lr-rows></tbody></table></div>
       </details>
@@ -41,7 +41,7 @@
 <section class="section" aria-labelledby="lr-task">
     <div class="section-heading"><h2 id="lr-task">这次拿哪些题来练？</h2></div>
     <div class="prose book-prose">
-      <p>内容符号为 A/B/C/D。遇到 <code>A B C</code>，会把 <code>BOS A B C SEP C B A EOS</code> 送入模型。监督从 <code>SEP</code> 的输出开始，到预测 <code>EOS</code> 的那一格为止。提示词其余位置和 padding 的 labels 都设为 −100。</p>
+      <p>内容符号为 A/B/C/D。遇到 <code>A B C</code>，数据加载器先构造完整序列 <code>BOS A B C SEP C B A EOS</code>，把末尾 EOS 留作标签。实际送进前向的是 EOS 之前的八格。SEP 的目标是 C，答案中最后一个 A 的目标是 EOS。提示词其余位置和 padding 的 labels 都设为 −100，所以这条题一共只计四格损失。</p>
       <p>假设我们把 <code>A B C</code> 放进训练集，把 <code>C B A</code> 放进测试集。虽然两道题的输入不同，训练时已经看过这对互为反转的序列。这里先把这样的题归到同一组，再按长度分层拆分。训练、验证和独立测试各有 405、130、139 道长度 2–5 的题，外推另有 143 道长度 6–8 的题。训练预算预先固定，配置选择用不到独立测试和外推结果。</p>
     </div>
     <div class="learning-token-key" aria-label="固定八符号词表"><code>PAD=0</code><code>BOS=1</code><code>SEP=2</code><code>EOS=3</code><code>A/B/C/D=4/5/6/7</code></div>
@@ -56,6 +56,7 @@
     </div>
     <figure class="math-block"><div class="math-display" data-math>a_i=\frac{\sum_{j=1}^{\min(|\hat y_i|,|y_i|+1)}\mathbf 1[\hat y_{i,j}=(y_i,{\rm EOS})_j]}{\max(|\hat y_i|,|y_i|+1)}</div><figcaption>逐题分母取实际输出与正确答案加 EOS 的较长者，缺失和额外位置都计错。页面 micro 准确率先累加分子/分母；配对导出保留逐题 aᵢ。</figcaption></figure>
     <div class="prose book-prose">
+      <p>把这道长题的两条序列排齐。标准答案 D D A B B A EOS 有七格，实际输出 D B B A EOS 有五格。第一格 D 对上了，第五格虽然生成了 EOS，标准答案此处仍是 B，后两格也缺失。于是这一题的位置得分是 1/7，完整匹配得分是 0。把多道题汇在一起时，micro 是把这些分子、分母分别加总再相除，较长的题占的格子更多。</p>
       <p>如果想单独比较符号顺序，可以在同一题上选复制基线。它原样抄写输入，知道输入有六个符号，就在第七格给出 <code>EOS</code>。常量基线用同样的长度规则，只写训练集里最常见的符号。算法 oracle 则直接反转，给出满分参照。这些规则没有模型的 teacher-forced loss，也没有经历训练。</p>
       <p>完整匹配要答对全部内容，并在正确位置生成 <code>EOS</code>。保存的轨迹若没结束、也没跑满预算，标作 <code>incomplete</code>，到达上限的才标作 <code>cap</code>。看完单题还要看整个拆分，才能判断这次训练在哪类题上有效。</p>
       <p>{{learningRunLimitSummary}}</p>

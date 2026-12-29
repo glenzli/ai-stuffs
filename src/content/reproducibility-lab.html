@@ -1,6 +1,7 @@
 <div class="modern-page">
   <section class="page-intro"><div><p class="eyebrow">实战三 / 把“结果不同”定位到一次计算</p><h1>同一个 seed，<span class="accent-text">怎样追到首次差异？</span></h1><p class="lede">使用自然语言项目的同一初始权重，分别重复同条件计算、转换数值精度和改变数据顺序。保存首次可观察差异，而不是只比较最终分数。</p></div><aside class="intro-aside"><p class="micro-label">已知与未知</p><p>同条件重复在 16 次更新内逐值一致；float64 探针首先在 Embedding 加位置出现差异，换数据顺序首先改变输入。旧快照与新运行之间的历史差异仍没有定位根因。</p></aside></section>
-  <section class="section" aria-labelledby="rp-levels"><div class="section-heading"><span class="section-number">01 / DECLARE THE CONTRACT</span><h2 id="rp-levels">先说清要求复现到哪一层</h2></div><div class="concept-pairs"><div><h3>文件身份</h3><p>SHA-256 相同说明对应文件字节相同。重新序列化同值权重可能得到不同文件字节；检查权重值与检查文件身份各有用途。</p></div><div><h3>相同环境的数值轨迹</h3><p>固定初始状态、数据、算法和运行条件，比较相同计算边界。恢复时核对采样位置和优化器状态；相同 seed 无法代替已消费的 RNG 与数据位置。</p></div><div><h3>改变条件后的数值对照</h3><p>先声明精度、硬件与容差，再检查逐元素误差、目标与梯度。数学等价的实现也可能有舍入差，不把任意浮点差异立即判为逻辑错误。</p></div><div><h3>学习表现的稳定性</h3><p>固定评估与选择规则，保留全部 seed 和切片；检查波动与实际收益。一次结果接近，不能代替多 seed 能力证据，也不证明跨环境统计结论相同。</p></div></div><p>PyTorch 官方明确说明，固定 seed 不保证不同版本、平台或 CPU/GPU 之间完全复现。本轮受控探针均在当前同一 CPU 环境执行，没有模拟或宣称另一个操作系统的结果。</p></section>
+  <section class="section" aria-labelledby="rp-levels"><div class="section-heading"><span class="section-number">01 / DECLARE THE CONTRACT</span><h2 id="rp-levels">先说清要求复现到哪一层</h2></div><div class="concept-pairs"><div><h3>文件身份</h3><p>SHA-256 相同说明对应文件字节相同。重新序列化同值权重可能得到不同文件字节；检查权重值与检查文件身份各有用途。</p></div><div><h3>相同环境的数值轨迹</h3><p>固定初始状态、数据、算法和运行条件，比较相同计算边界。恢复时核对采样位置和优化器状态；相同 seed 无法代替已消费的 RNG 与数据位置。</p></div><div><h3>改变条件后的数值对照</h3><p>先声明精度、硬件与容差，再检查逐元素误差、目标与梯度。数学等价的实现也可能有舍入差，不把任意浮点差异立即判为逻辑错误。</p>
+  <p>举个生成回放的例子。两条路径都选了 A，可以先确认用户可见的这一格一致；再比较整个词表的分数，才能知道两条数值轨迹有多接近。若 A 和 B 原来的分数只差 0.00001，同样大小的舍入误差就可能换掉下一格的赢家。从这格起，两次生成读到的前缀也会分开，所以定位时要找第一次分叉前的同一前缀。</p></div><div><h3>学习表现的稳定性</h3><p>固定评估与选择规则，保留全部 seed 和切片；检查波动与实际收益。一次结果接近，不能代替多 seed 能力证据，也不证明跨环境统计结论相同。</p></div></div><p>PyTorch 官方明确说明，固定 seed 不保证不同版本、平台或 CPU/GPU 之间完全复现。本轮受控探针均在当前同一 CPU 环境执行，没有模拟或宣称另一个操作系统的结果。</p></section>
   <section class="section" aria-labelledby="rp-trace"><div class="section-heading"><span class="section-number">02 / FIRST OBSERVED DIFFERENCE</span><h2 id="rp-trace">输入 → Embedding → 隐藏状态 → loss → 梯度 → 更新</h2></div><p>每次使用两个最多 48-token 的窗口，执行 16 次 AdamW 更新。所有对照从相同的 float32 初始权重值开始；float64 条件将这些值精确转换到 double 后运算。表格中的“首次”限于这里实际观测的计算边界，不声称看到了每个底层 kernel 的内部操作。</p><div data-experiment-check="reproduction"></div><div data-practice-kind="reproduction"></div></section>
   <section class="section" aria-labelledby="rp-history"><div class="section-heading"><span class="section-number">03 / KEEP UNCERTAINTY</span><h2 id="rp-history">这次探针能否解释旧记录的变化？</h2></div><p>不能直接解释。旧页面快照中 seed 47 的训练和测试完整匹配率约为 93.33% 与 91.37%，本次重跑均为 100%。模型、数据、预算与 seed 的冻结配置一致，但系统及 Python 补丁版本不同；旧完整 checkpoint 和中间轨迹缺失，无法把两次运行逐步对齐。</p><p>本页的精度转换和数据顺序变化说明了可执行的排查方式，并没有证明历史差异就是由其中某一项造成。下一次应同时保存初值、首批样本、关键中间张量、逐步梯度与更新以及环境信息，再寻找最早分歧。历史状态保留为“尚未定位”，不补造旧轨迹。</p></section>
   <section class="section" aria-labelledby="rp-artifacts"><div class="section-heading"><span class="section-number">04 / REPLAY THE EVIDENCE</span><h2 id="rp-artifacts">核对本轮首次差异与完整恢复</h2></div>{{experimentSources}}<p>包内 <code>reproduction/comparison-tensors.pt</code> 保存各对照首步的实际张量、固定数据索引和相同初始权重。自然语言项目还提供独立进程恢复报告。二者分别核验“改条件后在哪里开始不同”和“已保存状态能否接续”。</p><div class="reading-links"><a href="model-artifacts.html#checkpoint-replay">恢复状态的职责</a><a href="numerical-computing.html">数值稳定与精度</a><a href="text-training-project.html">返回自然语言项目</a></div></section>
@@ -58,6 +59,26 @@
       <div class="reading-links"><a href="assets/evidence/2026-12-methods/check.py" download>下载复算脚本</a><a href="assets/evidence/2026-12-methods/inputs.json" download>下载固定输入与来源</a></div>
       <p>在仓库根目录，也可以同时核对构建后的中英文数值。</p>
       <pre class="decision-code"><code>python3 -B docs/evidence/2026-12-methods/check.py --dist dist</code></pre>
+    </div>
+  </section>
+  <section class="section" aria-labelledby="recent-structures-check">
+    <div class="section-heading"><h2 id="recent-structures-check">从两块盘到四个图像位置</h2></div>
+    <div class="prose book-prose">
+      <p>五篇案例各留了一个可以带走的算例。把脚本和固定输入下载到同一目录，运行 <code>python3 -B check.py</code>。脚本只用 Python 标准库，输入里标有原文例题、公开配置和教学设定各自的来源。</p>
+      <div class="reading-links"><a href="inference-engine.html#mflashkv-lookahead">MFlashKV 读块</a><a href="architecture-variants.html#native-sparse-deltanet">NSD 写页</a><a href="reasoning-compute.html#reversal-blocking">Reversal Blocking 两条路径</a><a href="model-case-studies.html#qwen4-ngram-embedding">Qwen4 查表</a><a href="multimodal.html#molmo3-grounding-heads">Molmo 3 掩码</a></div>
+      <div class="reading-links"><a href="assets/evidence/2026-12-structures/check.py" download>下载复算脚本</a><a href="assets/evidence/2026-12-structures/inputs.json" download>下载固定输入与来源</a></div>
+      <p>在仓库根目录运行下面的命令，也能比对构建后的中英文读数。</p>
+      <pre class="decision-code"><code>python3 -B docs/evidence/2026-12-structures/check.py --dist dist</code></pre>
+    </div>
+  </section>
+  <section class="section" aria-labelledby="runtime-cases-check">
+    <div class="section-heading"><h2 id="runtime-cases-check">复算时间线，重走一次文本生成</h2></div>
+    <div class="prose book-prose">
+      <p>这里可以重算一个时隙、逐组检查采样版本差、回读取走的快照、计算分块扩散的层块调用，也能把「模型训练」重新编码，核对首步词表分数和输出字节。把脚本与输入下载到同一目录，运行 <code>python3 -B check.py</code> 即可。回放使用归档里已经保存的分数。</p>
+      <div class="reading-links"><a href="training-systems-deep.html#panpipe-slot">PanPipe 时隙</a><a href="rl-posttraining.html#async-rl-queues">异步 RL 队列</a><a href="agents-context.html#context-bookmarking">上下文书签</a><a href="generation-mechanisms.html#basil-two-loops">Basil 的两种循环</a><a href="index.html#first-text-tokens">文本到第一个字</a><a href="training.html#packet-title">反转题标签</a></div>
+      <div class="reading-links"><a href="assets/evidence/2026-12-runtime-cases/check.py" download>下载复算脚本</a><a href="assets/evidence/2026-12-runtime-cases/inputs.json" download>下载固定输入与来源</a></div>
+      <p>在仓库根目录也能同时对照原始工件和构建后的中英文读数。</p>
+      <pre class="decision-code"><code>python3 -B docs/evidence/2026-12-runtime-cases/check.py --repo . --dist dist</code></pre>
     </div>
   </section>
   <p class="practice-note">输出采样还要检查随机数分配。参见<a href="decoding-algorithms.html#sampling-state">随机流与请求身份账本</a>，比较批次重排、请求结束和游标恢复；该计算演示独立于本页训练实测，也不用于解释尚未定位的历史差异。</p>

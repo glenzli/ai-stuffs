@@ -3,7 +3,8 @@
   <section class="section" aria-labelledby="vjp-rules"><div class="section-heading"><span class="section-number">01 / LOCAL RULES</span><h2 id="vjp-rules">反传需要的是局部规则与上游梯度</h2></div>
     <div class="prose"><p>令 G 为 loss 对某个算子输出的梯度。反传把 G 与该算子的局部导数组合，得到输入和参数的梯度；这就是向量－雅可比积的作用。实现通常不显式存下整张雅可比矩阵。一个张量有多条使用路径时，各路径贡献相加。</p></div>
     <figure class="math-block"><div class="math-display" data-math>\begin{aligned}Y&amp;=XW:\quad\nabla_X L=GW^\top,\\&amp;\hspace{3.4em}\nabla_W L=X^\top G,\\Y&amp;=A+B:\quad\nabla_A L=G,\;\nabla_B L=G,\\Y&amp;=A\odot B:\quad\nabla_A L=G\odot B,\\&amp;\hspace{4.7em}\nabla_B L=G\odot A.\end{aligned}</div><figcaption>使用行向量 batch 约定：X∈ℝⁿˣᵈ、W∈ℝᵈˣᵏ、G∈ℝⁿˣᵏ。广播参数的梯度需要沿被广播轴求和；共享权重也需要汇总所有使用位置。</figcaption></figure>
-    <div class="prose"><p>残差 Y=X+F(X) 给 X 两条路径：恒等分支的 G，以及 F 的反传贡献。它保留了直接通路，但实际梯度仍由分支和后续计算共同决定。冻结参数意味着不更新这部分参数；仍可通过该算子对其他输入求导。</p></div>
+    <div class="prose"><p>残差 Y=X+F(X) 给 X 两条路径：恒等分支的 G，以及 F 的反传贡献。它保留了直接通路，但实际梯度仍由分支和后续计算共同决定。冻结参数意味着不更新这部分参数；仍可通过该算子对其他输入求导。</p>
+    <p>取一个标量看看怎样相加。若 F(X)=2X，后面传回来的是 ∂L/∂Y=3，那么 X 直接传给 Y 的那一份贡献是 3，经 F 的那一份是 3×2=6。两条路都起于同一个 X，所以 ∂L/∂X=9。实现中的「累加」对应的就是这些分别由不同用途传回的变化。</p></div>
   </section>
   <section class="section" aria-labelledby="block-backward"><div class="section-heading"><span class="section-number">02 / ONE BLOCK</span><h2 id="block-backward">沿着损失走回输入</h2></div>
     <div class="mechanism-flow"><div><span>01 / ATTENTION</span><h3>Norm → Q/K/V</h3><p>因果 softmax 后加权 V，经过 O 投影，与原始 X 相加。</p></div><div><span>02 / FFN</span><h3>Norm → SwiGLU</h3><p>gate 与 up 分支逐元素相乘，down 投影后再次残差相加。</p></div><div><span>03 / LOSS</span><h3>Hidden → logits</h3><p>投到三个候选类别，仅第二个位置的目标参与交叉熵。</p></div><div><span>04 / BACKWARD</span><h3>局部求导并汇总</h3><p>每一分支反向传递，在共享输入、残差和参数处相加。</p></div></div>

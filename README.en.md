@@ -2,7 +2,7 @@
 
 [简体中文](README.md)
 
-An interactive book that starts with a small model learning to reverse a string of symbols. Follow a guess through training, see where the model gets longer examples wrong, and read on to checkpoints, distributed training, post-training, and serving.
+Can a model trained to reverse short strings get a longer one right? This bilingual, interactive book starts with that experiment and follows a prediction through training to see what changes. Later chapters cover saving, scaling, adapting, and serving models.
 
 ## Run the Wiki locally
 

@@ -1,5 +1,5 @@
 <div class="modern-page">
-  <section class="page-intro"><div><p class="eyebrow">SFT / FROM RECORDS TO GRADIENTS</p><h1>样本打包：<span class="accent-text">边界、标签与相同的梯度</span></h1><p class="lede">同一批独立对话，可以分别计算、补齐长度，也可以放入一个长序列。沿 token、位置、可见范围和监督落点，检查改变存储布局后是否仍在优化同一个目标。</p></div><aside class="intro-aside"><p class="micro-label">固定实验</p><p>两条多轮对话、12 类符号词表、二维单头 Attention、输入残差和输出投影。全部权重可展开；无 Norm、FFN、dropout 或真实 tokenizer。</p></aside></section>
+  <section class="page-intro"><div><p class="eyebrow">SFT / FROM RECORDS TO GRADIENTS</p><h1>样本打包：<span class="accent-text">边界、标签与相同的梯度</span></h1><p class="lede">把两段独立对话 A 和 B 接在一条序列里，可以少留补齐位置。但如果沿用普通因果掩码，B 就能看到本来与它无关的 A，A 的末尾也可能被拿去预测 B 的开头。这里逐格对照位置、可见范围和标签，检查打包后是否仍在算原来的任务。</p></div><aside class="intro-aside"><p class="micro-label">固定实验</p><p>两条多轮对话、12 类符号词表、二维单头 Attention、输入残差和输出投影。全部权重可展开；无 Norm、FFN、dropout 或真实 tokenizer。</p></aside></section>
 
   <section class="section" aria-labelledby="packing-records"><div class="section-heading"><span class="section-number">01 / RECORDS &amp; TEMPLATE</span><h2 id="packing-records">两条记录如何变成训练 token？</h2></div>
     <div class="recipe-record"><div><p class="micro-label">记录 A</p><pre><code>user:      问一
@@ -26,6 +26,7 @@ M_{ij}&amp;=\nu_i\nu_jC_{ij},\\
       <label class="check-control"><input type="checkbox" data-pk-change><span>把 A 第一轮“问一”换成“改写”</span></label>
     </div><div class="experiment-view" aria-live="polite"><div class="metric-row objective-metrics"><div><span>有效监督标签</span><strong data-pk-count></strong></div><div><span>当前平均 loss</span><strong data-pk-loss></strong></div><div><span>参数梯度最大差</span><strong data-pk-gradient></strong></div></div><div class="compare-wrap"><table class="objective-result-table"><thead><tr><th>方案</th><th>标签数</th><th>Loss</th><th>Logits 最大差</th><th>梯度最大差</th></tr></thead><tbody data-pk-comparisons></tbody></table></div><p class="objective-observation" data-pk-isolation></p><p class="experiment-note" data-pk-note></p></div></div></div>
     <p>默认三种正确布局各有 9 个监督标签。重复 shift 的故障也可能保留相同标签数量，因此标签计数相同还不足以证明监督一致。错误的跨样本 Attention 则在前向阶段就能影响 B。</p>
+    <p>看打包后相邻的 A 的 EOS 和 B 的 BOS。A 里最后一个回答 token 要预测自己的 EOS，到这里就答完了。给 A 的 EOS 分配训练标签时，要在记录边界停住。与此同时，B 的开头另起一段，只能读到 B 自己已经出现的 token。这样两段对话虽然放进同一块存储，训练时各自能读什么、该猜什么都延续原来的规则。</p>
   </section>
 
   <section class="section" aria-labelledby="packing-token-ledger"><div class="section-heading"><span class="section-number">03 / INSPECT EACH POSITION</span><h2 id="packing-token-ledger">检查 ID、监督与允许访问的 key</h2></div>

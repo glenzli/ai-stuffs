@@ -2,10 +2,7 @@
       <div>
         <p class="eyebrow">FRONTIER 01 / SCALING LAWS</p>
         <h1>Scaling Laws：<span class="accent-text">参数、数据与计算预算</span></h1>
-        <p class="lede">
-          参数 N 与训练 token D 争夺同一份 compute。Chinchilla 类结论给出一个重要基准，其适用范围由数据、架构和实验设置决定。
-          预算选择还要考虑唯一数据量、推理流量、上下文长度、MoE 激活参数与目标能力。
-        </p>
+        <p class="lede">假设训练用的总算力固定，且采用稠密模型的近似 C≈6ND。在其他条件相同的情况下，参数 N 翻倍，预算里能处理的 token 数 D 就约减半。这个算式只告诉我们预算怎么分。哪种分法训练出来更好，要看同一口径下的 loss 和任务结果。</p>
       </div>
       <aside class="intro-aside">
         <p class="micro-label">近似训练 compute</p>
@@ -76,7 +73,7 @@
           <span class="section-number">02</span>
           <h2 id="chinchilla-title">Chinchilla 结论与它的边界</h2>
         </div>
-        <p class="section-note">“模型和数据同比增大”来自特定实验设置，应用时需要校准。</p>
+        <p class="section-note">如果模型参数和训练 token 都翻倍，在 C≈6ND 的近似里总计算量就变成四倍。实验里观察到的扩展比例取决于当时的模型与语料。要把它用到自己的模型上，先在目标数据上量几组规模，再看曲线。</p>
       </div>
 
       <div class="scaling-cards">
@@ -195,6 +192,7 @@ D_*&amp;\propto C^{\frac{\alpha}{\alpha+\beta}}.
         <p>固定语料池时，训练 FLOPs 随处理量继续增加，可以用有效 token 的边际值估计重复训练的收益递减。</p>
       </div>
       <p>令 <i>D</i> 为实际处理的训练 token，<i>D</i><sub>C</sub> 为语料池可用的唯一 token 位置数。同一 token ID 可以出现在多个位置。<i>U</i><sub>D</sub> = min(<i>D</i>, <i>D</i><sub>C</sub>)，额外重复遍数 <i>R</i><sub>D</sub> = <i>D</i>/<i>U</i><sub>D</sub> − 1，首遍对应 <i>R</i><sub>D</sub> = 0。令 <i>S</i> 为论文的衰减尺度 <i>R</i><sub>D</sub><sup>★</sup>，取式 18 的舍入值 <span data-reuse-readout="scale">15.4</span>。<a href="https://jmlr.org/papers/volume26/24-1000/24-1000.pdf#page=5">Muennighoff 等，JMLR 2025 §3、式 5</a> · <a href="https://jmlr.org/papers/volume26/24-1000/24-1000.pdf#page=29">表 1、式 18</a></p>
+      <p>拿一篇只有十个 token 的文本当整个语料池。读两遍后，实际处理量 D 是 20，见过的原文位置 Uᴅ 仍是 10，额外重复遍数 Rᴅ 是 1。D 决定这次做了多少训练计算。有效量 D′ 则是论文用来拟合 loss 的变量，让第二遍贡献的增量小于第一遍。同一个 ID 即使在首遍出现多次，所在的各个原文位置仍分别计数。</p>
       <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
 D'&amp;=U_D\big[1+S(1-e^{-R_D/S})\big],\\
 \left.\frac{\partial D'}{\partial D}\right|_{U_D}

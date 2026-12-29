@@ -2,10 +2,7 @@
       <div>
         <p class="eyebrow">FRONTIER 03 / MODEL CASES</p>
         <h1>公开模型案例：<span class="accent-text">结构选择与工程取舍</span></h1>
-        <p class="lede">
-          用几张代表性的卡，把 Encoder/Decoder、MHA/GQA、位置编码、Norm、SwiGLU、MoE、MLA、总参数与激活参数放在一起。
-          通过这些案例练习阅读模型配置，并分析各项选择的代价。
-        </p>
+        <p class="lede">模型卡写着「总参数 30B，每个 token 激活 3B」，这两个数在回答不同的问题。前者关系到整份权重有多大，后者描述一个 token 通常会用到其中多少参数。拿着这张参数账本，再比较各模型怎样分配注意力、缓存和专家。</p>
       </div>
       <aside class="intro-aside">
         <p class="micro-label">版本提醒</p>
@@ -68,20 +65,20 @@
           <span class="section-number">02</span>
           <h2 id="compare-title">案例横向比较</h2>
         </div>
-        <p class="section-note">把“参数变大”与“单 token 激活变大/不变”分开看。</p>
+        <p class="section-note">比较 MoE 模型时，先把所有专家的权重计入总参数。再跟一个 token 走一遍，数它挑中的专家和走过的共享部分。两列回答的分别是「整个模型要存多少」和「这一位置用到了多少」。</p>
       </div>
 
       <div class="case-compare-wrap">
         <table class="deep-table case-compare-table">
-          <thead><tr><th>模型</th><th>类型</th><th>Attention / KV</th><th>位置 / Norm</th><th>容量</th><th>主要代价</th></tr></thead>
+          <thead><tr><th>模型</th><th>类型</th><th>Attention / KV</th><th>位置 / Norm</th><th>容量</th><th>这个选择意味着什么</th></tr></thead>
           <tbody>
-            <tr><td>BERT-base</td><td>Encoder</td><td>双向 MHA</td><td>Absolute / Post-LN</td><td>Dense 110M</td><td>不能直接因果生成</td></tr>
-            <tr><td>LLaMA 2 7B</td><td>Decoder</td><td>MHA 32 KV</td><td>RoPE / Pre-RMSNorm</td><td>Dense 约 6.7B</td><td>KV 较大</td></tr>
-            <tr><td>Llama 3 8B</td><td>Decoder</td><td>GQA 8 KV</td><td>RoPE / Pre-RMSNorm</td><td>Dense 约 8B</td><td>更大词表与权重</td></tr>
-            <tr><td>Mistral 7B</td><td>Decoder</td><td>GQA 8 KV + window</td><td>RoPE / Pre-RMSNorm</td><td>Dense 约 7.2B</td><td>局部窗口与全局能力权衡</td></tr>
-            <tr><td>Mixtral 8×7B</td><td>MoE Decoder</td><td>GQA 8 KV</td><td>RoPE / Pre-RMSNorm</td><td>总 46.7B / 激活 12.9B</td><td>专家显存、all-to-all</td></tr>
-            <tr><td>DeepSeek-V2/V3</td><td>MoE Decoder</td><td>MLA + 细粒度 MoE</td><td>RoPE 相关 / RMSNorm 类</td><td>V2 约 236B/21B；V3 约 671B/37B</td><td>复杂路由、潜在 KV 重建</td></tr>
-            <tr><td>Mamba</td><td>SSM</td><td>无标准 attention KV</td><td>状态递推</td><td>取决于具体规模</td><td>长程检索与生态差异</td></tr>
+            <tr><td>BERT-base</td><td>Encoder</td><td>双向 MHA</td><td>Absolute / Post-LN</td><td>Dense 110M</td><td>利用左右上下文预测被遮住的 token</td></tr>
+            <tr><td>LLaMA 2 7B</td><td>Decoder</td><td>MHA 32 KV</td><td>RoPE / Pre-RMSNorm</td><td>Dense 约 6.7B</td><td>每个查询头各存一份历史 K/V</td></tr>
+            <tr><td>Llama 3 8B</td><td>Decoder</td><td>GQA 8 KV</td><td>RoPE / Pre-RMSNorm</td><td>Dense 约 8B</td><td>词表增大，查表与输出都要覆盖更多编号</td></tr>
+            <tr><td>Mistral 7B</td><td>Decoder</td><td>GQA 8 KV + window</td><td>RoPE / Pre-RMSNorm</td><td>Dense 约 7.2B</td><td>每层直接读窗口内的前文，更远的信息靠层间传递</td></tr>
+            <tr><td>Mixtral 8×7B</td><td>MoE Decoder</td><td>GQA 8 KV</td><td>RoPE / Pre-RMSNorm</td><td>总 46.7B / 激活 12.9B</td><td>各专家都要存权重，跨卡部署还要分发并收回 token</td></tr>
+            <tr><td>DeepSeek-V2/V3</td><td>MoE Decoder</td><td>MLA + 细粒度 MoE</td><td>RoPE 相关 / RMSNorm 类</td><td>V2 约 236B/21B；V3 约 671B/37B</td><td>用低维状态存历史，注意力读取时需要配套投影</td></tr>
+            <tr><td>Mamba</td><td>SSM</td><td>无标准 attention KV</td><td>状态递推</td><td>取决于具体规模</td><td>每读一个 token 就更新状态，旧事实能否找回要靠检索题验证</td></tr>
           </tbody>
         </table>
       </div>
@@ -160,6 +157,15 @@ x_t&amp;=\left[s_t/10,\ \sum_{j\le t}s_j/10\right],\qquad m_t=[E_0[h_0],E_1[h_1]
       <p class="experiment-note">本站仅重算小表、门控与梯度，没有训练 Engram 模型、运行 All-to-All、FP8 查表、主存/RDMA 预取或测量端到端收益。实际系统还要记录表/Tokenizer 版本、重复 ID 的归并与分片、优化器状态和传输成本。</p>
       <details><summary>离线重算本轮三个机制</summary><p>在仓库根目录执行；固定输入、逐行梯度、更新中间值和完整调度事件均随代码保存。</p><div class="compare-wrap"><pre class="decision-code"><code>python3 artifacts/lookup-updates-overlap-20261030T074358Z/check-mechanisms.py</code></pre></div></details>
       <div class="reading-links"><a href="optimization-dynamics.html#matrix-update-recipes">逐头方向与表参数的 L2 均衡更新</a><a href="training-systems-deep.html#dualpipe-overlap">计算和通信的依赖与占用</a><a href="model-artifacts.html#checkpoint-replay">保存参数之外的训练状态</a></div>
+    </section></div>
+    <div class="modern-page"><section class="section" aria-labelledby="qwen4-ngram-embedding">
+      <div class="section-heading"><h2 id="qwen4-ngram-embedding">Qwen4 的大表，每次读多少？</h2></div>
+      <div class="prose book-prose">
+        <p>刚读到「训练」，模型可以用最近两个或三个 token 决定查哪几行。Qwen4-35B-A3B 在第 2 个解码层加了一张可训练的 n-gram 嵌入表（PLE）。每个有完整前缀的当前位置做八次 2-gram 和八次 3-gram 查找，把读到的向量拼成 2,048 个分量再送入后续计算。</p>
+        <p>按 BF16 计算，一次拼起来的查表向量是 <code data-structure-readout="qwen-lookup-bytes">4096</code> 字节。整张表约有 205 亿个参数，仅存这些参数约需 <code data-structure-readout="qwen-table-gb">41</code> GB（十进制）。前一个数是单位置取出的逻辑向量大小，后一个数是表的权重容量。部署时再看表放在哪、读了几笔、缓存命中了多少，才知道数据实际搬了多少。</p>
+        <p class="source-note">以 2026-12-04 首发的 Qwen4-35B-A3B 为例。官方配置 a356675 给出 PLE 所在层、n-gram 头数、拼接宽度和 BF16 权重类型，约 205 亿参数来自首发说明。<a href="https://huggingface.co/Qwen/Qwen4-35B-A3B/blob/main/config.json">Qwen 官方配置</a> · <a href="https://huggingface.co/blog/qwen4">Qwen4 首发说明</a></p>
+      </div>
+      <div class="reading-links"><a href="reproducibility-lab.html#recent-structures-check">离线复算这两笔账</a><a href="#engram-training">回看查表参数怎样学习</a></div>
     </section></div>
     <section class="section" aria-labelledby="read-title">
       <div class="section-heading">

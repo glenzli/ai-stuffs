@@ -2,10 +2,7 @@
       <div>
         <p class="eyebrow">01 / REPRESENTATION HISTORY</p>
         <h1>表示方法的演化：<span class="accent-text">目标怎样塑造向量</span></h1>
-        <p class="lede">
-          从“给词编一个唯一编号”，到“用共现/上下文学习坐标”，再到“直接训练 query 与文档的几何”。
-          训练目标逐渐围绕下游任务定义：<strong>哪些样本应靠近，哪些差异要保留</strong>。
-        </p>
+        <p class="lede">在一张词表里，「通知」和「公告」若恰好各是一个片段，就可以各用一个编号。编号让机器能查出对应的那一行，但它本身没有表达两者的关系。接下来看看训练数据怎样把这些行学成向量，又怎样改变「哪些东西应该互相接近」的标准。</p>
       </div>
       <aside class="intro-aside">
         <p class="micro-label">不同模型中的 Embedding</p>
@@ -72,7 +69,7 @@
           <span class="section-number">02</span>
           <h2 id="onehot-title">one-hot 到 embedding：<br>高维稀疏变成低维稠密</h2>
         </div>
-        <p class="section-note">两种写法在实现上可以等价：查表就是取 one-hot 矩阵乘法里唯一非零项对应的行。</p>
+        <p class="section-note">假设向量表只有三行，用 [0, 1, 0] 去乘它，第一行和第三行都乘以 0，结果只留下第二行。实际查表可以直接取这一行，得到同样的向量。</p>
       </div>
 
       <div class="transform-board">

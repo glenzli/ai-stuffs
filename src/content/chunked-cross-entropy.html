@@ -1,6 +1,6 @@
 <div class="modern-page chunked-ce-page">
   <section class="page-intro">
-    <div><p class="eyebrow">OUTPUT PROJECTION / EXACT CROSS ENTROPY</p><h1>分块交叉熵：<span class="accent-text">从输出投影开始省保存量</span></h1><p class="lede">词表分数来自 hidden 与输出权重的乘积。前向扫描词表块得到全局归一化和目标分数，反向重算局部概率，把每个块的贡献传回 hidden、权重和 bias。</p></div>
+    <div><p class="eyebrow">OUTPUT PROJECTION / EXACT CROSS ENTROPY</p><h1>分块交叉熵：<span class="accent-text">从输出投影开始省保存量</span></h1><p class="lede">假设词表太大，一次只算一部分候选的分数。正确答案可能在第二块，第一块的候选仍要进入同一个 softmax 分母。前向把各块的权重汇总成整行概率所需的统计量，反向再按块重算概率，避免一直保存整排分数。</p></div>
     <aside class="intro-aside"><p class="micro-label">本页计算契约</p><p>H 为 5×3，W 为 7×3，可选 bias；标量 loss 按有效监督位置平均。保留全部梯度贡献，使用 binary64 / CPU float64。标签已经与预测位置对齐。</p></aside>
   </section>
 
@@ -15,6 +15,7 @@
   <section class="section" aria-labelledby="ce-forward">
     <div class="section-heading"><span class="section-number">02 / RUNNING LSE</span><h2 id="ce-forward">每个词表块怎样加入同一个分母？</h2></div>
     <p>每行维护 m=已访问分数的最大值、s=相对 m 的指数和。初值 m=−∞、s=0；新的更大分数出现时，先缩放已有和。目标 logit 从包含 yᵢ 的块中读取一次，不能把块内目标 ID 当作全局 ID。</p>
+    <p>假设一个输入位置只面对三个候选，它们的指数权重是 1、2、3，目标是第三个候选。先算前两个，分母已累计到 3；第二块找到目标，分母还要再加 3。目标概率是 3/6=1/2，交叉熵为 ln 2。第二块若单独归一化，块内只有目标，算出的概率会变成 1。用这个例子可以检查实现究竟把分母放在每个词表块上，还是放在整个位置上。</p>
     <figure class="math-block"><div class="math-display" data-math>\begin{aligned}m'_i&amp;=\max\!\left(m_i,\max_{j\in\mathcal B}Z_{ij}\right),\\s'_i&amp;=e^{m_i-m'_i}s_i+\sum_{j\in\mathcal B}e^{Z_{ij}-m'_i},\\\ell_i&amp;=(m_i-Z_{i,y_i})+\log s_i.\end{aligned}</div><figcaption>首块把已有和的缩放因子定义为 0。最后 LSE=m+log s；loss 用 (m−target)+log s 计算，减少大幅共同平移时的相消。</figcaption></figure>
     <details class="math-derivation"><summary>为什么这个在线统计与完整 LSE 相同？</summary><figure class="math-block"><div class="math-display" data-math>\begin{aligned}s_i&amp;=\sum_{j\in\mathcal A}e^{Z_{ij}-m_i},\\e^{m_i-m'_i}s_i&amp;=\sum_{j\in\mathcal A}e^{Z_{ij}-m'_i},\\e^{m'_i}s'_i&amp;=\sum_{j\in\mathcal A\cup\mathcal B}e^{Z_{ij}}.\end{aligned}</div><figcaption>𝒜 是此前访问的类别，ℬ 是当前不重叠词表块。实数运算下恒等；浮点下分块顺序会产生舍入差，不能承诺逐位相同。</figcaption></figure><p>Python 保存 m 和 log s 两个 N 向量，反向使用 exp((Z−m)−log s)。这种表示与保存 LSE 等价，但避免先把很大的 m 与较小的 log s 相加再相减。目标 logit 只参与前向 loss，不需要保存给反向。</p></details>
   </section>

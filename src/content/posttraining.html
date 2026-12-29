@@ -1,16 +1,34 @@
 <section class="page-intro book-chapter-intro">
       <div>
         <h1>预训练之后，还能改变什么？</h1>
-        <p class="lede">拿一个已经会续写的模型，想让它按要求回答问题，你会给它看什么？可以给它样例回答，也可以让它在几种回答里分出好坏。有时我们只需要它把相关文档排得更靠前。后训练从这个选择开始，因为训练数据和评分方式决定了这一次希望模型改变什么。</p>
+        <p class="lede">假如读者问的是图书馆周六几点关门，模型却答出了周日的时间。也许系统一开始就找错了公告，也许模型拿到了正确的公告却读错了。顺着这道题走一遍，看看每一步能用什么样的例子来训练。</p>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="three-level-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="three-level-title">图书馆周六几点关门？</h2>
+        </div>
+      </div>
+
+      <div class="prose book-prose">
+        <p>馆方公告里，周六 17:00 关门，周日 18:00。要训练检索器把周六那条排得更靠前，可以把它标为正例，把只写了周日时间的公告作为难负例。用 InfoNCE 时，模型根据查询向量和候选文档的相似度给它们打分，把周六公告在候选中的位置当作正确类别。梯度可以传回整个编码器，也可以冻结主干，只更新投影或 adapter。</p>
+        <p><code>loss = CE(q @ dᵀ, positive_idx)</code></p>
+        <p>拿到了对的公告，再教模型怎么用它。指令 SFT 可以把问题和公告都写进 prompt，再给一条示范回答，“周六 17:00 关门，见馆方开放时间公告。”在只监督回复的配置里，交叉熵一格格对照这条示范。问题和公告仍作为上下文参与计算。有些配方也会给全序列计损失。若只看模板是否模仿得像，可能漏掉抄错时间、记住旧公告或无证据时仍硬答的问题。</p>
+        <p><code>loss = -Σ log p(responseₜ | prompt, response&lt;ₜ)</code></p>
+        <p>同一个 prompt 里如果同时有两天的时间，模型可能给出“周六 17:00 关门”和“周六 18:00 关门”两种回答。现在可以把整条回答配成一对，让前者胜出。DPO 比较两个回答相对参考模型的对数概率，训练时扩大优选回答的相对优势。RLHF 则常先用偏好训练奖励模型，再根据奖励优化策略。若标注总是偏爱语气肯定的回答，训练也可能学会讨好这个标准。因此还要检查改过的策略在公告缺失时会不会乱猜，在证据齐全时会不会过度拒答。</p>
+        <p><code>提高 chosen 相对 rejected 的 log πθ - log πref</code></p>
+        <p>如果检索和生成共用一个编码主干，SFT 更新它时也可能改变句向量。可以固定同一份公告，比较新旧模型用证据回答的能力，再单独比较把正确公告找出来的能力。这两个分数才能告诉我们改进发生在哪一段。</p>
       </div>
     </section>
 
     <section class="section compact" aria-labelledby="stage-title">
       <div class="section-heading">
         <div>
-          <h2 id="stage-title">先选要教什么</h2>
+          <h2 id="stage-title">这次该教模型哪一件事？</h2>
         </div>
-        <p class="section-note">切换阶段。右侧的高亮表示这一步最直接优化什么，箭头表示可能顺带影响什么。</p>
+        <p class="section-note">用刚才的问答来对照。找公告、照示范回答和在两条回答里选出更好的，各要准备什么数据？切换选项，可以看到训练信号和它最直接改变的结果。</p>
       </div>
 
       <div class="post-stage-tabs" role="tablist" aria-label="后训练阶段">
@@ -67,24 +85,6 @@
           <div><span>直接评估</span><p data-post-eval>语言建模 / 下游任务</p></div>
           <div><span>主要失败模式</span><p data-post-risk>检索匹配和回答偏好尚需任务评估</p></div>
         </div>
-      </div>
-    </section>
-
-    <section class="section" aria-labelledby="three-level-title">
-      <div class="section-heading">
-        <div>
-          <h2 id="three-level-title">图书馆周六几点关门？</h2>
-        </div>
-      </div>
-
-      <div class="prose book-prose">
-        <p>假设读者问“图书馆周六几点关门？”。馆方公告里，周六 17:00 关门，周日 18:00。系统若先捞到了周日那条，就得从检索训起。把周六公告标为正例，把只写了周日时间的公告作为难负例。用 InfoNCE 时，模型根据查询向量和候选文档的相似度给它们打分，把周六公告在候选中的位置当作正确类别。梯度可以传回整个编码器，也可以冻结主干，只更新投影或 adapter。</p>
-        <p><code>loss = CE(q @ dᵀ, positive_idx)</code></p>
-        <p>拿到了对的公告，再教模型怎么用它。指令 SFT 可以把问题和公告都写进 prompt，再给一条示范回答，“周六 17:00 关门，见馆方开放时间公告。”在只监督回复的配置里，交叉熵一格格对照这条示范。问题和公告仍作为上下文参与计算。有些配方也会给全序列计损失。若只看模板是否模仿得像，可能漏掉抄错时间、记住旧公告或无证据时仍硬答的问题。</p>
-        <p><code>loss = -Σ log p(responseₜ | prompt, response&lt;ₜ)</code></p>
-        <p>同一个 prompt 里如果同时有两天的时间，模型可能给出“周六 17:00 关门”和“周六 18:00 关门”两种回答。现在可以把整条回答配成一对，让前者胜出。DPO 比较两个回答相对参考模型的对数概率，训练时扩大优选回答的相对优势。RLHF 则常先用偏好训练奖励模型，再根据奖励优化策略。若标注总是偏爱语气肯定的回答，训练也可能学会讨好这个标准。因此还要检查改过的策略在公告缺失时会不会乱猜，在证据齐全时会不会过度拒答。</p>
-        <p><code>提高 chosen 相对 rejected 的 log πθ - log πref</code></p>
-        <p>如果检索和生成共用一个编码主干，SFT 更新它时也可能改变句向量。可以固定同一份公告，比较新旧模型用证据回答的能力，再单独比较把正确公告找出来的能力。这两个分数才能告诉我们改进发生在哪一段。</p>
       </div>
     </section>
 

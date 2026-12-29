@@ -1,8 +1,8 @@
 // The contents and chapter links follow the same reading order.
 export const learningPath = [
   {
-    id: "inputs", title: "从一个反转任务开始", href: "index.html",
-    description: "给模型 A B C，想让它答 C B A。先看一个符号怎样进模型，以及哪里写下正确答案。",
+    id: "inputs", title: "模型先读到什么？", href: "index.html",
+    description: "从题目里的 A 开始，跟着它的编号，找到模型用来计算的一行数。",
     further: [["data-tokenizer.html#tokenizer-title", "Tokenizer 与输入单位"], ["packing-correctness.html", "监督位置与样本隔离"]],
   },
   {

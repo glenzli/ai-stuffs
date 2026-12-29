@@ -1,11 +1,12 @@
 <section class="page-intro guide-intro" id="learning-mainline">
   <div>
     <h1>模型工程</h1>
-    <p class="lede">有个小模型，任务是把一串符号倒过来。训练后，给它 <code>C D</code>，它答 <code>D C EOS</code>。把题换成更长的 <code>A B B A D D</code>，同一个模型只答了 <code>D B B A EOS</code> 就停了。</p>
-    <p class="lede">我们从这两次预测开始。先看一个符号怎样变成模型的猜测，猜错后参数又怎样改变。再回到这个实验，看看怎样分辨模型学会了什么。后面会沿同一条线讲到训练中断、多卡、后训练和上线生成。</p>
-    <p class="figure-caption"><a href="learning-run.html#lr-report">两次预测都来自 seed 11 的保存记录</a>。</p>
+    <p class="lede">倒着抄 <code>C D</code>，会得到 <code>D C</code>。题目再长，也能从最后一个字母往前核对，错在哪一格看得很清楚。我们就用两到五个字母的题和答案训练一个小模型，再拿更长的题试它。</p>
+    <p class="lede">训练后，它答对了上面这道没见过的短题。换成 <code>A B B A D D</code>，正确答案是 <code>D D A B B A</code>。它第二个字母就写错了，写到 <code>D B B A</code> 便停了。</p>
+    <p class="lede">先用一道三字母的题 <code>A B C</code>，拆开模型的一次作答。它把题目读进去后，怎么决定第一个字母写什么？</p>
+    <p class="figure-caption"><a href="learning-run.html#lr-report">查看这两道题的实验记录</a></p>
     <nav class="guide-start-links" id="guide-learn" aria-label="开始阅读">
-      <a class="button button-primary" href="index.html">开始阅读 →</a>
+      <a class="button button-primary" href="index.html">读第一章 →</a>
       <a href="deep-dive.html#deep-routes-title">全书目录</a>
     </nav>
   </div>
@@ -65,37 +66,37 @@
       <div class="engineer-contracts">
         <a href="training-deep.html">
           <h3>训练目标</h3>
-          <p>模型优化的是 token、pair 还是 preference？正样本、负样本和 reference 是什么？</p>
+          <p>从训练集挑一条记录，找出它提供的监督信号。可能是回答里的下一个 token、一对查询和相关文档，或同一个问题的两个回答及偏好顺序。</p>
           <strong>结合目标函数解释 loss 的变化。</strong>
         </a>
         <a href="data-tokenizer.html">
           <h3>数据与版本</h3>
-          <p>唯一数据、重复、去重、tokenizer、special tokens、隔离与污染；线上 query 分布是什么？</p>
+          <p>从原文重做一次分词，再和保存的输入对上。评估题需要按文档或任务分组，确认同源内容有没有进入训练集。</p>
           <strong>确认输入数据的内容、分布与版本。</strong>
         </a>
         <a href="transformer-anatomy.html">
           <h3>张量与监督</h3>
-          <p>shape、mask、labels、padding、response mask、heads/KV heads、tied head 是否一致？</p>
+          <p>取一条带补齐位置的对话，逐格标出模型能读什么、要猜什么、哪些标签参与计算损失。再跟着这一条记录核对张量。</p>
           <strong>运行成功后，继续核对形状和 mask。</strong>
         </a>
         <a href="training-systems-deep.html">
           <h3>显存与通信</h3>
-          <p>权重、optimizer、activation、KV、通信与吞吐；DP/TP/PP/EP 如何组合？</p>
+          <p>找出显存最高的时刻，看看哪些张量当时仍在占用空间。测吞吐时，把计算、卡间通信和等数据的时间排到同一条时间线上。</p>
           <strong>测量峰值占用与等待，判断扩展条件。</strong>
         </a>
         <a href="training.html">
           <h3>参数更新</h3>
-          <p>global batch、梯度累积、LR/warmup、clip、init、precision 与异常数据。</p>
+          <p>固定一批样本，把整批执行作为参照，再拆成几个小批累积。对齐有效标签的分母后，比较实际梯度和更新后的权重。</p>
           <strong>验证梯度、更新和恢复过程的数值一致性。</strong>
         </a>
         <a href="model-evaluation.html">
           <h3>评估结果</h3>
-          <p>held-out、切片、置信区间、污染、生成样例、发布门槛与回归集。</p>
+          <p>让新旧模型答同一批未见过的题。在整体得分之外，单看发布时最在乎的场景，比如多轮对话能否保留用户约束。</p>
           <strong>用独立测试与回归结果验证训练收益。</strong>
         </a>
         <a href="model-artifacts.html">
           <h3>保存与恢复</h3>
-          <p>config、tokenizer、weights、optimizer、scheduler、RNG、数据游标与版本 manifest。</p>
+          <p>从保存的状态恢复，核对第一批读到的样本、学习率和更新结果。再和同一训练过程里没有中断的那一步比较。</p>
           <strong>保存恢复状态与版本，便于复现和后续使用。</strong>
         </a>
       </div>

@@ -3,8 +3,7 @@
         <p class="eyebrow">ENGINEERING EXTENSION / DATA</p>
         <h1>数据清洗与 Tokenizer：<span class="accent-text">定义模型看见的世界</span></h1>
         <p class="lede">
-          tokenizer 的词表和切分规则影响序列长度、embedding 表大小，以及中文、代码和数字的切分粒度；
-          数据清洗与去重决定模型反复看到什么；验证集污染会让训练曲线看起来很好却不可信。
+          先看<a href="#tokenizer-title">「负样本」怎样变成一串编号</a>。分词器先决定文字切成几片，再给每片查一个编号。模型收到的是按顺序排好的这些编号。
         </p>
       </div>
       <aside class="intro-aside">
@@ -55,6 +54,15 @@
         <p class="section-note">切换字符、手工子词与 UTF-8 字节切分，观察同一句话的序列长度。下方 BPE 实验再展示怎样从语料学习合并规则。</p>
       </div>
 
+      <div class="prose book-prose">
+        <p>假设用两套教学词表处理同一段文字「负样本」。先写出每套切出的片段，再查各自的词表。这里的编号只用于演示。</p>
+        <ul>
+          <li>第一套切成 <code>负｜样本</code>。这两片分别查到 12 和 34，送进模型的就是 <code>[12, 34]</code>，占两个位置。</li>
+          <li>第二套把 <code>负样本</code> 整体切成一片。这一片查到 58，送进模型的就是 <code>[58]</code>，占一个位置。</li>
+        </ul>
+        <p>切出的每一片叫一个 token，对应的词表编号叫 token ID。决定有几个 ID 的是切分这一步。确定性分词规则和完整输入固定后，切分和编号也随之确定。下面换成整句话，面板显示的是三种切法分别切出了多少片。</p>
+      </div>
+
       <div class="tokenizer-lab" aria-describedby="tokenizer-budget-note">
         <div class="tokenizer-controls">
           <p class="micro-label">TOKENIZATION MODE</p>
@@ -82,6 +90,14 @@
       </div>
       <p class="figure-caption" id="tokenizer-budget-note">本句含句号共 15 个 Unicode 字符；4K = 4,096 token。估算字符数 = ⌊4,096 × 15 ÷ token 数⌋，沿用本句的切分比例，未计模板与特殊 token 开销，不能代表其他文本的容量或理解能力。</p>
 
+      <div class="prose book-prose">
+        <h3 id="text-byte-merges">一个「型」字为什么会跨两个 token？</h3>
+        <p>上面的切法是为了对照长度。接下来用中文小模型实际的字节级 BPE，把「模型训练」拆一遍。先用 UTF-8 写出字节。十六进制里两位表示一个字节，依次为 <code data-runtime-readout="token-utf8">E6 A8 A1 E5 9E 8B E8 AE AD E7 BB 83</code>。其中「型」是 <code>E5 9E 8B</code>。字节的写法、词表里的片段，以及片段的整数 ID，是这里要分清的三样东西。</p>
+        <p>这张词表把 0、1、2 留给 PAD、BOS、EOS，分别用于补齐长度、开头和结束。每个原始字节先用自己的数值加 3 编号，所以十六进制的 E5 是十进制的 229，对应 ID 232。分词时按已经学好的规则依次合并相邻的编号。在最后两次匹配的合并中，先有 <code data-runtime-readout="token-cross-merge">325, 232 → 379</code>。325 对应「模」的完整三个字节，所以新片段 379 还带上了「型」的第一个字节。再把「型」剩下的两个字节合成 380。末尾的 329 已经把「训练」的字节合在一起了。</p>
+        <p>如果在「模型」和「训练」之间加空格，这个版本会把空格保留为 ID 35，内容变成 <code data-runtime-readout="token-spaced-ids">379, 380, 35, 329</code>。其他分词器也可能把空格与相邻片段合到一起。因此预算要数实际输入模型的 ID，连模板和控制符号一起算。按这份归档的请求方式，还会在最前面插入 BOS。</p>
+        <p>把 ID 换回文本时，先用同一词表取回每个普通 ID 代表的字节，再按顺序拼起来，用 UTF-8 解码。单拿 379 或 380 都会碰到不完整的「型」，拼在一起才完整。BPE 训练从语料里决定存哪些合并规则，真正分词时复用这份规则表。下面的 BPE 教具就从学习规则开始。</p>
+      </div>
+      <div class="reading-links"><a href="index.html#first-text-tokens">回到一次完整的输入与生成</a><a href="#bpe-learning">看合并规则从哪来</a></div>
       <div class="tokenizer-principles">
         <article>
           <span>BPE</span>
@@ -96,7 +112,7 @@
         <article>
           <span>BYTE FALLBACK</span>
           <h3>保证任意文本可编码</h3>
-          <p>字节回退避免 OOV，但一个生僻字符可能变成多个 byte token，显著拉长上下文。</p>
+          <p>词表找不到能整体匹配的字符时，可以改查它的 UTF-8 字节。一个用三个字节表示的字符，如果三个字节各自编号，就会占三个 token 位置。</p>
         </article>
         <article>
           <span>VOCAB SIZE</span>
@@ -130,6 +146,7 @@
           </div>
           <div class="mixture-bars" data-mixture-bars></div>
           <p>实际训练还要决定采样温度、课程顺序、各来源的 repetition cap 与质量分层。来源占比描述训练投入，对应能力的变化还要通过任务评估确认。</p>
+          <p>给两个来源各抽一篇，一篇分出 100 个 token，另一篇分出 900 个。两篇都用于训练且没有截断时，文档数各占一半，处理的 token 却分别占 10% 和 90%。如果希望每个来源各拿到一半 token 预算，就按分词和截断后的长度记账。若训练还会屏蔽一部分标签，有效监督 token 也要单独统计。</p>
         </div>
       </div>
     </section>
@@ -140,7 +157,7 @@
           <span class="section-number">04</span>
           <h2 id="dedup-title">训练集去重与评测集隔离</h2>
         </div>
-        <p class="section-note">训练内去重改变“看多少遍”；训练/评估去污染保护“指标可信”。两者规则和目标不同。</p>
+        <p class="section-note">一篇文档在训练集里有十份，去重会把模型看到它的次数从十次减到一次。如果某道评估题连同答案混入训练集，就要在训练与评估之间做隔离，才能考查没见过的题。</p>
       </div>
 
       <div class="dedup-compare">
@@ -229,6 +246,7 @@ D_i&amp;\approx w_iD,\\
         <p>源游标记录读到了哪里。续训要从最后一次已经完成的参数更新接起，读过但留在洗牌缓冲或预取队列里的样本仍要交付。</p>
       </div>
       <p>固定三个 shard、24 条样本。读入顺序固定，洗牌器先填满四槽缓冲，每次按种子和随机计数从缓冲选一条，再从源补一条。三条样本组成一次更新。完成两次更新时，源已经读过 16 条，其中 6 条已用于更新、6 条在两个预取批次里、4 条仍在洗牌缓冲。</p>
+      <p>这就是表里两种漏存造成的不同结果。已经排队的六条正好是接下来两批，丢掉它们，恢复后的第一批就换了样本。如果只丢洗牌缓冲，前两批仍能按原样交付，到恢复后的第三批才会变化。两种情况下源游标都指向第 17 条，也都需要额外记录那些已经读入、仍待训练的数据。</p>
       <h3>从同一个参数保存点恢复</h3>
       <div class="compare-wrap" style="overflow-x: auto" role="region" aria-label="四种流式数据恢复方式的偏差" tabindex="0">
         <table style="min-width: 392px"><thead><tr><th scope="col">恢复方式</th><th scope="col">首个变化的后续批次</th><th scope="col">漏读</th><th scope="col">终点参数绝对差</th></tr></thead><tbody>

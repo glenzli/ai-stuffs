@@ -1,7 +1,7 @@
 <section class="page-intro book-chapter-intro">
       <div>
         <h1>模型怎样把答案写出来？</h1>
-        <p class="lede">把 <code>A B C SEP</code> 交给训练好的模型。题目已经完整给出，可以一起读完。它写下 <code>C</code> 后，才能根据这个新符号继续猜 <code>B</code>。服务端把第一次处理题目叫作 prefill，把后来逐 token 接着写叫作 decode。已经读过的位置会把 K 和 V 留在缓存里，供后面的计算使用。</p>
+        <p class="lede">把反转题 <code>BOS A B C SEP</code> 交给训练好的模型。题目已经完整给出，可以一起读完。它写下 <code>C</code> 后，才能根据这个新符号继续猜 <code>B</code>。服务端把第一次处理题目叫作 prefill，把后来逐 token 接着写叫作 decode。已经读过的位置会把 K 和 V 留在缓存里，供后面的计算使用。</p>
       </div>
     </section>
 
@@ -15,12 +15,14 @@
       <div class="prose book-prose">
         <p>把 <code>BOS A B C SEP</code> 的五个位置一起送进模型。同一层内，它们可以并行计算，注意力仍遵守因果掩码。每层留下五个位置的 K/V，最后一层的结果经过输出头，从 <code>SEP</code> 位置的 logits 里挑出第一个答案。假设这次选到了 <code>C</code>，它已经可以发给用户，缓存仍只有五个位置。</p>
         <p>等下一次 forward 把刚选出的 <code>C</code> 读进去，模型才会为它逐层算 Q/K/V、读取历史 KV，并把它的 K/V 追加到第六个位置。然后根据这一位置的分数选出 <code>B</code>。题目里也有一个 <code>C</code>，但两处位置和可见的前文不同，各自的缓存内容也可能不同。</p>
+        <p>为什么历史缓存留 K 和 V？第六格用自己的 Q 问前五格，先跟它们的 K 算权重，再读它们的 V。前五格各自的 Q 已经在 prefill 时完成了那一格的读取。因果掩码使后来写出的 C 不会改动那些旧位置的前向结果，所以相同模型、位置与前缀下，可以继续用当时留下的 K 和 V。</p>
         <p>接着用同样的方式选出 <code>A</code> 和 <code>EOS</code>。一旦选中 <code>EOS</code> 就停，结束符本身没再经过 forward。这条轨迹处理了八个位置，选出了三个内容符号和一个结束符。从客户端计时，发出请求到收到第一个符号的时间是 TTFT。之后的出字间隔能看出回答写得是否平稳。</p>
+        <p>反转任务一个内容 ID 就能显示一个字母。文字服务还要把新 ID 还原成字节，有时几个 token 才拼出一个完整的字，网络也可能把多个 token 合在一包发出。读时延日志时，先看记录的是模型选出第一个 ID，还是客户端收到第一段可显示文字。<a href="index.html#first-text-tokens">回看「目」是怎样拼出来的</a></p>
       </div>
 
       <div class="latency-strip">
         <div><span>TTFT</span><strong>排队 + prefill + 首个 token</strong></div>
-        <div><span>TPOT / ITL</span><strong>每个后续 token 的 decode 间隔</strong></div>
+        <div><span>TPOT / ITL</span><strong>ITL 是相邻输出的间隔，TPOT 是这些间隔的平均值</strong></div>
         <div><span>总生成时延</span><strong>TTFT + (N−1) × TPOT</strong></div>
       </div>
     </section>
@@ -90,7 +92,7 @@
         <div>
           <h2 id="kv-title">KV Cache 占多少显存？</h2>
         </div>
-        <p class="section-note">标准 MHA 每层保存 K 与 V。GQA/MQA 让多个 query heads 共享 KV heads，缓存按共享后的数量计算。下面假设各层配置相同、K/V 的 head dim 相同、每请求保留 S 个位置且不跨层共享；滑窗、MLA、层间共享及量化元数据需另算。</p>
+        <p class="section-note">假设都是 32 个查询头。MHA 为它们分别保存 32 份 K 和 V，GQA 可以让每 4 个查询头共用一份，只保存 8 份。层数、历史长度、头宽和精度相同时，后者的这部分缓存是前者的四分之一。滑窗、MLA、跨层共享和量化元数据需要按各自的布局计算。</p>
       </div>
 
       <div class="prose book-prose"><p>现在算刚才追加的一个位置要留多少空间。用面板默认配置，32 层各留一份 K 和 V，每份有 8 个 KV 头，每头 128 个数，每个数 2 字节。乘起来是 128 KiB。假如同时有四条序列、每条都已经处理了 4,096 个位置，光这些 KV 就占 2 GiB。换成 32 个 KV 头的 MHA，可以直接看到这一项怎样随着头数放大。</p></div>
@@ -139,7 +141,7 @@
         <div>
           <h2 id="bottleneck-title">长上下文慢在哪里？</h2>
         </div>
-        <p class="section-note">大 O 记号帮助看增长趋势，但真实延迟还受内存层次、kernel、batch 与序列调度影响。</p>
+        <p class="section-note">看全因果注意力中要配对的 token 数。上下文翻倍，整段 prefill 的配对数大约变成四倍；生成下一个 token 时，要读的历史位置大约翻倍。这里数的是注意力工作量，实际耗时还受搬运和调度影响。</p>
       </div>
 
       <div class="prose book-prose">
@@ -230,6 +232,29 @@
     </section>
     </div>
 </details>
+    <div class="modern-page"><section class="section" aria-labelledby="mflashkv-lookahead">
+      <div class="section-heading"><h2 id="mflashkv-lookahead">SSD 上的 KV，能提前多久取？</h2></div>
+      <div class="prose book-prose">
+        <p>一个助手已经读过很长的对话，现在只需生成下一个 token。某层注意力挑出的历史块里，有六块在 SSD 上。最后一块送达前，这层就得等。要把这段等待藏进计算里，系统得先知道这层究竟会读哪几块。</p>
+        <p>MFlashKV 把第 ℓ 层的选块挪到第 ℓ−2 层。它从该层进入 MoE 前的隐状态，计算供第 ℓ 层使用的索引查询和索引键。选块可与第 ℓ−2 层的 MoE 重叠，腾出第 ℓ−1 层的计算时间来取块。第 ℓ 层直接用这组 Top-k 块，主注意力的 KV 仍由自己的输入计算。开头两层没有可用的提前量，KV 留在 HBM。作者试过把原索引直接挪早两层，RULER 32K 的多键检索准确率从 81.8% 掉到 70.2%，所以正式方案在继续训练时就让模型适应这条提前的路径。</p>
+        <p>索引和取回的数据各有一份账。历史索引键每四个做一次学习式 Softmax Pool，以 FP4 常驻 HBM。真正要取的是主分支的 FP8 共享 KV。每 token 只存一条 256 维的键，128 个查询头共用。键的前 64 维做旋转位置编码，剩下的 192 维同时充当值。16 个 token 装成一块，恰好是一笔 <code data-structure-readout="mflash-block-bytes">4096</code> 字节的对齐读取。常驻 HBM 的首部块和近邻块不用发 SSD 请求。</p>
+      </div>
+      <h3>同样读六块，为什么还会等？</h3>
+      <div class="prose book-prose">
+        <p>设选块已结束，距注意力开始还有四拍。两块 SSD 并行，各自一拍读一块，最后一块到齐才能开工。六个缺块总共读 <code data-structure-readout="mflash-transfer-kib">24</code> KiB。把地址分给两块盘，再算一遍就能看出区别。</p>
+      </div>
+      <div class="compare-wrap" role="region" aria-label="两块 SSD 的最后完成时间" tabindex="0">
+        <table style="min-width: 0; table-layout: fixed; overflow-wrap: anywhere"><thead><tr><th scope="col">两盘各读几块</th><th scope="col">取齐需要几拍</th><th scope="col">注意力多等几拍</th></tr></thead><tbody>
+          <tr><th scope="row">3 / 3</th><td><code data-structure-readout="mflash-balanced-finish">3</code></td><td><code data-structure-readout="mflash-balanced-stall">0</code></td></tr>
+          <tr><th scope="row">5 / 1</th><td><code data-structure-readout="mflash-skewed-finish">5</code></td><td><code data-structure-readout="mflash-skewed-stall">1</code></td></tr>
+        </tbody></table>
+      </div>
+      <div class="prose book-prose">
+        <p>算例把每块盘的服务时间固定了，方便看清最后一个请求怎样决定整批等待。真实服务还要把跨节点传输、队列波动和 HBM 命中一起计入，尤其要看最后一块到达的时刻。</p>
+        <p class="source-note">MFlashKV v1（2026-12-06）在 MiniMax-M4 上回放 429 段 DeepSWE 会话。作者用 16 个解码 rank、跨 4 个节点的 32 块 SSD，固定 90% 的 GPU HBM 预算，模拟投机解码接受概率为 0.8。基线也使用适配后的模型。表 3 在各自测过的并发量中，取每输出 token 用时中位数 ≤25 ms 时的最高输出吞吐。全 HBM 为 <code data-structure-readout="mflash-all-hbm">38.8</code> 千 token/s，MFlashKV 为 <code data-structure-readout="mflash-ssd">53.8</code> 千 token/s。<a href="https://arxiv.org/html/2612.09588v1">MFlashKV v1，§5、§8.1–8.2 与表 3</a> · <a href="https://arxiv.org/html/2612.11484v1">MiniMax-M4 v1，§2.1</a></p>
+      </div>
+      <div class="reading-links"><a href="reproducibility-lab.html#recent-structures-check">离线复算这两组读取</a><a href="architecture-variants.html#qsa-indexer">另一种索引怎样学会选块</a></div>
+    </section></div>
     <section class="section compact" aria-labelledby="serving-replay">
       <div class="section-heading"><h2 id="serving-replay">同一个模型，答案从哪一步变了？</h2></div>
       <div class="prose book-prose">

@@ -1,5 +1,5 @@
 <div class="modern-page">
-  <section class="page-intro"><div><p class="eyebrow">LORA / FORWARD, BACKWARD &amp; MERGE</p><h1>LoRA 的计算：<span class="accent-text">冻结底座，追踪梯度</span></h1><p class="lede">从一个二维线性层出发，看低秩分支怎样影响输出、A/B 怎样更新、输入还会收到什么梯度，再检查合并权重与量化的结果。</p></div><aside class="intro-aside"><p class="micro-label">实验范围</p><p>Rank=1、缩放 s=1、平方损失、SGD 学习率 0.1。没有 dropout、动量或模型调用；可选对称 INT4 底座用于观察量化误差。</p></aside></section>
+  <section class="page-intro"><div><p class="eyebrow">LORA / FORWARD, BACKWARD &amp; MERGE</p><h1>LoRA 的计算：<span class="accent-text">冻结底座，追踪梯度</span></h1><p class="lede">原来一层线性变换用 W 乘输入 x。LoRA 保留 W，再加一条小分支，把 x 先乘 A、再乘 B。训练只更新 A 和 B，但 W 仍在前向计算里。下面用一个二维例子看输出怎么变、梯度传到哪里，以及部署时怎样把两条路合回一张矩阵。</p></div><aside class="intro-aside"><p class="micro-label">实验范围</p><p>Rank=1、缩放 s=1、平方损失、SGD 学习率 0.1。没有 dropout、动量或模型调用；可选对称 INT4 底座用于观察量化误差。</p></aside></section>
 
   <section class="section" aria-labelledby="lora-gradient-path"><div class="section-heading"><span class="section-number">01 / TWO FORWARD PATHS</span><h2 id="lora-gradient-path">底座与增量共同决定输入梯度</h2></div>
     <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
@@ -10,7 +10,8 @@ g&amp;=\nabla_y\mathcal L,\\
 \nabla_x\mathcal L&amp;=W_0^\top g+sA^\top B^\top g.
 \end{aligned}</div><figcaption>W₀ 是计算时使用的冻结底座，A/B 可训练。x 为列向量。冻结 W₀ 表示不为它积累参数梯度；输入 x 仍通过两条路径获得梯度。</figcaption></figure>
     <p>若 x 来自更早的可训练模块，W₀ᵀg 是该模块梯度的一部分。把 Wx 放进不记录梯度的区域会删掉这条路径；若把整个 LoRA 层输出切断，A/B 的梯度也无法从下游 loss 到达。是否能省去某段反向，需要按上游可训练参数和完整计算图判断。</p>
-    <div class="concept-pairs"><div><h3>A 非零，B 为零</h3><p>初始增量 BA 为零。此时 ∇A=0，∇B 可以非零；B 更新后，A 在后续步骤可以获得梯度。面板中的 A 是固定数值，不模拟框架的随机初始化。</p></div><div><h3>A 和 B 同时为零</h3><p>这时两条参数梯度同时为零。对于本例的普通梯度更新，纯 adapter 分支无法离开这个起点。</p></div></div>
+    <div class="concept-pairs"><div><h3>A 非零，B 为零</h3><p>初始增量 BA 为零。此时 ∇A=0，∇B 可以非零；B 更新后，A 在后续步骤可以获得梯度。面板中的 A 是固定数值，不模拟框架的随机初始化。</p>
+    <p>把 A 的输出先叫作 u=Ax，第二层做 Bu。即使 B 现在为零，改动 B 也会让已有的 u 产生输出，所以它可以收到梯度。要训练 A，则要先把输出端的梯度乘 B 的转置送给 u。B 为零时，这条路的梯度也是零。等 B 迈出一步，A 才有机会沿这条路更新。</p></div><div><h3>A 和 B 同时为零</h3><p>这时两条参数梯度同时为零。对于本例的普通梯度更新，纯 adapter 分支无法离开这个起点。</p></div></div>
   </section>
 
   <section class="section" aria-labelledby="lora-update-lab"><div class="section-heading"><span class="section-number">02 / FOLLOW THE UPDATE</span><h2 id="lora-update-lab">逐步查看 A、B 和输入的梯度</h2><p>固定 W=[[1,0.2],[−0.3,0.7]]，x=[2,−1]ᵀ，目标 y*=[0,1]ᵀ，损失为 ½‖y−y*‖²。每次只更新 A/B，输入和底座保持不变。</p></div>

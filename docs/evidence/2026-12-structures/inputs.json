@@ -1,0 +1,142 @@
+{
+  "mflash": {
+    "source": "https://arxiv.org/html/2612.09588v1",
+    "source_sections": "§5.1–5.5, §8.1–8.2, Table 3",
+    "published_layout": {
+      "tokens_per_block": 16,
+      "rotary_key_dimensions": 64,
+      "shared_nonrotary_dimensions": 192,
+      "bits_per_element": 8
+    },
+    "toy": {
+      "fetch_window_ticks": 4,
+      "ticks_per_block": 1,
+      "balanced_misses": [3, 3],
+      "skewed_misses": [5, 1]
+    },
+    "reported": {
+      "model": "MiniMax-M4 adapted for MFlashKV",
+      "workload": "Closed-loop replay of 429 DeepSWE sessions, ten replicas per session",
+      "decode_ranks": 16,
+      "ssds": 32,
+      "ssd_nodes": 4,
+      "gpu_hbm_budget_percent": 90,
+      "simulated_draft_acceptance_probability": 0.8,
+      "median_tpot_limit_ms": 25,
+      "output_thousands_of_tokens_per_second": {
+        "all-hbm": "38.8",
+        "ssd": "53.8"
+      }
+    }
+  },
+  "nsd": {
+    "source": "https://arxiv.org/html/2612.30355v1",
+    "source_sections": "Eqs. 3–6 and 12, Table 3, Appendix B and D.2",
+    "published_layout": {
+      "rows": 16,
+      "value_dimensions": 128,
+      "bf16_bytes": 2,
+      "fp32_bytes": 4
+    },
+    "toy": {
+      "step_size": "1/2",
+      "writes": [
+        {"pages": {"A": "3/5", "B": "4/5"}, "direction": [1, 0], "target": 2},
+        {"pages": {"B": "3/5", "C": "4/5"}, "direction": [1, 0], "target": 3}
+      ],
+      "orthogonal_second_direction": [0, 1]
+    },
+    "reported": {
+      "scale": "1.3B-scale checkpoints",
+      "training": "FineWeb-Edu, 4K training context, matched depth, width, training tokens, data order and schedule",
+      "metric": "Mean answer-token accuracy across six teacher-forced RULER tasks",
+      "gqa-4k": "94.9%",
+      "gqa-64k": "20.9%",
+      "own-4k": "55.7%",
+      "own-64k": "53.0%"
+    }
+  },
+  "reversal": {
+    "source": "https://arxiv.org/html/2612.38583v1",
+    "source_sections": "Figure 2a, §2.1, §3–5, Appendix A.6",
+    "authors_code": "https://github.com/smart-pigsy/reversal-blocking-cot",
+    "published_example": {
+      "start": 4,
+      "modulus": 23,
+      "lookup_first": {"lookup": {"4": 17}, "add": 6},
+      "arithmetic_first": {"lookup": {"17": 0}, "add": 13}
+    },
+    "toy_core_passes": [1, 10],
+    "reported": {
+      "condition": "Exact-trajectory mod-23 task, direct answers, no intermediate CoT",
+      "varloop_passes": 10,
+      "items_per_order": 200,
+      "arithmetic_first_choices": 8,
+      "percent_correct": {
+        "varloop-lookup": "76.5%",
+        "varloop-arithmetic": "16.0%",
+        "qwen-lookup": "82.0%",
+        "qwen-arithmetic": "14.5%"
+      }
+    }
+  },
+  "qwen": {
+    "source": "https://huggingface.co/Qwen/Qwen4-35B-A3B/blob/main/config.json",
+    "config_revision": "https://huggingface.co/Qwen/Qwen4-35B-A3B/commit/a35667515bad69354d760993f9bb9630622bfc6d",
+    "release_notes": "https://huggingface.co/blog/qwen4",
+    "release_date": "2026-12-04",
+    "variant": "Qwen4-35B-A3B",
+    "config_excerpt": {
+      "ple_layer_ids": [2],
+      "ngram_heads": {"2": 8, "3": 8},
+      "ple_embed_dim": 2048,
+      "dtype": "bfloat16"
+    },
+    "bytes_per_bf16": 2,
+    "table_parameters_estimate": 20500000000
+  },
+  "molmo": {
+    "source": "https://allenai.org/papers/molmo3#page=7",
+    "source_sections": "§3.2, Figure 4 and Appendix B",
+    "release_notes": "https://allenai.org/blog/molmo3",
+    "release_date": "2026-12-03",
+    "variants": ["Molmo3-4B", "Molmo3-8B"],
+    "toy": {
+      "order": ["top left", "top right", "bottom left", "bottom right"],
+      "patch_scores": ["0.5", "0.5", "0.5", "0.5"],
+      "subpatch_scores": ["0.6", "0.6", "-0.2", "-0.2"],
+      "location_scores": ["0.4", "-1.6", "0.1", "-0.5"],
+      "threshold": "1/2"
+    }
+  },
+  "expected": {
+    "mflash-block-bytes": "4096",
+    "mflash-transfer-kib": "24",
+    "mflash-balanced-finish": "3",
+    "mflash-balanced-stall": "0",
+    "mflash-skewed-finish": "5",
+    "mflash-skewed-stall": "1",
+    "mflash-all-hbm": "38.8",
+    "mflash-ssd": "53.8",
+    "nsd-second-prediction": "0.48",
+    "nsd-second-correction": "1.26",
+    "nsd-second-readout": "1.74",
+    "nsd-bf16-kib": "4",
+    "nsd-fp32-kib": "8",
+    "nsd-gqa-4k": "94.9%",
+    "nsd-gqa-64k": "20.9%",
+    "nsd-own-4k": "55.7%",
+    "nsd-own-64k": "53.0%",
+    "reversal-lookup-first": "4 → 17 → 0",
+    "reversal-arithmetic-first": "4 → 17 → 0",
+    "reversal-varloop-lookup": "76.5%",
+    "reversal-varloop-arithmetic": "16.0%",
+    "reversal-qwen-lookup": "82.0%",
+    "reversal-qwen-arithmetic": "14.5%",
+    "reversal-chance": "12.5%",
+    "qwen-lookup-bytes": "4096",
+    "qwen-table-gb": "41",
+    "molmo-mask-logits": "1.5, −0.5, 0.4, −0.2",
+    "molmo-mask-bits": "1, 0, 1, 0"
+  }
+}

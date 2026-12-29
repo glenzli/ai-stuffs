@@ -111,6 +111,8 @@ for (const [script, slug, markers, interpreter] of checks) {
 const downloadableChecks = [
   ["loop-depth", "inputs.json", ["--page", "dist/architecture-variants.html", "--page", "dist/en/architecture-variants.html"]],
   ["2026-12-methods", "inputs.json", ["--dist", "dist"]],
+  ["2026-12-structures", "inputs.json", ["--dist", "dist"]],
+  ["2026-12-runtime-cases", "inputs.json", ["--repo", ".", "--dist", "dist"]],
   ["serving-replay", "report.json", ["--repo", ".", "--dist", "dist", ...(withPytorch ? ["--replay", frameworkPython] : [])]],
 ];
 for (const [name, dataFile, args] of downloadableChecks) {
@@ -126,4 +128,8 @@ for (const [name, dataFile, args] of downloadableChecks) {
 
 run(process.execPath, ["--test", ...["reading", "locales", "editorial-alignment", "section-search", "math"].map(name =>
   `scripts/test-${name}.mjs`)], { showOutput: true });
-console.log(`Offline acceptance passed (${withPytorch ? "30 checks, including the CPU replays" : "28 recomputations, 2 optional PyTorch replays"}).`);
+const optionalReplays = checks.filter(([, , , interpreter]) => interpreter).length;
+const totalChecks = checks.length + downloadableChecks.length;
+console.log(`Offline acceptance passed (${withPytorch
+  ? `${totalChecks} checks, including the CPU replays`
+  : `${totalChecks - optionalReplays} recomputations, ${optionalReplays} optional PyTorch replays`}).`);

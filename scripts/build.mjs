@@ -182,7 +182,13 @@ await mkdir(path.join(outDir, "assets/js/data"), { recursive: true });
 await mkdir(path.join(outDir, "assets"), { recursive: true });
 await copyExperimentSources(experimentSources, outDir);
 
-for (const [name, dataFile] of [["loop-depth", "inputs.json"], ["2026-12-methods", "inputs.json"], ["serving-replay", "report.json"]]) {
+for (const [name, dataFile] of [
+  ["loop-depth", "inputs.json"],
+  ["2026-12-methods", "inputs.json"],
+  ["2026-12-structures", "inputs.json"],
+  ["2026-12-runtime-cases", "inputs.json"],
+  ["serving-replay", "report.json"],
+]) {
   const evidenceAssets = path.join(outDir, "assets/evidence", name);
   await mkdir(evidenceAssets, { recursive: true });
   await Promise.all(["check.py", dataFile].map(file =>

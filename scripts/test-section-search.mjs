@@ -43,6 +43,17 @@ test("recent evidence queries lead directly to their sections", () => {
     ["Olmo 因果路由", "architecture-variants.html#olmo-causal-routing"],
     ["LoD Attention", "attention-kernels.html#lod-attention"],
     ["Reader Outcome Rewards", "model-evaluation.html#reader-outcome-rewards"],
+    ["MFlashKV", "inference-engine.html#mflashkv-lookahead"],
+    ["Native Sparse DeltaNet", "architecture-variants.html#native-sparse-deltanet"],
+    ["Reversal Blocking", "reasoning-compute.html#reversal-blocking"],
+    ["Qwen4 PLE", "model-case-studies.html#qwen4-ngram-embedding"],
+    ["Molmo 3", "multimodal.html#molmo3-grounding-heads"],
+    ["text to tokens", "index.html#first-text-tokens"],
+    ["byte-level BPE", "data-tokenizer.html#text-byte-merges"],
+    ["PanPipe", "training-systems-deep.html#panpipe-slot"],
+    ["Asynchronous RL Done Right", "rl-posttraining.html#async-rl-queues"],
+    ["Context Bookmarking", "agents-context.html#context-bookmarking"],
+    ["Basil 1B", "generation-mechanisms.html#basil-two-loops"],
   ]);
   for (const [query, href] of expected) {
     assert.equal(search(query)[0]?.href, href, query);

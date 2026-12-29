@@ -2,10 +2,7 @@
       <div>
         <p class="eyebrow">ARCHITECTURE / WEIGHTS</p>
         <h1>Transformer 权重：<span class="accent-text">层、矩阵与参数量</span></h1>
-        <p class="lede">
-          一个 decoder block 包含 Q/K/V/O 投影、SwiGLU 的 gate/up/down、两层归一化与残差；
-          堆叠 L 次后再加 embedding、final norm 与 LM head。MoE 则把 MLP 扩成 router 与多个专家。
-        </p>
+        <p class="lede">回到反转题里等待答案的 SEP 位置。一个 decoder block 先算它该从哪些前文位置读信息，再用一组线性层分别变换每个位置的状态。Q/K/V/O 和 SwiGLU 是这两个环节里的矩阵与子计算。把这样的层叠起来，最后再从 SEP 的状态给词表候选打分。</p>
       </div>
       <aside class="intro-aside">
         <p class="micro-label">本页的计数约定</p>
@@ -19,7 +16,7 @@
           <span class="section-number">01</span>
           <h2 id="block-title">一层 decoder block 的计算路径</h2>
         </div>
-        <p class="section-note">x 始终沿 residual stream 前进；Attention 与 MLP 每次都在往这条主干里加一个学习到的增量。</p>
+        <p class="section-note">输入状态 x 会一路保留下去。先从 x 算出注意力的增量，把它加回 x。再让 MLP 读取这个更新后的状态，算出第二个增量并加回去。这条不断累加的路径叫残差流。</p>
       </div>
 
       <div class="anatomy-block">
@@ -176,6 +173,7 @@ W_o=\begin{bmatrix}1&amp;0.4\\-0.6&amp;1.3\end{bmatrix}.</div></figure>
             <label><span>output head</span><select data-arch-field="tied"><option value="false" selected>untied</option><option value="true">tied to E</option></select></label>
           </div>
           <p class="arch-warning">本页要求 Hq 可被 Hkv 整除；KV heads 超过 query heads 时会同步调低。Hkv=Hq 才是 MHA。q_width=Hq×headDim 可以不同于残差宽度 d，只需 Q/O 投影形状配套。</p>
+          <p>例如 Mistral 7B 的结构里有 32 个查询头和 8 组 K/V，每四个查询头共用一组 K/V。四个头仍各算自己的注意力权重。在相同层数、上下文长度、头维度和存储精度下，每个位置要缓存的是 8 组 K/V，缓存主体的大小约为 32 组时的四分之一。下面的参数账本也会随 K/V 投影的宽度改变。</p>
         </div>
 
         <div class="arch-results">

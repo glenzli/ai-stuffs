@@ -22,7 +22,7 @@ t_{\mathrm{ideal}}&amp;\ge\max\!\left(\frac{F}{P_{\mathrm{peak}}},\frac{Q_{\min}
   </section>
   <section class="section" aria-labelledby="execution-path"><div class="section-heading"><span class="section-number">03 / CRITICAL PATH</span><h2 id="execution-path">通信量少了，step time 为什么不一定下降？</h2></div>
     <div class="concept-pairs"><div><h3>暴露出来的等待才占关键路径</h3><p>如果某段通信完全藏在 backward 后面，减少它不一定缩短 step；最后一个尚未完成的 bucket 却可能让所有卡等待。先看时间线的重叠关系，再谈累计通信耗时。</p></div><div><h3>小包的延迟与大包的带宽</h3><p>粗略通信模型是 t≈α+bytes/有效带宽，但 collective 的参与数、算法、拓扑和竞争会改变 α 与字节量。频繁小包可能被延迟主导，合大包又可能推迟重叠启动。</p></div><div><h3>更快的 kernel 可能没有更快的训练</h3><p>计算压缩后原来隐藏的 dataloader 或通信可能暴露；主机同步、日志、checkpoint I/O 都会让设备空等。总加速比应根据新的关键路径重新测量。</p></div><div><h3>重算是在用时间换内存</h3><p>activation checkpointing 增加前向重算，减少保存的激活；可能允许更大 microbatch 或减少分片通信，从而让端到端反而更快，也可能只是变慢但能跑。要看最终配置。</p></div></div>
-    <div class="callout"><p><strong>一个可核算的例子：</strong>假设一次 step 的 backward 40 ms，其中前 30 ms 可覆盖通信；通信总需 35 ms，则理想暴露尾部至少 5 ms。将通信从 35 降到 20 ms，最多省这 5 ms，而非 15 ms。若依赖顺序让通信晚启动，重叠会更少；其他时间线应按各自的依赖和重叠关系计算。</p></div>
+    <div class="callout"><p><strong>把计算和通信排进同一条时间线。</strong> 假设 backward 从 0 到 40 ms，这批梯度到 10 ms 才能开始传。通信需要 35 ms，就在 45 ms 完成，优化器要等到这时才能启动。如果通信改成 20 ms，30 ms 时已经传完，优化器仍要等 backward 在 40 ms 结束。这一次真正省下的是 5 ms。看其他时间线时，也要先找每个操作何时能启动，以及后续操作在等谁。</p></div>
   </section>
   <section class="section" aria-labelledby="throughput-metrics"><div class="section-heading"><span class="section-number">04 / METRICS</span><h2 id="throughput-metrics">MFU、tokens/s 和利用率，分母不同</h2></div>
     <div class="compare-wrap"><table><thead><tr><th>指标</th><th>必须声明的口径</th><th>常见误判</th></tr></thead><tbody>

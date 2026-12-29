@@ -2,10 +2,7 @@
       <div>
         <p class="eyebrow">FRONTIER 02 / RL POST-TRAINING</p>
         <h1>RL 后训练：<span class="accent-text">采样、评分与策略更新</span></h1>
-        <p class="lede">
-          偏好模型、可验证 verifier、rubric 或 AI judge 给出奖励；rollout 产生回答；算法把奖励变成相对优势，
-          再通过 policy gradient / clipped objective 更新策略。reference、KL 与评估决定它会不会跑偏。
-        </p>
+        <p class="lede">给模型一道有标准答案的题，让它先生成几条回答。这一步常叫 rollout。验证程序给每条回答打分，训练器再比较哪些回答比这一组的平均表现更好，并据此更新生成策略。下面每种方法都沿「生成什么、怎么评分、用什么量来更新」拆开看。</p>
       </div>
       <aside class="intro-aside">
         <p class="micro-label">奖励、算法与参考策略</p>
@@ -80,28 +77,28 @@
 J_{\mathrm{clip}}=\mathbb E\!\left[\min\!\left(\rho_t A_t,\operatorname{clip}(\rho_t,1-\epsilon,1+\epsilon)A_t\right)\right].
 \end{gathered}</div>
           <p>ρₜ = πθ(aₜ|sₜ) / πold(aₜ|sₜ) 表示新旧策略的动作概率比。常用 value baseline / GAE 估优势；PPO 本身不要求学习 reward model，也能用规则奖励。此处省略 value loss 与熵项。</p>
-          <strong>数据：prompt + reward；对象：采样策略</strong>
+          <strong>用已采样回答和评分更新生成策略</strong>
         </article>
         <article>
           <span>GRPO</span>
           <h3>同 prompt 多回答，组内相对优势</h3>
           <div class="math-display" data-math>A_i=\frac{r_i-\operatorname{mean}(r_{\mathrm{group}})}{\operatorname{std}(r_{\mathrm{group}})+\epsilon}</div>
           <p>这是 outcome-reward 的组内标准化形式，ε 防止除零。组内全对或全错时，相对奖励优势为零；KL 等项仍可能有梯度。多回答 rollout 仍是计算成本的一部分。</p>
-          <strong>数据：同一 prompt 的 group；对象：策略</strong>
+          <strong>比较同一道题的多条回答，再更新生成策略</strong>
         </article>
         <article>
           <span>DPO</span>
           <h3>离线偏好对，直接做相对概率目标</h3>
           <div class="math-display" data-math>\mathcal L_{\mathrm{DPO}}=-\log\sigma\!\left(\beta[\Delta\log\pi_\theta-\Delta\log\pi_{\mathrm{ref}}]\right)</div>
           <p>标准离线 DPO 优化不需新 rollout 或显式 reward model，但需固定 reference log-prob；可预计算。在线采样和 reference-free 变体要另看其目标定义。</p>
-          <strong>数据：pair；对象：回答相对排序</strong>
+          <strong>用一对标好优劣的回答训练相对偏好</strong>
         </article>
         <article>
           <span>RLVR</span>
           <h3>用可验证结果替代偏好评分</h3>
           <code>r = verifier(answer, tests / proof / checker)</code>
           <p>数学答案、代码测试、约束满足等能自动判定；信号更硬，但 verifier 覆盖、奖励漏洞和任务可验证性会成为瓶颈。</p>
-          <strong>数据：可执行任务；对象：可验证能力</strong>
+          <strong>用答案核对或测试结果给出奖励</strong>
         </article>
       </div>
 
@@ -119,8 +116,8 @@ J(\theta)&amp;=\mathbb E_{y\sim\pi_\theta(\cdot\mid x)}[R(y)]\\
       </details>
 
       <div class="callout">
-        <p><strong>GRPO 与 RLVR 的分工：</strong>GRPO 用组内相对优势更新策略，RLVR 用可验证结果提供奖励。两者可以组合使用。</p>
-        <p><strong>两个策略各有用途。</strong>old policy 是本批回答的采样策略，用在重要性概率比中；reference 是 KL 的锚点，通常固定。多次更新同批 rollout 后二者不能混用。实现中 KL 可写进奖励或单独作 loss 项，不能未经检查重复惩罚。</p>
+        <p><strong>GRPO 与 RLVR 可以用在同一条流程里。</strong>先让模型答同一道数学题四次，验证程序按答案对错给 1 或 0，这一步提供的是 RLVR 的奖励。GRPO 再看每条回答相对同组其他回答得分怎样，用这个信号调整生成概率。</p>
+        <p><strong>分清用来采样、用来比较和用来约束的策略。</strong>生成回答时实际用的分布叫行为策略。做 PPO 更新时，会把当前概率与更新开始时的旧策略概率比较。在同步实现里，这份旧策略通常就是采样用的策略。推理与训练引擎的概率口径有差异时，要分别保存两边的概率。若目标含 KL，参考策略提供的是另一项比较的基准，通常在这一阶段固定。</p>
       </div>
     </section>
 
@@ -130,7 +127,7 @@ J(\theta)&amp;=\mathbb E_{y\sim\pi_\theta(\cdot\mid x)}[R(y)]\\
           <span class="section-number">04</span>
           <h2 id="reward-model-title">Reward Model 在学什么？</h2>
         </div>
-        <p class="section-note">Bradley-Terry 把“A 比 B 好”转成可训练的二分类目标。</p>
+        <p class="section-note">给同一个问题的 A、B 两条回答各打一个分。分数差决定模型认为标注者会选 A 的概率。训练时读入「标注者选了 A」这个标签，再更新评分模型。</p>
       </div>
 
       <div class="reward-model-board">
@@ -183,6 +180,26 @@ J(\theta)&amp;=\mathbb E_{y\sim\pi_\theta(\cdot\mid x)}[R(y)]\\
       <div class="prose"><p>同步流程要等待一批长短不同的回答完成；异步系统让生成和训练重叠，代价是样本来自不同版本的策略。AReaL（2025，2026 年修订）使用陈旧度控制与对应 PPO 变体。版本号相差几步只是调度指标，还需要检查概率分布变化；采样温度、top-p、停止规则及推理引擎的 log-prob 口径也要匹配。</p></div>
       <div class="experiment"><div class="experiment-head"><h3>一个已采动作的概率比</h3><span class="assumption">PPO 单项 · ε=0.2</span></div><div class="experiment-body"><div class="experiment-controls"><label><span>行为策略动作概率 <output data-rld-old-value></output></span><input type="range" min="1" max="99" value="20" data-rld-old></label><label><span>当前策略动作概率 <output data-rld-current-value></output></span><input type="range" min="1" max="99" value="40" data-rld-current></label><label><span>该动作优势</span><select data-rld-sign><option value="1">+1</option><option value="-1">−1</option></select></label></div><div class="experiment-view" aria-live="polite"><div class="metric-row"><div><span>概率比 ρ</span><strong data-rld-ratio></strong></div><div><span>裁剪目标项（最大化）</span><strong data-rld-objective></strong></div></div><p class="experiment-note" data-rld-clip-note></p></div></div><p class="experiment-caption">计算 min(ρA, clip(ρ,0.8,1.2)A)。正负优势的平台方向不同。这里不模拟轨迹的状态分布校正，也不估算全模型 KL。</p></div>
       <div class="prose"><p>裁剪限制某个 surrogate 项继续奖励过大的概率变化，并没有强制所有动作概率都留在区间内。参数共享、其他样本和其他损失仍会改变它。异步校正也无法让任意陈旧数据都等价于新策略采样。</p></div>
+      <h3 id="async-rl-queues">队列是空的，样本为什么还是旧的？</h3>
+      <div class="prose book-prose">
+        <p>看一个训练日志。队列里没有答完又等着训练的题，可一组回答交给训练器时，训练器已经更新了三个版本。原来这组题在模型版本 v17 时就开始生成了，生成结束后立即被 v20 的训练器取走。它在队列里没等过，三个版本的差距都发生在生成途中。</p>
+        <p>论文把同一题采出的一组回答作为计数单位。设稳态下平均有 C 组正在生成，Q 组已完成、还在等训练器取走。每更新一次，平均从队列取出 λ 组，即使取出后因太旧而安排重生成，也计入 λ。每组从开始生成到被取走，平均经历约 (C + Q) / λ 次更新。框架记录版本的时机还会带来一个偏移 h，因此论文把平均版本差写成：</p>
+        <div class="math-display" data-math>\mathbb E[S]\approx h+\frac{C}{\lambda}+\frac{Q}{\lambda}.</div>
+        <p>离线例子每次启动 8 组，每组过 3 步生成完毕。稳态下始终有 24 组在途。第一种运行完成就取走，第二种让每组入队后再等 2 步，于是稳态时多了 16 组在等待。取 h = 0，两种运行都没有重生成，脚本逐组核对起始版本和取走版本。</p>
+      </div>
+      <div class="compare-wrap" role="region" aria-label="异步生成和队列等待怎样形成版本差" tabindex="0">
+        <table style="min-width: 0; table-layout: fixed; overflow-wrap: anywhere"><thead><tr><th scope="col">完成后的动作</th><th scope="col">在途 C</th><th scope="col">排队 Q</th><th scope="col">平均版本差</th></tr></thead><tbody>
+          <tr><th scope="row">立即取走</th><td>24</td><td>0</td><td><code data-runtime-readout="queue-empty-lag">3</code></td></tr>
+          <tr><th scope="row">在队列等两步</th><td>24</td><td>16</td><td><code data-runtime-readout="queue-buffered-lag">5</code></td></tr>
+        </tbody></table>
+      </div>
+      <div class="prose book-prose">
+        <p>知道旧样本是在生成时就变旧，还是完成后在队列里变旧，就可以去找卡在哪里。另取一个忽略通信且耗时按节点数反比缩放的例子。训练侧工作量是 24 节点秒，生成侧是 72 节点秒，总共 8 个节点。训练和生成完全重叠时，哪一侧慢就由哪一侧决定每步用时。训练与生成按 1:7、2:6、3:5 分配，每步用时分别为 <code data-runtime-readout="queue-split-1-7">24</code>、<code data-runtime-readout="queue-split-2-6">12</code> 和 <code data-runtime-readout="queue-split-3-5">14.4</code> 秒。卡多的一侧仍可能是瓶颈。</p>
+        <p>实际训练中，长任务会拖长生成尾部，权重同步也要时间。收紧版本差上限会少用旧样本，有些回答却得重做。排查时先看两侧用时和积压，再看每组的版本差与采样、训练两侧的 log-prob 差距。相隔同样版本数的两组回答，概率变化可以相差很多。</p>
+        <p class="source-note">异步 RL 论文 v1（2026-12-23）的单轮推理对照，从 Qwen3-4B-SFT 和 Qwen3-30B-A3B-SFT 出发，在 DAPO-Math 上用 BF16 GRPO，8 个 GB300 节点，比较 1:7、2:6、3:5。每步消耗 192 组、每组 16 条回答，每 25 步评估 AIME 2024 与 2025 的 avg@32 并取均值。表 2 的 59 个配置各跑一次。<a href="https://arxiv.org/html/2612.39594v1">Asynchronous RL Done Right v1，§3.1–3.2、§4.1 与表 2</a></p>
+        <p>表 3 里有一组跟算例呼应的实测。对 Qwen3-30B-A3B，按回答汇总损失、关闭路由回放 R3，把版本上限 12、16、28 三个设置下的每步耗时取平均。2:6 和 3:5 都是 <code data-runtime-readout="queue-reported-seconds">268</code> 秒。但单看上限为 16 的两次运行，平均版本差分别为 <code data-runtime-readout="queue-reported-lag-2-6">14.9</code> 和 <code data-runtime-readout="queue-reported-lag-3-5">2.1</code>。前者卡在训练侧，完成的样本会排队，后者卡在生成侧，样本到了就可以取走。<a href="https://arxiv.org/html/2612.39594v1#S5.SS1">论文 §5.1 与表 3</a></p>
+      </div>
+      <div class="reading-links"><a href="reproducibility-lab.html#runtime-cases-check">离线复算在途、排队和节点配比</a></div>
       <h3 id="qwengyre">QwenGyre：长任务的调度与轨迹怎样一起处理？</h3>
       <p>Qwen 的 2026-10-20 v2 论文把问题拆成两部分：在生成与训练之间弹性调配 GPU；用轨迹树保留分支的原始上下文，并避免共享前缀目标被重复计权。可训练目标按 token 的实际来源判断，harness 注入的 assistant 文本也不能自动算成策略采样。</p>
       <p>任务结束或超时后，若保留的工作产物可以评估，就按任务规则评分，并绑定被检查的状态和分支。核验时同时检查任务成功率、目标去重、策略版本、角色切换成本与同预算耗时；GPU 更忙本身不能证明训练目标保持一致。</p>
@@ -201,6 +218,7 @@ J(\theta)&amp;=\mathbb E_{y\sim\pi_\theta(\cdot\mid x)}[R(y)]\\
       <figure class="math-block"><div class="math-display" data-math>w(a)=\frac{p(a)}{q(a)},\qquad r_\theta(a)=\frac{\pi_\theta(a)}{p(a)},\qquad J_w(\theta)=\sum_a q(a)w(a)r_\theta(a)A(a)</div><figcaption>先固定一个上下文，令所有动作的 p、q 均为正，A 为外部给定且不对 θ 求导。这里暂不加 PPO 裁剪或 KL；w 固定，r 随 θ 改变。</figcaption></figure>
       <figure class="math-block"><div class="math-display" data-math>\sum_a q(a)\frac{p(a)}{q(a)}\frac{\pi_\theta(a)}{p(a)}A(a)=\sum_a\pi_\theta(a)A(a)</div><figcaption>逐项约去 p、q，就恢复了这个固定上下文的动作期望。仅做当前 token 的比率校正，不会自动恢复多步轨迹的状态或前缀分布。</figcaption></figure>
       <p>下面穷举两个动作：q=[0.8,0.2]，p=[0.6,0.4]，πθ=[0.55,0.45]，A=[1,−1]，所以 w=[0.75,2]。θ 是动作 a 的 logit，动作 b 的 logit 固定为 0。对目标求导时，q、p、A 和下表各项权重都保持不变。</p>
+      <p>拿动作 a 对账：按 q 采样时它占 0.8，乘上固定的 0.75 后变为 0.6，恰好是裁剪参考 p 给它的质量。再乘当前策略相对于 p 的比值 0.55/0.6，得到当前策略的 0.55。如果日志里的 0.8 来自筛选前的分布，实际抽样用的却是筛选后的分布，这一步就会拿错分母。</p>
       <div class="compare-wrap"><table data-rollout-correction-example><thead><tr><th>处理方式</th><th>实际使用的权重</th><th>目标 J</th><th>∂J / ∂θ</th></tr></thead><tbody>
         <tr><td>忽略采样差异</td><td>1 / 1</td><td>0.508333</td><td>0.453750</td></tr>
         <tr><td>完整比率</td><td>0.75 / 2</td><td>0.100000</td><td>0.495000</td></tr>

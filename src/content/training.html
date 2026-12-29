@@ -13,18 +13,28 @@
         <p class="section-note">真实训练里，数据加载器会把许多样本拼成 batch。每个样本包含 token ID、目标位置和相应的 mask。</p>
       </div>
 
+      <div class="prose book-prose">
+        <p>先把题目和标准答案接起来，得到 <code>BOS A B C SEP C B A EOS</code>。反转实验自己规定 BOS=1、SEP=2、EOS=3，A/B/C/D 分别是 4/5/6/7。这个例子和序言的中文字节分词器用不同的词表，按各自规则解释编号即可。</p>
+        <p>每个位置的目标是原串里的下一个 token，把它写在当前格当标签。<code>SEP</code> 这格要猜 <code>C</code>，答案里的 <code>C</code> 这格再猜 <code>B</code>，后两格接着猜 <code>A</code> 和 <code>EOS</code>。这里把 <code>SEP</code> 之前四格的标签改为 <code>−100</code>，告诉交叉熵跳过。题目里的 A、B、C 全都能作为后面预测的前文，计损失的格子则由标签来决定。</p>
+        <p>计算时把八个输入位置一起送入。因果掩码仍使 SEP 那格看不到排在后面的标准答案，所以它只能用题目猜 C。下一格训练时已读到标准答案的 C，不管 SEP 那格刚才猜的是什么。这种用真实前缀计每格损失的做法叫 teacher forcing。</p>
+        <details class="guide-reference" data-reading-check="eos-target">
+          <summary>如果漏写了末尾的 EOS，哪一格会失去监督？</summary>
+          <p>答案里最后一个 <code>A</code> 所在的格子。照常预测下一个 token 时，这一格的标签本该是 <code>EOS</code>，模型靠这次监督学习答到这里就停。</p>
+        </details>
+      </div>
+
       <div class="packet-grid">
         <div class="data-packet">
           <div class="packet-header">
             <span class="tag tag-teal">batch item</span>
             <span>教学示例</span>
           </div>
-          <pre><code>{
-  "tokens": [103, 4821, 17, 889, 320],
-  "attention_mask": [1, 1, 1, 1, 1],
-  "labels":  [4821, 17, 889, 320, 77]
+          <pre><code data-runtime-readout="shift-packet">{
+  "input_ids": [1, 4, 5, 6, 2, 6, 5, 4],
+  "attention_mask": [1, 1, 1, 1, 1, 1, 1, 1],
+  "labels": [-100, -100, -100, -100, 6, 5, 4, 3]
 }</code></pre>
-          <p>原始序列为 [103, 4821, 17, 889, 320, 77]：输入取前五个，标签取后五个。这里已在数据侧错开一格；若框架内部会 shift labels，就应传原始对齐标签，不能再错开一次。</p>
+          <p>这是一条没有补齐位置的样本，所以 attention_mask 全是 1。这里的 1 表示是真实输入位置，因果先后由模型内部另外处理。上表的 labels 已与 logits 对齐，约定在模型内部移动标签的 API 则要按那个 API 的格式传入。</p>
         </div>
 
         <div class="forward-code">
@@ -32,26 +42,19 @@
             <span class="tag">forward pass</span>
             <span>形状示意</span>
           </div>
-          <pre><code>raw_ids                   # [B, T+1]
-ids = raw_ids[:, :-1]      # [B, T]
-labels = raw_ids[:, 1:]    # [B, T]
+          <pre><code>ids, labels               # [B, T], aligned by the data loader
 x = E[ids]                # [B, T, d]
 h = Transformer(x, causal=True)
-# RoPE 在各层 Q/K 上；绝对位置才常加到 x
 logits = h @ W_out.T      # W_out [V,d]
 loss = CE(logits.reshape(-1, V),
-          labels.reshape(-1))</code></pre>
+          labels.reshape(-1),
+          ignore_index=-100)</code></pre>
           <p>进入第一层的浮点张量是 <code class="inline-code">x</code>；它由 token ID 和当前 embedding 表共同决定。</p>
         </div>
       </div>
 
       <div class="prose book-prose">
-        <p>顺着上面的数字走一格。第三个输入是 <code>17</code>，<code>E[ids]</code> 取出索引 17 对应的向量。如果 <code>d = 768</code>，这个位置就拿到 768 个数。经过模型计算，训练拿这一格的输出去对照下一格的标签 <code>889</code>。</p>
-        <p>现在换成反转题的完整训练串 <code>BOS A B C SEP C B A EOS</code>。<code>SEP</code> 位置要猜 <code>C</code>，答案里的 <code>C</code> 再猜 <code>B</code>，后两格接着猜 <code>A</code> 和 <code>EOS</code>。训练时四格都用真实的前缀，即使模型在第一格猜成了 <code>B</code>，第二格喂进去的仍然是 <code>C</code>。这就是 teacher forcing。上面的通用例子会给每个位置打分。反转实验把 <code>SEP</code> 之前的输出标签设为 <code>−100</code>，只为答案和结束符计算损失。</p>
-        <details class="guide-reference" data-reading-check="eos-target">
-          <summary>如果漏写了末尾的 EOS，哪一格会失去监督？</summary>
-          <p>答案里最后一个 <code>A</code> 所在的格子。照常预测下一个 token 时，这一格的标签本该是 <code>EOS</code>，模型靠这次监督学习答到这里就停。</p>
-        </details>
+        <p>沿着第五个输入位置核对一次。它的编号是 <code>2</code>，取出的是输入表里索引为 2 的向量，也就是 SEP 的表示。输出头在这个位置给 8 个候选编号各打一个分。损失会取编号 <code>6</code> 的候选概率，与目标 C 对应。最后把四个有效位置的损失取平均。到了生成阶段，下一格则喂模型自己选中的编号。<a href="inference-engine.html#phase-title">跟一次真正的生成过程</a></p>
       </div>
     </section>
 
@@ -82,7 +85,7 @@ loss = CE(logits.reshape(-1, V),
         <div class="walker-head">
           <div>
             <p class="micro-label" data-walker-mode>下一词预测 / CAUSAL LM</p>
-            <h3 data-walker-title>先准备“前文 → 下一词”的监督样本</h3>
+            <h3 data-walker-title>输入和标签错开一格</h3>
           </div>
           <div class="walker-counter"><span data-walker-step>01</span> / 06</div>
         </div>
@@ -97,25 +100,22 @@ loss = CE(logits.reshape(-1, V),
         <div class="walker-body" aria-live="polite">
           <div class="walker-copy">
             <p data-walker-body>
-              把语料中的前文和真实下一 token 组成样本。模型可以同时看到整个 batch 中许多位置的真实目标；训练时使用 teacher forcing，直接把真实历史喂进去。
+              例如原串为 A B C，输入取 A B，标签取 B C。第一格读 A 并预测 B，第二格读 A B 并预测 C。标签在损失处与分数核对。
             </p>
             <div class="shape-flow">
-              <div><span>IN</span><code data-walker-in>[B, T] int64</code></div>
+              <div><span>IN</span><code data-walker-in>原始 ids [B,T+1] int64</code></div>
               <b aria-hidden="true">→</b>
-              <div><span>THIS STEP</span><code data-walker-op>labels = ids[:, 1:]</code></div>
+              <div><span>THIS STEP</span><code data-walker-op>labels = ids[:,1:]</code></div>
               <b aria-hidden="true">→</b>
-              <div><span>OUT</span><code data-walker-out>[B, T-1] int64</code></div>
+              <div><span>OUT</span><code data-walker-out>inputs / labels 均为 [B,T]</code></div>
             </div>
             <div class="walker-note">
               <span>注意</span>
-              <p data-walker-note>batch 里的 ID 长度不同，通常要 padding；attention mask 让模型忽略补齐位置。</p>
+              <p data-walker-note>第一格即使猜错，第二格训练时仍读真实的 B。生成时，第二格则接在模型自己选出的 token 后面。</p>
             </div>
           </div>
-          <pre class="walker-code"><code data-walker-code>for prompt, text in corpus:
-    ids = tokenizer(text).input_ids
-    x = ids[:, :-1]
-    y = ids[:, 1:]
-    train(x, y)</code></pre>
+          <pre class="walker-code"><code data-walker-code>x = ids[:, :-1]
+y = ids[:, 1:]</code></pre>
         </div>
         <div class="walker-actions">
           <button class="button" type="button" data-walker-prev>← 上一步</button>
@@ -137,6 +137,7 @@ loss = CE(logits.reshape(-1, V),
         <p>在 <code>p(C) = 1/4</code> 时，<code>C</code> 的导数是 <code>−3/4</code>。若某个错误候选也拿到 <code>1/4</code> 的概率，它的导数就是 <code>+1/4</code>。只看这一格，抬高前者的分数或压低后者的分数，都能在局部降低损失。对完整词表做 softmax 时，这个式子同时给出所有候选的导数。</p>
         <p>分数是用输出头从隐藏状态算出来的。反向传播沿计算图应用链式法则，从输出头传回各层，最后到查表得到的输入向量。反转样本里 <code>A</code> 在题目和答案各出现一次，所以算整条样本的损失时，两处查表的梯度要加回同一行。</p>
         <div class="math-display" data-math>\nabla_{E_{k,:}}\mathcal L=\sum_{t:\mathrm{id}_t=k}\nabla_{x_t}\mathcal L</div>
+        <p>这里容易把「这个位置不计损失」理解成「输入这一格不用学」。以题目里的 A 为例，A 那一格的预测标签被屏蔽，但 SEP 仍会读取 A 的键和值。如果改动 A 的输入向量，SEP 对 C 的预测可能跟着变。SEP 那一格的损失就能沿这条注意力路径把梯度传给 A。标签的掩码控制从哪些输出开始计损失，注意力的掩码控制这些输出依赖哪些输入。</p>
         <p>没查过的行在这条路径上没有梯度。如果输出头和 embedding 共用权重，输出端还会贡献梯度。各路梯度汇总以后，最简单的更新是用学习率 <code>η</code> 乘以梯度，从当前权重里减掉。</p>
         <div class="math-display" data-math>E\leftarrow E-\eta\nabla_E\mathcal L</div>
         <p>实际用 AdamW 时，还会按过去梯度的一阶、二阶矩估计来更新，并单独做权重衰减。因此即使某行这一步的梯度是零，历史动量和衰减也可能改动它。</p>

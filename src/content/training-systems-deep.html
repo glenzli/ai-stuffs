@@ -2,10 +2,7 @@
       <div>
         <p class="eyebrow">ENGINEERING EXTENSION / TRAINING SYSTEMS</p>
         <h1>训练系统：<span class="accent-text">分片、精度与通信</span></h1>
-        <p class="lede">
-          参数、梯度、优化器、激活、层、专家和序列都可以被切分，但每一种切法换来不同的 collective、内存和调度。
-          精度又决定每份状态占多少 bytes。下面按切分对象和通信方式逐项分析。
-        </p>
+        <p class="lede">两张卡处理不同样本时，可以各保存一份同样的权重，最后合并梯度。如果一份权重就放不下，就要把它分开存，一次计算也可能需要两张卡交换部分结果。本章从「哪份数据在哪张卡」出发，区分分样本、分参数和分序列会怎样改变显存和通信。</p>
       </div>
       <aside class="intro-aside">
         <p class="micro-label">并行方式与切分对象</p>
@@ -57,7 +54,7 @@
           <span class="section-number">02</span>
           <h2 id="precision-title">数值精度与资源成本</h2>
         </div>
-        <p class="section-note">bits 减少会同时改变显存、带宽、吞吐与数值稳定性；不同变量可以使用不同精度。</p>
+        <p class="section-note">同样数量的数，8 位表示的原始数据占用是 16 位的一半。训练还要分别算权重、激活、梯度和优化器状态，因为它们可以用不同精度。实际内存还要加上缩放因子等额外开销，运行时间也要看硬件怎样执行这些运算。</p>
       </div>
 
       <div class="precision-table-wrap">
@@ -163,6 +160,27 @@
       <div class="prose"><p>1F1B 可让已完成前向的激活更早被反向消费，通常能降低某些阶段的保留峰值；在本例同速、零通信假设下，完成时间未必比 GPipe 更短。实际模型阶段耗时不等，通信、重算、虚拟阶段和调度交错都会改变结果。</p><p>Microbatch 增多可以更充分填充流水线，但同时改变每次更新的样本组织。比较必须保持全局目标、梯度缩放与权重版本语义一致。异步更新或不同版本权重属于另一类协议，不能直接套用本例的同权重对照。</p></div>
       <div class="reading-links"><a href="activation-checkpointing.html">激活的保存与释放</a><a href="distributed-execution.html">层内张量并行</a><a href="parallel-correctness.html">跨 microbatch 的梯度归一化</a></div>
     </section></div>
+    <div class="modern-page"><section class="section" aria-labelledby="panpipe-slot">
+      <div class="section-heading"><h2 id="panpipe-slot">每块一样重，流水线为什么还会慢？</h2></div>
+      <div class="prose book-prose">
+        <p>回到上面的 1F1B 时间线。刚才每次前向、反向都只花一拍。现在让每个 microbatch 装一条长序列，再沿 token 位置切成几块。流水线进入稳定阶段后，一张卡在同一时隙里可能做较新序列的一块前向，再做较早序列的另一块反向。一边重在前向、另一边重在反向时，即使每块加起来都一样重，这个时隙仍可能拉长。</p>
+        <p>设某个阶段有两种切法，下表分别列出前向 F 和反向 B 的耗时。第一种切法中，如果把 A 的前向和另一条序列上 B 的反向排进同一槽，两件事要花 8 + 8 拍。第二种切法中，两块的前反向都各需 5 拍，组合起来的上界就低了。</p>
+      </div>
+      <div class="compare-wrap" role="region" aria-label="两种切法的 1F1B 时隙上界" tabindex="0">
+        <table style="min-width: 0; table-layout: fixed; overflow-wrap: anywhere"><thead><tr><th scope="col">切法</th><th scope="col">块 A（F / B）</th><th scope="col">块 B（F / B）</th><th scope="col">时隙上界</th></tr></thead><tbody>
+          <tr><th scope="row">峰值错开</th><td>8 / 2</td><td>2 / 8</td><td><code data-runtime-readout="pan-skewed-slot">16</code></td></tr>
+          <tr><th scope="row">前反向均匀</th><td>5 / 5</td><td>5 / 5</td><td><code data-runtime-readout="pan-balanced-slot">10</code></td></tr>
+        </tbody></table>
+      </div>
+      <div class="prose book-prose">
+        <p>PanPipe 用这个上界来选切点。记第 p 个阶段处理第 i 块的前向和反向时间为 Fₚᵢ 和 Bₚᵢ。在论文的非交错 1F1B、阶段间通信可忽略的模型中，先对每个阶段求两个峰值之和，然后看哪个阶段最慢。具体运行未必碰到最坏配对。</p>
+        <div class="math-display" data-math>T_{\rm slot}=\max_p\!\left(\max_i F_{p,i}+\max_j B_{p,j}\right).</div>
+        <p>假设要把上界压到 10 拍。给某阶段的前向留 6 拍，反向就只剩 4 拍，该阶段的每块都要同时满足这两个限制。PanPipe 用实测的算子吞吐估计各阶段的前反向成本，再搜索预算分配和切点。它也比较不同切块数，因为切得更细会改变流水线的起步和收尾。</p>
+        <p>切开的是执行顺序，训练目标仍按整条序列定义。稠密或稀疏注意力要把先前块的 KV 传给下一块，循环层传的是状态，反向也要把跨块梯度传回来。损失得按有效 token 加权。假设两块各有 3 和 1 个有效 token，平均损失分别是 1 和 3。整条的平均损失为 <code data-runtime-readout="pan-token-mean">1.5</code>，直接平均两个块会得到 <code data-runtime-readout="pan-chunk-mean">2</code>。</p>
+        <p class="source-note">PanPipe v1（2026-12-24）表 1 的稀疏注意力对照采用 DeepSeek-V3.2 的 30B 规模配置，256K 上下文，32 张 A800 80GB 卡，BF16、完整激活重算，每个 microbatch 一条序列。Megatron 整序列调度为 <code data-runtime-readout="pan-megatron">240.9</code> token/s/GPU。块数相同的等长切法和 PanPipe 分别为 <code data-runtime-readout="pan-uniform">333.5</code> 和 <code data-runtime-readout="pan-optimized">338.0</code>。三项读数依次对照整序列、等长分块、重新选切点。<a href="https://arxiv.org/html/2612.40826v1">PanPipe v1，§3.2–3.5、§4.1 与表 1</a></p>
+      </div>
+      <div class="reading-links"><a href="reproducibility-lab.html#runtime-cases-check">离线复算时隙与损失</a><a href="context-parallel.html">看上下文并行怎样核对状态与梯度</a></div>
+    </section></div>
     <div class="modern-page"><section class="section" aria-labelledby="dualpipe-overlap"><div class="section-heading"><span class="section-number">CASE / OVERLAP WITH DEPENDENCIES</span><h2 id="dualpipe-overlap">DualPipe：哪些通信能被覆盖，哪些依赖仍要等待？</h2></div>
       <p>DeepSeek-V3 的 DualPipe 将前向/反向 chunk 细分为 Attention、专家分派、MLP 与合并；反向再分输入梯度与权重梯度，并用双向流水线和计算—通信重叠改善执行。原报告还给出参数副本与激活的代价；这些条件不能从一个“并行”标签里省略。</p>
       <h3>先核验一对 chunk 的依赖和资源占用</h3>
@@ -207,7 +225,8 @@
       <div class="reading-links"><a href="model-case-studies.html#engram-training">本轮固定输入与离线命令</a><a href="performance-analysis.html#execution-path">实际关键路径与测量</a><a href="activation-checkpointing.html">更细的激活存活与重算</a></div>
     </section></div>
     <div class="modern-page"><section class="section" aria-labelledby="fsdp-lifecycle"><div class="section-heading"><span class="section-number">06 / PARAMETER LIFETIME</span><h2 id="fsdp-lifecycle">参数分片之后，完整参数何时出现？</h2><p>每卡长期保存一部分参数，计算一层时临时聚齐该层。前向后释放完整参数能降低存活量，反向则需要重新获取。把状态分片和计算时的临时缓冲区放在同一条时间线上，才能解释峰值。</p></div>
-      <div class="prose"><p>本例用两个 DP rank、两层 2×2 矩阵和 tanh 中间激活；每卡持有不同样本。每层按扁平数组分成两个连续片段。目标是两份 ½‖Y−target‖² 的平均；反向先产生本地完整梯度，再求和、除以 2 并保留本卡片段。</p></div>
+      <div class="prose"><p>本例用两个 DP rank、两层 2×2 矩阵和 tanh 中间激活；每卡持有不同样本。每层按扁平数组分成两个连续片段。目标是两份 ½‖Y−target‖² 的平均；反向先产生本地完整梯度，再求和、除以 2 并保留本卡片段。</p>
+      <p>跟着第一层的第一个参数看。前向时，两张卡拿到相同的完整矩阵，各自用它处理自己的样本。反向时，两张卡都能算出各自的样本对第一个参数的梯度。ReduceScatter 会把这两份贡献相加，并把总和交给拥有这个参数的卡；本例再除以 2。每个参数都这样收到两条样本的贡献，长期只需在负责更新它的卡上保存该参数及其动量。</p></div>
       <figure class="math-block"><div class="math-display" data-math>\begin{aligned}W_\ell&amp;=\operatorname{AllGather}(W_{\ell,0},W_{\ell,1}),\\g_{\ell,r}&amp;=\operatorname{slice}_r\!\left(\frac{g_\ell^{(0)}+g_\ell^{(1)}}{2}\right),\\m_{\ell,r}'&amp;=0.9m_{\ell,r}+g_{\ell,r},\qquad W_{\ell,r}'=W_{\ell,r}-0.1m_{\ell,r}'.\end{aligned}</div><figcaption>gℓ⁽⁰⁾、gℓ⁽¹⁾ 是两份样本的本地梯度，r 为参数片拥有者。ReduceScatter 实现求和与分发，除以 DP 数的系数需与所选归约约定一致；本例动量初值为零。</figcaption></figure>
       <div class="experiment"><div class="experiment-head"><h3>两卡、两层的逐事件账本</h3><span class="assumption">FSDP 风格逻辑过程 · 无通信时延</span></div><div class="experiment-body"><div class="experiment-controls recipe-controls">
         <label><span>前向后的完整参数</span><select data-fl-strategy><option value="reshard">释放，反向前再聚合</option><option value="keep">保留到对应反向完成</option></select></label><label class="check-control"><input type="checkbox" data-fl-prefetch><span>提前聚合下一层参数</span></label><label><span>当前事件</span><select data-fl-event></select></label><div class="step-actions"><button class="button" type="button" data-fl-prev>上一步</button><button class="button button-primary" type="button" data-fl-next>下一步</button></div><p class="experiment-note">初始每卡有 4 个参数元素与 4 个动量元素。图只计参数、动量、完整本地梯度及归约梯度片；临时完整参数另分配缓冲区。字节账本假设每元素 4 B，数值计算使用 JavaScript 双精度。</p>

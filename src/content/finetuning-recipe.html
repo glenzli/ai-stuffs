@@ -1,5 +1,5 @@
 <div class="modern-page">
-  <section class="page-intro"><div><p class="eyebrow">TRAINING ENGINEERING / FINETUNING RECIPE</p><h1>微调配方：从<span class="accent-text">一万条数据</span>到参数更新</h1><p class="lede">数据条数、训练 token、epoch、batch 和 LoRA rank 分别描述不同的训练选择。沿着一份配方，把样本、监督位置、预算、可训练参数和评估结果对应起来。</p></div><aside class="intro-aside"><p class="micro-label">阅读一份微调报告</p><p>底座原本会什么？数据新增了哪些场景？哪些位置提供监督？一共更新几次？效果在哪些独立任务上得到验证？</p></aside></section>
+  <section class="page-intro"><div><p class="eyebrow">TRAINING ENGINEERING / FINETUNING RECIPE</p><h1>微调配方：从<span class="accent-text">一万条数据</span>到参数更新</h1><p class="lede">手里有一万条问答。练一轮会把它们各读一遍，但长回答贡献的目标 token 比短回答多。要估计训练花多久、更新几次，接下来还得看实际计损失的 token 数、每次更新攒多少样本，以及哪些权重允许改。</p></div><aside class="intro-aside"><p class="micro-label">阅读一份微调报告</p><p>底座原本会什么？数据新增了哪些场景？哪些位置提供监督？一共更新几次？效果在哪些独立任务上得到验证？</p></aside></section>
 
   <section class="section" aria-labelledby="recipe-intent"><div class="section-heading"><span class="section-number">01 / TARGET</span><h2 id="recipe-intent">先确定要让模型学会什么</h2></div>
     <div class="compare-wrap"><table><thead><tr><th>需求</th><th>可选择的路径</th><th>需要什么数据</th><th>怎样评估</th></tr></thead><tbody>

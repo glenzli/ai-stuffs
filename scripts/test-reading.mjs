@@ -84,6 +84,17 @@ test("short self-checks are folded into the explanation they use in both edition
   }
 });
 
+test("model evaluation starts with a release decision before the general tools", () => {
+  for (const [prefix, title] of [
+    ["", "主指标涨了，这版能发吗？"], ["en/", "The main metric is up. Can we ship it?"],
+  ]) {
+    const [main] = walk(built.get(prefix + "model-evaluation.html"), node => node.tagName === "main");
+    assert.equal(text(walk(main, node => node.tagName === "h1")[0]).trim(), title);
+    const sectionIds = walk(main, node => node.tagName === "h2" && attrs(node).id).map(node => attrs(node).id);
+    assert.deepEqual(sectionIds.slice(0, 4), ["release-decision", "slice-title", "reliability-title", "metric-title"]);
+  }
+});
+
 test("English topics keep the same anchors, equations, and evidence as their Chinese counterparts", () => {
   const english = localizedPages.filter(page => page.locale === "en");
   assert.deepEqual(english.map(page => page.file).toSorted(), pages.map(page => `en/${page.file}`).toSorted());
@@ -114,16 +125,20 @@ test("English topics keep the same anchors, equations, and evidence as their Chi
   }
 });
 
-test("the prologue opens with saved predictions and leaves lookup tools available", () => {
-  const predictions = ["test", "length"].flatMap(split => {
+test("the prologue gives the expected and observed answers before introducing model notation", () => {
+  const [short, long] = ["test", "length"].map(split => {
     const example = parse(learningExampleMarkup(learningRunSnapshot, { seed: 11, split }));
-    const snippets = walk(example, node => node.tagName === "code");
-    return [text(snippets[0]), text(snippets[3])];
+    const [input, expected, , actual] = walk(example, node => node.tagName === "code").map(text);
+    return { input, expected: expected.replace(/ EOS$/, ""), actual: actual.replace(/ EOS$/, "") };
   });
+  assert.equal(short.expected, short.actual);
+  assert.notEqual(long.expected, long.actual);
   for (const prefix of ["", "en/"]) {
     const root = built.get(prefix + "training-engineer-guide.html");
     const prologue = byId(root, "learning-mainline");
-    assert.deepEqual(walk(prologue, node => node.tagName === "code").map(text), predictions);
+    assert.deepEqual(walk(prologue, node => node.tagName === "code").map(text),
+      [short.input, short.expected, long.input, long.expected, long.actual, "A B C"]);
+    assert.ok(walk(prologue, node => attrs(node).href === "learning-run.html#lr-report").length);
     const entries = byId(root, "guide-learn");
     assert.deepEqual(walk(entries, node => node.tagName === "a").map(link => attrs(link).href),
       ["index.html", "deep-dive.html#deep-routes-title"]);

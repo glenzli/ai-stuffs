@@ -3,10 +3,7 @@
       <div>
         <p class="eyebrow">04 / RETRIEVAL SANDBOX</p>
         <h1>向量检索：<span class="accent-text">从问题找到候选文档</span></h1>
-        <p class="lede">
-          这里用一个小型、可解释的五维向量空间模拟检索。你可以改变问题、分块粒度、召回数量和重排，
-          观察同一批向量为什么会产生不同的上下文包。
-        </p>
+        <p class="lede">要找图书馆周六几点关门，检索器先把问题和每段候选文字变成向量，再按相似度找候选。这个面板用一个五维教学空间演示这条路径。你可以改变段落的切分、保留几条候选、怎样重新排序，直接看最后哪些文字会送给回答模型。</p>
       </div>
       <aside class="intro-aside">
         <p class="micro-label">离线教学沙盘</p>
@@ -111,7 +108,7 @@
           <span class="section-number">02</span>
           <h2 id="tradeoff-title">分块怎样影响检索结果</h2>
         </div>
-        <p class="section-note">一个向量代表什么，首先由“你把哪段文字交给编码器”决定。</p>
+        <p class="section-note">假设标题写着「图书馆周六开放时间」，关门时间却在下一段。把标题和这段正文交给编码器，它可以表示完整证据。若切成两块，就会得到两条不同的向量，检索时也可能只找到标题那一块。</p>
       </div>
 
       <div class="chunk-tradeoff">

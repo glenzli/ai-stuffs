@@ -1,25 +1,102 @@
-<section class="page-intro">
+<section class="page-intro book-chapter-intro">
       <div>
-        <p class="eyebrow">ENGINEERING EXTENSION / EVALUATION</p>
-        <h1>模型评估：<span class="accent-text">指标、泛化与发布判断</span></h1>
-        <p class="lede">
-          训练 loss 下降说明已观测训练样本上的平均预测损失降低。是否可发布，还要看 held-out 指标、切片、生成样例、污染、
-          统计不确定性和服务成本。评估设计本身就是一个工程系统。
-        </p>
+        <h1>主指标涨了，这版能发吗？</h1>
+        <p class="lede">在这组构造的发布算例里，两版模型答同一批题。新版的总体得分高了 6 个百分点，主指标过了预先定好的 2 个百分点门槛。再翻开这批题的成绩，看看有没有哪组反而退步了。</p>
       </div>
-      <aside class="intro-aside">
-        <p class="micro-label">评估的第一原则</p>
-        <p>先定义决策：要决定是否换模型、是否上线、是否接受一次数据混合改动。根据决策选择指标、比较基线和测试样本。</p>
-      </aside>
+    </section>
+
+    <section class="section" aria-labelledby="release-decision">
+      <div class="section-heading">
+        <h2 id="release-decision">哪一组题过不了线？</h2>
+      </div>
+      <div class="prose book-prose">
+        <p>假如长文档答错的代价很高，就把这类题事先列为关键切片，并约定最多掉 1 个百分点。别的题答得更好，可以把总体得分拉高。单算这一组，才发现它掉了 8 个百分点。连差值区间的上端都低于允许的底线，这一版卡在了质量门槛上。</p>
+        <p>分数好看，也得看有多少独立证据。另两种情形里，关键切片都提升了 6 个百分点。同一份文档里的题算作一个来源组。用 2,000 组时，区间下端为 −0.62 个百分点，过了 −1 个百分点的底线。用 200 组时，区间跨过了底线，结论是证据不足。</p>
+        <p>发布还要过时延这一关。这批固定请求里，至少 95% 要在 200 毫秒内收到首个 token。最后一种情形里，质量达标，首 token 时延的第 95 百分位到了 220 毫秒，这版也得暂缓。</p>
+      </div>
+      <details class="guide-reference">
+        <summary>查看四组发布结果和区间推导</summary>
+        <div class="compare-wrap" role="region" aria-label="固定配对数据与时延的发布判断" tabindex="0">
+          <table class="deep-table">
+            <thead><tr><th scope="col">条件</th><th scope="col">关键组数</th><th scope="col">主指标区间／pp</th><th scope="col">关键切片点差／pp</th><th scope="col">关键切片区间／pp</th><th scope="col">P95 TTFT／ms</th><th scope="col">结论</th></tr></thead>
+            <tbody>
+              <tr data-release-case="pass"><th scope="row">质量与时延均达标</th><td>2,000</td><td>[+3.04, +8.96]</td><td>+6.00</td><td>[−0.62, +12.62]</td><td>180</td><td>通过</td></tr>
+              <tr data-release-case="insufficient"><th scope="row">关键组样本较少</th><td>200</td><td>[+3.04, +8.96]</td><td>+6.00</td><td>[−14.93, +26.93]</td><td>180</td><td>证据不足</td></tr>
+              <tr data-release-case="regression"><th scope="row">关键切片明确退化</th><td>2,000</td><td>[+3.04, +8.96]</td><td>−8.00</td><td>[−14.62, −1.38]</td><td>180</td><td>不通过（质量）</td></tr>
+              <tr data-release-case="latency"><th scope="row">首 token 时延过高</th><td>2,000</td><td>[+3.04, +8.96]</td><td>+6.00</td><td>[−0.62, +12.62]</td><td>220</td><td>不通过（时延）</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>表中使用构造数据，四行主指标均有 10,000 个来源组。每条时延轨迹含 20 个同协议请求，P95 取排序后的第 19 项。真实服务验收要固定到达过程、长度分布、硬件和超时处理，并针对目标负载重新测时延尾部。</p>
+        <p>评分在 0 至 1 之间，差值取候选减基线，正值表示改善。每道题用同题的新旧评分配对。来自同一文档的题先在来源组内平均，本例按来源组等权，每个组贡献一个取值在 [−1,1] 的差值。主指标要求至少提升 2 个百分点，关键切片允许最多退化 1 个百分点。这样两道质量底线分别是 +2 pp 和 −1 pp。</p>
+        <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
+      \widehat\Delta_j&amp;=\frac{1}{n_j}\sum_{i=1}^{n_j}d_{ji},
+      \qquad r_j=\sqrt{\frac{2\log(2m/\alpha)}{n_j}},\\
+      [L_j,U_j]&amp;=[\widehat\Delta_j-r_j,\widehat\Delta_j+r_j]\cap[-1,1].
+      \end{aligned}</div><figcaption>第 j 项质量指标的目标是来源组差值的期望，n<sub>j</sub> 是该项独立抽取的来源组数。各指标可共享来源组。由两侧 Hoeffding 界，每项区间漏掉目标的概率至多 α/m。并集界给出至少 1−α 的联合覆盖。本例 m=2、α=0.05。</figcaption></figure>
+        <p>当每项指标的下界都达到各自底线，且资源预算满足时，可以通过。任一质量上界低于底线，可以判定该项明确未达标。固定轨迹的 P95 TTFT 超过 200 ms 也会拦下候选。区间跨过底线或关键记录缺失时，尚需证据才能通过。若关键切片的区间是 [−3,+2] pp，底线 −1 pp 落在区间内，结论就是证据不足。</p>
+      </details>
+      <details class="guide-reference">
+        <summary>联合区间、候选选择与真实检索对照</summary>
+        <p>先声明所有质量切片。如果唯一的统计决定是通过全部质量指标，那么至少一项实际低于底线时，误放行意味着该项被误判通过。该项的有效单侧检验即可约束整体误放行率。这里同时需要各项的双侧区间与明确退化判断，因此采用联合区间。固定比较多个候选时，应把计划报告的候选和质量指标纳入同一覆盖范围。从数据上择优后，可在另一份独立样本上对所选候选和冻结门槛作发布验收。</p>
+        <p>真实检索归档提供一个点差核验。固定的 <span data-release-retrieval="questions">24</span> 道题来自 <span data-release-retrieval="groups">12</span> 个来源组。Flat 命中 <span data-release-retrieval="flat">17</span> 道，两路并集 RRF 命中 <span data-release-retrieval="rrf">22</span> 道，指定证据 Hit@10 相差 <span data-release-retrieval="delta">+20.83</span> pp。这是原项目的探索性比较。按发布流程还要取得独立样本、预先固定的切片和匹配负载的时延证据。<a href="retrieval-project.html#retrieval-hybrid">检索工件与配对数据</a></p>
+        <pre style="overflow-x: auto" role="region" aria-label="复算发布门槛" tabindex="0"><code>python3 -B docs/evidence/release-decision/check.py</code></pre>
+      </details>
+      <p class="source-note">组差值的有限样本区间来自有界独立变量的集中不等式。全部固定门槛同时通过的误差控制可用交并检验理解。<a href="https://www.cs.rpi.edu/academics/courses/spring06/random/hoefding.pdf#page=5">Hoeffding 1963，定理 2</a> · <a href="https://www.public.asu.edu/~rlberge1/papers/statsci96.pdf#page=6">Berger 与 Hsu 1996，§3</a></p>
+      <div class="reading-links"><a href="paired-evaluation.html#pe-interpretation">怎样核对配对区间的假设</a><a href="performance-analysis.html#distserve-attainment">用达标率读取服务预算</a></div>
+    </section>
+
+    <section class="section" aria-labelledby="slice-title">
+      <div class="section-heading">
+        <div>
+          <span class="section-number">01</span>
+          <h2 id="slice-title">平均分盖住了哪一组题？</h2>
+        </div>
+      </div>
+      <div class="prose book-prose"><p>用另一组构造数据看看平均分是怎么来的。代码题只占 5% 的请求，所以这组即使最弱，对请求加权平均分的影响也有限。取消占比最大的「中文短问」试试。其余三组的成绩原封不动，平均分却会变，因为算进总分的请求组合变了。</p></div>
+
+      <div class="slice-lab">
+        <div class="slice-controls">
+          <p class="micro-label">SLICES</p>
+          <label><input type="checkbox" data-slice="zh" checked><span>中文短问</span><strong>0.86</strong><small>60% 请求</small></label>
+          <label><input type="checkbox" data-slice="en" checked><span>英文检索</span><strong>0.72</strong><small>20% 请求</small></label>
+          <label><input type="checkbox" data-slice="long" checked><span>长文档</span><strong>0.61</strong><small>15% 请求</small></label>
+          <label><input type="checkbox" data-slice="code" checked><span>代码问题</span><strong>0.54</strong><small>5% 请求</small></label>
+          <p>这里把同一种逐请求成功率分成互斥切片：宏平均等权，请求加权平均按当前选中切片的请求占比重新归一化。该算法不能直接套到 F1、nDCG 等不同含义的指标。</p>
+        </div>
+        <div class="slice-output">
+          <div class="slice-readout">
+            <div><span>宏平均</span><strong data-slice-macro>0.682</strong></div>
+            <div><span>请求加权平均</span><strong data-slice-micro>0.779</strong></div>
+            <div><span>最弱切片</span><strong data-slice-weak>代码问题 · 0.54</strong></div>
+          </div>
+          <div class="slice-bars" data-slice-bars></div>
+          <p>真实产品要看失败代价：5% 的代码请求可能是最关键的人群。重要群体的失败率和失败代价应单独评估。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="reliability-title">
+      <div class="section-heading">
+        <div>
+          <span class="section-number">02</span>
+          <h2 id="reliability-title">差值有多稳？</h2>
+        </div>
+      </div>
+
+      <div class="prose book-prose">
+        <p>回到两版模型答同一批题的记录。逐题记下新版赢、输、平及分差，用配对数据算差值的区间。重采样时，同一文档或同一会话里的题要整组抽。单个成功率可以用 Wilson 区间描述。要比较两版，直接看同题分差的区间更贴近问题。<a href="paired-evaluation.html#pe-interpretation">配对评估</a>里可以继续核对抽样单位。</p>
+        <p>两版模型固定时，区间反映的是评测抽样的不确定性。要看重新训练时结果有多稳，可以换几个训练 seed，记录各次的平均表现和波动。要查提升来自何处，可以只换训练数据做一次对照。分词器、学习率和池化等其他改动也可以逐项比较。</p>
+      </div>
     </section>
 
     <section class="section compact" aria-labelledby="metric-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">01</span>
-          <h2 id="metric-title">按任务选择评估指标</h2>
+          <span class="section-number">03</span>
+          <h2 id="metric-title">换个任务，该看哪个分数？</h2>
         </div>
-        <p class="section-note">切换任务，查看主指标、必须拆的切片、最容易被单一分数掩盖的问题。</p>
+        <p class="section-note">发布算例用的是逐题得分。若要判断检索器能不能找到证据，或者回答模型能不能用好证据，要先决定哪种成功值得计分。切换任务，看看各自该测什么。</p>
       </div>
 
       <div class="eval-lens-tabs" role="group" aria-label="任务评估类型">
@@ -48,7 +125,7 @@
     <section class="section" aria-labelledby="metrics-math-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">02</span>
+          <span class="section-number">04</span>
           <h2 id="metrics-math-title">几个你会实际写进评估脚本的指标</h2>
         </div>
         <p class="section-note">每个指标关注不同结果，使用前先确定它衡量的对象与计分规则。</p>
@@ -65,7 +142,7 @@
           <span>RETRIEVAL</span>
           <h3>Recall@k / MRR / nDCG</h3>
           <div class="math-display" data-math>\operatorname{Recall}@k=\frac{|\mathcal R\cap\operatorname{Top}_k|}{|\mathcal R|}</div>
-          <p>R 是标注相关文档集合。Recall 衡量候选覆盖，MRR 看第一个正确结果，nDCG 还能区分排序位置与相关程度。无相关标注、分母为零的 query 需声明评估处理方式。</p>
+          <p>假设一道题有两篇标为相关的文档，前五名找到其中一篇，Recall@5 就是 1/2。若这篇排第三，该题的倒数排名就是 1/3，MRR 再对各题的倒数排名取平均。nDCG 则同时给排序位置和分级相关性计分。没有相关标注的题目要另行说明怎样计入平均。</p>
         </article>
         <article>
           <span>GENERATION</span>
@@ -104,60 +181,13 @@
       <details><summary>离线复算三种重复协议</summary><p>在仓库根目录运行。脚本枚举每种成败序列，核对页面概率和组合公式。</p><pre class="decision-code"><code>python3 -B docs/evidence/pass-at-k/check.py</code></pre></details>
     </section>
 
-    <section class="section" aria-labelledby="slice-title">
-      <div class="section-heading">
-        <div>
-          <span class="section-number">03</span>
-          <h2 id="slice-title">按语言、长度和领域查看评估结果</h2>
-        </div>
-        <p class="section-note">下面使用人工设定的分数展示不同聚合方式。</p>
-      </div>
-
-      <div class="slice-lab">
-        <div class="slice-controls">
-          <p class="micro-label">SLICES</p>
-          <label><input type="checkbox" data-slice="zh" checked><span>中文短问</span><strong>0.86</strong><small>60% 请求</small></label>
-          <label><input type="checkbox" data-slice="en" checked><span>英文检索</span><strong>0.72</strong><small>20% 请求</small></label>
-          <label><input type="checkbox" data-slice="long" checked><span>长文档</span><strong>0.61</strong><small>15% 请求</small></label>
-          <label><input type="checkbox" data-slice="code" checked><span>代码问题</span><strong>0.54</strong><small>5% 请求</small></label>
-          <p>这里把同一种逐请求成功率分成互斥切片：宏平均等权，请求加权平均按当前选中切片的请求占比重新归一化。该算法不能直接套到 F1、nDCG 等不同含义的指标。</p>
-        </div>
-        <div class="slice-output">
-          <div class="slice-readout">
-            <div><span>宏平均</span><strong data-slice-macro>0.682</strong></div>
-            <div><span>请求加权平均</span><strong data-slice-micro>0.779</strong></div>
-            <div><span>最弱切片</span><strong data-slice-weak>代码问题 · 0.54</strong></div>
-          </div>
-          <div class="slice-bars" data-slice-bars></div>
-          <p>真实产品要看失败代价：5% 的代码请求可能是最关键的人群。重要群体的失败率和失败代价应单独评估。</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" aria-labelledby="reliability-title">
-      <div class="section-heading">
-        <div>
-          <span class="section-number">04</span>
-          <h2 id="reliability-title">怎样判断指标差异是否可靠</h2>
-        </div>
-        <p class="section-note">同一套评估重复跑，结果也会波动；不同模型要尽量做配对比较。</p>
-      </div>
-
-      <div class="reliability-grid">
-        <article><span>SEEDS</span><h3>跑多个 seed</h3><p>数据顺序、初始化和 dropout（若使用）都会变。以均值和波动范围支持模型选择。</p></article>
-        <article><span>CI</span><h3>给差值置信区间</h3><p>逐题成对重采样，观察新旧模型的分数差；同文档、多轮会话等相关样本应按组重采样。单个成功率可用 Wilson 区间；只看两条独立区间是否重叠不足以判断差异。</p></article>
-        <article><span>PAIRED</span><h3>在相同样本上比较</h3><p>新旧模型逐题对比，记录赢、输、平及各自对应的样本。</p></article>
-        <article><span>ABLATION</span><h3>一次只改一个关键变量</h3><p>同时换数据、tokenizer、学习率和池化，无法知道是谁带来了提升或退化。</p></article>
-      </div>
-    </section>
-
     <section class="section" aria-labelledby="contamination-title">
       <div class="section-heading">
         <div>
           <span class="section-number">05</span>
           <h2 id="contamination-title">检查训练数据与评测数据的重叠</h2>
         </div>
-        <p class="section-note">训练集包含验证题、训练数据的固定模板、或 judge 与训练偏好同源，都能让指标失去独立性。</p>
+        <p class="section-note">如果训练时已经出现评估题和答案，评估高分可能来自见过这道题。即使题目换了文字，也要检查模板是否复用。若训练与评估还共用同一套判分偏好，就另用独立题目或独立判分交叉核对。</p>
       </div>
 
       <div class="contamination-list">
@@ -215,46 +245,13 @@
       <div class="reading-links"><a href="#release-decision">用区间和时延作出发布判断</a><a href="#zero-failure-bound">根据目标失败率算所需样本量</a></div>
     </section>
 
-    <section class="section" aria-labelledby="release-decision">
-      <div class="section-heading">
-        <h2 id="release-decision">主指标变好，关键切片有把握一起过线吗？</h2>
-        <p>先锁定候选、抽样单位、质量底线与时延预算。同一个差值可能支持通过、明确未达标或证据不足。</p>
-      </div>
-      <p>评分在 0 至 1 之间，差值取候选减基线，正值表示改善。每道题用同题的新旧评分配对。来自同一文档的题先在来源组内平均，本例按来源组等权，每个组贡献一个取值在 [−1,1] 的差值。主指标要求至少提升 2 个百分点，关键切片允许最多退化 1 个百分点。这样两道质量底线分别是 +2 pp 和 −1 pp。</p>
-      <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
-      \widehat\Delta_j&amp;=\frac{1}{n_j}\sum_{i=1}^{n_j}d_{ji},
-      \qquad r_j=\sqrt{\frac{2\log(2m/\alpha)}{n_j}},\\
-      [L_j,U_j]&amp;=[\widehat\Delta_j-r_j,\widehat\Delta_j+r_j]\cap[-1,1].
-      \end{aligned}</div><figcaption>第 j 项质量指标的目标是来源组差值的期望，n<sub>j</sub> 是该项独立抽取的来源组数。各指标可共享来源组。由两侧 Hoeffding 界，每项区间漏掉目标的概率至多 α/m。并集界给出至少 1−α 的联合覆盖。本例 m=2、α=0.05。</figcaption></figure>
-      <p>当每项指标的下界都达到各自底线，且资源预算满足时，可以通过。任一质量上界低于底线，可以判定该项明确未达标。以下时延验收也会拦下超过 200 ms 的固定轨迹 P95 TTFT。区间跨过底线或关键记录缺失时，尚需证据才能通过。若关键切片的区间是 [−3,+2] pp，底线 −1 pp 落在区间内，结论就是证据不足。</p>
-      <div class="compare-wrap" role="region" aria-label="固定配对数据与时延的发布判断" tabindex="0">
-        <table class="deep-table">
-          <thead><tr><th scope="col">条件</th><th scope="col">关键组数</th><th scope="col">主指标区间／pp</th><th scope="col">关键切片点差／pp</th><th scope="col">关键切片区间／pp</th><th scope="col">P95 TTFT／ms</th><th scope="col">结论</th></tr></thead>
-          <tbody>
-            <tr data-release-case="pass"><th scope="row">质量与时延均达标</th><td>2,000</td><td>[+3.04, +8.96]</td><td>+6.00</td><td>[−0.62, +12.62]</td><td>180</td><td>通过</td></tr>
-            <tr data-release-case="insufficient"><th scope="row">关键组样本较少</th><td>200</td><td>[+3.04, +8.96]</td><td>+6.00</td><td>[−14.93, +26.93]</td><td>180</td><td>证据不足</td></tr>
-            <tr data-release-case="regression"><th scope="row">关键切片明确退化</th><td>2,000</td><td>[+3.04, +8.96]</td><td>−8.00</td><td>[−14.62, −1.38]</td><td>180</td><td>不通过（质量）</td></tr>
-            <tr data-release-case="latency"><th scope="row">首 token 时延过高</th><td>2,000</td><td>[+3.04, +8.96]</td><td>+6.00</td><td>[−0.62, +12.62]</td><td>220</td><td>不通过（时延）</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p>表中使用构造数据，四行主指标均有 10,000 个来源组。每条时延轨迹含 20 个同协议请求，P95 取排序后的第 19 项。真实服务验收要固定到达过程、长度分布、硬件和超时处理，并针对目标负载重新测时延尾部。</p>
-      <details>
-        <summary>联合区间、候选选择与真实检索对照</summary>
-        <p>先声明所有质量切片。如果唯一的统计决定是通过全部质量指标，那么至少一项实际低于底线时，误放行意味着该项被误判通过。该项的有效单侧检验即可约束整体误放行率。这里同时需要各项的双侧区间与明确退化判断，因此采用联合区间。固定比较多个候选时，应把计划报告的候选和质量指标纳入同一覆盖范围。从数据上择优后，可在另一份独立样本上对所选候选和冻结门槛作发布验收。</p>
-        <p>真实检索归档提供一个点差核验。固定的 <span data-release-retrieval="questions">24</span> 道题来自 <span data-release-retrieval="groups">12</span> 个来源组。Flat 命中 <span data-release-retrieval="flat">17</span> 道，两路并集 RRF 命中 <span data-release-retrieval="rrf">22</span> 道，指定证据 Hit@10 相差 <span data-release-retrieval="delta">+20.83</span> pp。这是原项目的探索性比较。按发布流程还要取得独立样本、预先固定的切片和匹配负载的时延证据。<a href="retrieval-project.html#retrieval-hybrid">检索工件与配对数据</a></p>
-        <pre style="overflow-x: auto" role="region" aria-label="复算发布门槛" tabindex="0"><code>python3 -B docs/evidence/release-decision/check.py</code></pre>
-      </details>
-      <p class="source-note">组差值的有限样本区间来自有界独立变量的集中不等式。全部固定门槛同时通过的误差控制可用交并检验理解。<a href="https://www.cs.rpi.edu/academics/courses/spring06/random/hoefding.pdf#page=5">Hoeffding 1963，定理 2</a> · <a href="https://www.public.asu.edu/~rlberge1/papers/statsci96.pdf#page=6">Berger 与 Hsu 1996，§3</a></p>
-      <div class="reading-links"><a href="paired-evaluation.html#pe-interpretation">怎样核对配对区间的假设</a><a href="performance-analysis.html#distserve-attainment">用达标率读取服务预算</a></div>
-    </section>
-
     <section class="section" aria-labelledby="zero-failure-bound">
       <div class="section-heading">
         <div><span class="section-number">RARE FAILURES / SAMPLE SIZE</span><h2 id="zero-failure-bound">评测零失败，能排除多大的失败率？</h2></div>
         <p class="section-note">先固定模型、采样分布、失败定义和样本量。只有测试单位与目标失败率的单位一致，置信上界才回答发布问题。</p>
       </div>
       <p>设 <i>n</i> 次试验相互独立，每次失败概率同为 <i>p</i>。观察到失败数 <i>X</i>=0 时，令零失败发生的概率等于显著性水平 α，即可反推单侧精确置信上界。</p>
+      <p>先把 1% 当成一个可能的真实失败率。100 次独立试验一次都不失败的概率是 0.99¹⁰⁰，约 36.6%。这个失败率下，零失败并不少见。表里第一行继续用同一公式找临界值：把失败率提高到零失败仅有 5% 机会的位置，就得到约 2.95% 的上界。</p>
       <figure class="math-block"><div class="math-display" data-math>\begin{aligned}\Pr_p(X=0)&amp;=(1-p)^n,\\p_U&amp;=1-\alpha^{1/n}.\end{aligned}</div><figcaption>95% 单侧上界取 α=0.05。固定样本量的二项模型下，若候选失败率超过 p<sub>U</sub>，在该候选值下观察到零失败的概率低于 5%。</figcaption></figure>
       <div class="compare-wrap" style="overflow-x: auto" role="region" aria-label="零失败样本数和单侧上界" tabindex="0">
         <table class="deep-table"><thead><tr><th scope="col">独立样本数</th><th scope="col">零失败时的 95% 单侧上界</th></tr></thead><tbody>

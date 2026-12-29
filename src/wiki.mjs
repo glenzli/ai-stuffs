@@ -1,6 +1,6 @@
 export const wikiGroups = [
   { title: "本书", shortTitle: "本书", nav: "training-engineer-guide.html", pages: [
-    ["training-engineer-guide", "序言"], ["deep-dive", "目录与实测档案"], ["index", "从一个反转任务开始"], ["engineering-check", "自测题"],
+    ["training-engineer-guide", "序言"], ["deep-dive", "目录与实测档案"], ["index", "模型先读到什么？"], ["engineering-check", "自测题"],
   ] },
   { title: "数据与表示", shortTitle: "数据与表示", nav: "data-tokenizer.html", pages: [
     ["data-tokenizer", "数据与 Tokenizer"], ["packing-correctness", "样本打包与监督边界"],

@@ -2,10 +2,7 @@
       <div>
         <p class="eyebrow">DEEP 03 / POST-TRAINING OBJECTIVES</p>
         <h1>后训练目标：<span class="accent-text">监督、参考分布与参数范围</span></h1>
-        <p class="lede">
-          对比学习在改距离，SFT 在改条件 token 分布，DPO 在改相对偏好，RLHF 在奖励与 KL 约束之间优化策略。
-          这一页把公式、数据形状、可训练参数和失败模式对齐。
-        </p>
+        <p class="lede">用同一个图书馆问题做四种训练。要让检索器找对公告，就给它相关和不相关的段落。要让模型照着示范回答，就给标准回复。要在两条回答中学会偏向较好的一条，就给偏好对。若要让模型自己试着答，再按结果调整，就需要生成、评分和更新的循环。下面把四种数据分别对到相应的损失。</p>
       </div>
       <aside class="intro-aside">
         <p class="micro-label">阅读训练配方时</p>
@@ -101,7 +98,7 @@
           <span class="section-number">03</span>
           <h2 id="dpo-title">DPO 怎样比较策略与参考模型</h2>
         </div>
-        <p class="section-note">DPO 关注策略相对 reference 的偏好变化。拖动 β 与策略 margin，看 sigmoid 目标怎样改变。</p>
+        <p class="section-note">先在当前模型中比较好回答与差回答的 log 概率差，再算参考模型对同一对回答的差。在 β 固定时，当前模型相对参考模型把这两个回答的差拉得越开，这一项损失就越小。拖动 β 和概率差，看损失怎样变化。</p>
       </div>
 
       <div class="dpo-derivation">
@@ -192,6 +189,7 @@
         </tbody></table>
       </div>
       <p>共享参数的更新提高了 chosen 相对 rejected 的几率，也更快抬高第三个候选的 logit。二者的绝对概率都下降了。独立参数这一步得到同样的 margin 和 loss，同时提高了 chosen 概率。</p>
+      <p>用表里的共享参数行来算。更新后，优选回答的概率约为 0.231，劣选回答约为 0.140，二者的比值从 1 升到约 1.65。参考策略固定且均匀，因此 margin 就是这个比值的自然对数，约为 0.5。与此同时，第三个回答拿到了约 0.629 的概率。这一行说明，偏好对上的改善可以和优选回答在整个词表中的概率下降同时发生。</p>
       <details>
         <summary>用梯度内积判断瞬时位移</summary>
         <p>只用这一个偏好对、保持 reference 固定。记 <i>g</i><sub>w</sub> 和 <i>g</i><sub>l</sub> 为 chosen 和 rejected 的 log-prob 参数梯度。普通梯度下降的瞬时方向是二者之差乘一个正系数。将该方向分别代入偏好差 Δ 与 chosen log-prob 的方向导数。</p>

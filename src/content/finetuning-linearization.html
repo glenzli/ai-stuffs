@@ -22,6 +22,7 @@
     </figure>
     <div class="prose">
       <p>给定前缀时，调整输出头的效果精确等于它的一阶项。全网络允许参数之间的作用随更新改变，一阶项对这种网络是局部近似。拟合时三组使用同一交叉熵。固定 Jacobian 分支把仿射模型的 logits 送进交叉熵，反传更新虚拟权重。整网分支在当前权重处重新计算 logits 和梯度。</p>
+      <p>例如已经读到「周六」，一阶模型就用「周六」这个前缀在底座参数处的导数，估计参数偏移会怎样改变下一 token 的分数。若这一步生成了「下午」，下一步就把「周六下午」作为新前缀，改用这个新前缀在同一套底座参数处的导数。固定的是求导时的权重，输入仍随着生成逐步延长。</p>
     </div>
     <div class="reading-links"><a href="finetuning-attribution.html#finetuning-attribution-results">新事实和新格式从哪来</a><a href="lora-mechanics.html">LoRA 怎样约束参数更新</a></div>
   </section>

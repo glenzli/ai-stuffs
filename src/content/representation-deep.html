@@ -2,10 +2,7 @@
       <div>
         <p class="eyebrow">DEEP 01 / REPRESENTATION GEOMETRY</p>
         <h1>句向量背后，<br>是<span class="accent-text">一组 token<br class="mobile-line-break">状态再压缩</span></h1>
-        <p class="lede">
-          这一页把 token embedding、上下文隐藏状态、pooling、normalize 和最终检索接口拆开。
-          沿着这些步骤，可以看清一个句向量如何形成，以及哪些操作会改变它。
-        </p>
+        <p class="lede">一句话切成三个 token，经过上下文层后就有三行向量。检索系统却往往需要一个向量来代表整句话。假如选择平均池化，就在每个坐标上把三行取平均。下面逐步看切分、上下文、聚合和归一化怎样改变最终要比较的向量。</p>
       </div>
       <aside class="intro-aside">
         <p class="micro-label">从形状开始</p>
@@ -19,7 +16,7 @@
           <span class="section-number">01</span>
           <h2 id="pooling-title">池化怎样聚合 token 状态</h2>
         </div>
-        <p class="section-note">切换聚合规则。二维图只用来展示方向；真实模型里的 [T,d] 是在 d 个坐标上一起聚合。</p>
+        <p class="section-note">如果两个 token 的向量是 (2, 0) 和 (0, 2)，平均池化分别对第一、第二个坐标求平均，得到 (1, 1)。真实模型同样沿 token 位置聚合，每个坐标都算一遍。</p>
       </div>
 
       <div class="pooling-lab">
@@ -69,7 +66,7 @@
           <span class="section-number">02</span>
           <h2 id="anisotropy-title">为什么“随便两点 cosine 都很高”？</h2>
         </div>
-        <p class="section-note">各向异性会让向量挤在相似的锥形区域。切换原始表示与去均值表示，看同一对向量怎样变化。</p>
+        <p class="section-note">如果很多段落的向量都带着一个很强的共同方向，即使段落讲的是不同事情，原始向量之间的夹角也会很小。试着减去共同的平均向量，再看同一对段落的夹角怎样变化。</p>
       </div>
 
       <div class="anisotropy-board">
@@ -170,6 +167,7 @@
           <span>02</span>
           <h3>Instruction prefix</h3>
           <p>一些检索模型训练时要求给 query 加任务提示。漏掉 prefix 可能在原训练分布外，是否需要 prefix，以模型卡和复现实验为准。</p>
+          <p>比如用户只输入「周六几点关门」。查询端若规定要加「检索相关公告」这段提示，就应先拼接，再分词和编码。公告端仍按文档规则编码，可能只读标题和正文。这样索引里的文档向量与线上查询向量才遵循同一次训练定义的角色。</p>
         </article>
         <article>
           <span>03</span>

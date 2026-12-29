@@ -83,7 +83,7 @@ p_j&amp;=\frac{e^{z_j}}{\sum_m e^{z_m}},\\
           <span class="section-number">02</span>
           <h2 id="mask-title">Mask、padding 与有效梯度</h2>
         </div>
-        <p class="section-note">这些设置会改变有效监督位置，以及梯度进入参数的路径。</p>
+        <p class="section-note">用 SEP 后要预测 C 的反转题看三个开关。因果掩码控制 SEP 能读哪些前文。补齐掩码排除为凑长度添的位置。标签掩码选出哪些预测要计损失，也就选出了损失从哪些输出位置开始反传。</p>
       </div>
 
       <div class="detail-checklist">
@@ -116,7 +116,8 @@ p_j&amp;=\frac{e^{z_j}}{\sum_m e^{z_m}},\\
           <span class="section-number">03</span>
           <h2 id="row-update-title">从 hidden 梯度回传到 Embedding 表</h2>
         </div>
-        <p class="section-note">切场景，观察哪些 token 行拿到了梯度。权重绑定会改变“目标 token 不在输入里”时的结果。</p>
+        <p class="section-note">假设训练输入里没有 C，但某一格的目标是 C。输出头仍会为 C 打分。输入表与输出头共享权重时，输出侧传给 C 那一行的梯度会加回同一张表。分开使用两张表时，这条路径只到输出头。</p>
+        <p>也可以从这一格的词表梯度来算。假设真实目标 C 的概率为 0.3，另一个候选 D 的概率为 0.2。交叉熵对这两个 logit 的偏导分别是 0.3 − 1 = −0.7 和 0.2。再乘上这格传给输出头的隐藏向量，就得到对应两行的输出侧梯度。勾选共享时，两行都可能因此收到梯度，包括既没在输入中出现、也没当标签的 D。</p>
       </div>
 
       <div class="embedding-row-lab">

@@ -1,5 +1,5 @@
 <div class="modern-page">
-  <section class="page-intro"><div><p class="eyebrow">MODERN AI / GENERATION</p><h1>自回归、扩散与<span class="accent-text">潜在空间</span></h1><p class="lede">Transformer 描述网络怎样计算；自回归和扩散描述怎样定义生成分布与学习目标。相同骨干可以服务不同目标，token 也不一定代表文字。</p></div><aside class="intro-aside"><p class="micro-label">先分四个层次</p><p>表示单位 → 网络结构 → 训练目标 → 采样算法。按这四层查看模型，便于定位每项改进的作用。</p></aside></section>
+  <section class="page-intro"><div><p class="eyebrow">MODERN AI / GENERATION</p><h1>自回归、扩散与<span class="accent-text">潜在空间</span></h1><p class="lede">让模型补出下一句话。自回归每次接一个 token，新 token 随即变成下一步的前文。某些文本扩散方法则先给一整块带噪的片段，让模型分几轮修正。两种方法都能用 Transformer，关键区别是每次给网络什么输入、训练它预测什么。</p></div><aside class="intro-aside"><p class="micro-label">先分四个层次</p><p>表示单位 → 网络结构 → 训练目标 → 采样算法。按这四层查看模型，便于定位每项改进的作用。</p></aside></section>
   <section class="section" aria-labelledby="ar-factorization"><div class="section-heading"><span class="section-number">01 / AUTOREGRESSION</span><h2 id="ar-factorization">自回归做了什么：把联合分布拆成条件预测</h2></div>
     <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
 p_\theta(x_{1:T})&amp;=\prod_{t=1}^{T}p_\theta(x_t\mid x_{&lt;t}),\\
@@ -13,6 +13,7 @@ p_\theta(x_{1:T})&amp;=\prod_{t=1}^{T}p_\theta(x_t\mid x_{&lt;t}),\\
   <section class="section" aria-labelledby="multi-token-training"><div class="section-heading"><span class="section-number">CASE / MULTI-TOKEN OBJECTIVE</span><h2 id="multi-token-training">MTP 训练：多个未来标签怎样共同更新骨干？</h2></div>
     <p>一种 MTP（Multi-Token Prediction）设定让同一个可见前缀产生多个偏移的预测。Meta 的 2024 年论文使用共享 Transformer 骨干、独立预测头和共享词表投影；不同头的损失都能沿共享计算回传。下面将它缩成标量骨干与两个线性头，只检查标签、归约和梯度，不复现论文架构。</p>
     <p>固定记录为 [0,1,1,0]。位置 t 的输入只读到 t；第 k 个头监督 t+k，越过记录尾部或跨到另一条记录的标签不计入该头。多轮对话还要逐偏移核对目标位置的 assistant mask，不能直接照搬偏移 1 的标签数组。</p>
+    <p>从表里挑第二个位置，也就是 t = 1。这时可见的是开头的 0、1。偏移 1 用紧接着的 1 当标签，偏移 2 用末尾的 0 当标签。到 t = 2 时，只剩末尾的 0 能作标签，偏移 2 就少一条。因此两个头分别有 3 项和 2 项损失，各自平均后再加权。下面的标量教具在同一位置把同一个 hₜ 交给两个头，各头读取自己的标签并计算损失。</p>
     <div class="compare-wrap"><table data-mtp-targets><thead><tr><th>读到的位置 t</th><th>可见前缀</th><th>偏移 1 的标签</th><th>偏移 2 的标签</th></tr></thead><tbody>
       <tr><td>0</td><td>0</td><td>1</td><td>1</td></tr>
       <tr><td>1</td><td>0 / 1</td><td>1</td><td>0</td></tr>
@@ -129,6 +130,15 @@ v_\theta(x_t,t)&amp;=\frac{x_t-\widehat x_0}{t},\qquad t&gt;0.
       <p>Black Forest Labs 的 1B 对照为四种模型使用相同骨干规模和数据，先预训练 1,000 亿 token，再中训练 200 亿 token，随后用同一批数据微调。每步生成约 1 个 token 时，流模型和掩码扩散的平均分为 23.3 和 24.1；把并行程度提高到约 8 个 token 每步，流模型在所测七项任务上都领先掩码扩散。自回归对照在七项任务上都更强。图 5 比较的是质量和每次前向的产出，实际时延还取决于每次前向的成本。</p>
       <p class="source-note"><a href="https://arxiv.org/html/2612.06003v1">Abdessaied 等，FLUNG，v1（2026-12-03），式 6–8、§4.4–4.5 与图 5</a>。<a href="reproducibility-lab.html#recent-methods-check">复算一个词表分布如何推动状态</a>。</p>
     </div>
+  </section>
+  <section class="section" aria-labelledby="basil-two-loops">
+    <div class="section-heading"><h2 id="basil-two-loops">Basil 的两种循环各在算什么？</h2></div>
+    <div class="prose book-prose">
+      <p>想象模型正在补出一小块文字。Basil 1B 训练时按噪声级别保留原 token，或用词表中均匀抽出的 token 替换它。推理时，一个尚未写定的块可能经过多次前向，每次都拿着更新过的块状态再预测。每次前向里面，模型还会反复执行同一组中间层。</p>
+      <p>按公开配置，前两层和末尾七层各运行一次，中间五层共享权重，推理时跑四遍。一轮前向执行 <code data-runtime-readout="basil-inference-depth">29</code> 个层块。训练时每个 microbatch 在一到四遍间均匀抽取，同一个 batch 的各设备用相同遍数，平均执行 <code data-runtime-readout="basil-mean-depth">21.5</code> 个层块。如果有一块恰好跑三次这样的推理前向，层块调用数就是 <code data-runtime-readout="basil-three-passes">87</code>。实际生成耗时还取决于每次处理多少位置和复用哪些状态。</p>
+      <p class="source-note">Basil 1B v1（2026-12-22）报告从头训练的分块扩散模型。预训练和监督微调在单机 8 张 H200 上完成，约 1,500 GPU 小时，包含后训练的总预算约 1,900 GPU 小时。这里的深度用原 Basil 1B 的配置，三次前向是手算设定。<a href="https://arxiv.org/html/2612.37545v1">Basil 1B v1，表 1、§3 与 §8.4</a> · <a href="https://huggingface.co/collections/Rhine-AI/basil">作者公开的权重与训练工件</a></p>
+    </div>
+    <div class="reading-links"><a href="reproducibility-lab.html#runtime-cases-check">离线复算两种循环</a><a href="architecture-variants.html#looped-transformer">回看共享层怎样增加深度</a></div>
   </section>
   <section class="section" aria-labelledby="latent-objectives"><div class="section-heading"><span class="section-number">04 / LATENT REPRESENTATIONS</span><h2 id="latent-objectives">Latent space、JEPA 与 J-space 分别指什么？</h2></div>
     <div class="concept-pairs"><div><h3>潜在空间：模型的内部表示</h3><p>hidden state、VAE latent、句向量都属于潜在表示。理解一种表示，要看它怎样从输入得到、用什么目标训练，以及后续模块怎样使用它。</p></div><div><h3>JEPA：在表示空间里做预测</h3><p>上下文编码器和 predictor 根据可见区域，预测缺失区域的表示。I-JEPA 将这个目标用于图像；目标分支通常采用 stop-gradient、EMA 等设计，训练还要处理表示坍缩。</p></div><div><h3>J-space：与概念相关的激活模式</h3><p>Anthropic 把研究中识别出的一组内部激活模式称为 J-space。这些模式与特定概念有关。CoT 专题介绍了它们的识别方法、干预实验和研究结论。</p></div><div><h3>潜在推理：让连续状态参与下一步计算</h3><p>模型把中间连续状态反馈到后续步骤，在内部迭代计算。训练目标、状态更新方式和停止策略决定这套过程怎样运行；实验要比较计算成本和新任务上的表现。</p></div></div>

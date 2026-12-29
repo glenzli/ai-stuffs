@@ -1,5 +1,5 @@
 <div class="modern-page">
-  <section class="page-intro"><div><p class="eyebrow">TRAINING ENGINEERING / CORRECTNESS</p><h1>并行正确性：<span class="accent-text">每一步的平均与归一化</span></h1><p class="lede">同一组样本从单卡搬到多卡，目标函数不应因切分方式悄悄改变。先定义全局分母，再追踪每个 microbatch、数据并行副本和框架规约的系数。</p></div><aside class="intro-aside"><p class="micro-label">本页约定</p><p>P 表示数据并行副本数；示例是无类别权重、无 label smoothing 的逐有效 token 平均。TP/PP 卡协作处理同一份数据。</p></aside></section>
+  <section class="page-intro"><div><p class="eyebrow">TRAINING ENGINEERING / CORRECTNESS</p><h1>并行正确性：<span class="accent-text">每一步的平均与归一化</span></h1><p class="lede">假设两张卡分别有 2 个和 8 个需要计损失的 token。如果先算卡内的平均损失，再让两张卡各占一半，那么第一张卡上的每格分到 1/4 的权重，第二张卡上的每格只分到 1/16。要让十格等权，每格应占 1/10。接下来看看，框架在卡间平均梯度时，怎样才能还原这十格的平均。</p></div><aside class="intro-aside"><p class="micro-label">本页约定</p><p>P 表示数据并行副本数；示例是无类别权重、无 label smoothing 的逐有效 token 平均。TP/PP 卡协作处理同一份数据。</p></aside></section>
   <section class="section" aria-labelledby="global-objective"><div class="section-heading"><span class="section-number">01 / DEFINE THE DENOMINATOR</span><h2 id="global-objective">先写出一次 optimizer update 的目标</h2></div>
     <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
 S_{rk}&amp;=\sum_{t\in\mathcal M_{rk}}\ell_{rkt},\qquad n_{rk}=|\mathcal M_{rk}|,\\
@@ -22,7 +22,8 @@ N&amp;=\sum_r\sum_k n_{rk},\\
 \frac1P\sum_r\sum_k\nabla_\theta\widetilde{\mathcal L}_{rk}
 &amp;=\frac1N\sum_r\sum_k\nabla_\theta S_{rk}.
 \end{aligned}</div><figcaption>P 是 DDP 副本数，局部回传的目标带 P/N 系数，DDP 再除 P，恰好还原全局目标。ℓ̄ᵣₖ=Sᵣₖ/nᵣₖ 仅在非空 microbatch 上定义。</figcaption></figure>
-    <div class="prose"><p>分母 N 在这次更新内统一，且只是数据计数，不对它求参数梯度。可以预先统计整个累积窗口，或按等价方式在累积完后归一化梯度，但必须处理 mixed precision 和通信顺序。全局 N 已覆盖累积窗口，再除 accumulation_steps 会重复缩放。若损失另有类别权重、样本权重或其他 reduction，分母可能是权重和而非 token 数，必须重新写目标。</p><p>若通信原语只求和、不做平均，则局部系数是 1/N；若框架或 trainer 已按 token 数归一化，不应再手动叠加。使用 FSDP、ZeRO 或自定义 communication hook 时，应核对其规约方式与本页推导的系数。</p></div>
+    <div class="prose"><p>分母 N 在这次更新内统一，且只是数据计数，不对它求参数梯度。可以预先统计整个累积窗口，或按等价方式在累积完后归一化梯度，但必须处理 mixed precision 和通信顺序。全局 N 已覆盖累积窗口，再除 accumulation_steps 会重复缩放。若损失另有类别权重、样本权重或其他 reduction，分母可能是权重和而非 token 数，必须重新写目标。</p>
+    <p>用面板默认的 2 个和 8 个 token 核对这个系数。两份 loss 总和的梯度分别是 −4 和 +8。两张卡各自按 P/N=2/10 缩放，送入规约的是 −0.8 和 +1.6。DDP 平均后得到 +0.4，正好等于在同一卡先求和再除以 10。这里先乘 2，是为抵消 DDP 自带的那次除以 2。</p><p>若通信原语只求和、不做平均，则局部系数是 1/N；若框架或 trainer 已按 token 数归一化，不应再手动叠加。使用 FSDP、ZeRO 或自定义 communication hook 时，应核对其规约方式与本页推导的系数。</p></div>
     <div class="mechanism-flow"><div><span>01 / COUNT</span><h3>确定有效窗口</h3><p>DP 副本内各 microbatch 的有效数量，汇总全局 N；定义零标签处理。</p></div><div><span>02 / BACKWARD</span><h3>累计同一目标梯度</h3><p>按正确系数反传；no_sync 场景需覆盖相应 forward/backward，最后同步。</p></div><div><span>03 / NORMALIZE</span><h3>检查尺度与范数</h3><p>完成归约、unscale 和约定的归一化后，检查 finite 与正确的 global norm，再裁剪。</p></div><div><span>04 / UPDATE</span><h3>更新一次</h3><p>optimizer/scheduler/计数按约定推进，清空梯度，保存可恢复状态。</p></div></div>
     <div class="callout"><p><strong>正则项需要单独确定权重。</strong>若完整目标是 Ltoken+λR(θ)，复制到每副本的 λR 在副本平均后保留一次即可；每个 microstep 都重复加整项会改变强度。AdamW 的解耦衰减则发生在 optimizer update，而非每条 token 的 loss 中。</p></div>
   </section>

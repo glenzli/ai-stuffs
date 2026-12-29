@@ -92,7 +92,7 @@ export const pages = [
   {
     "slug": "index",
     "file": "index.html",
-    "title": "从一个反转任务开始 · 模型工程 Wiki",
+    "title": "模型先读到什么？ · 模型工程 Wiki",
     "description": "给模型三个符号，看看它怎样表示输入、猜下一个符号，以及怎样根据答案更新权重。",
     "bodyPage": "home",
     "styles": [
@@ -102,7 +102,7 @@ export const pages = [
       "home"
     ],
     "footer": [
-      "从一个反转任务开始",
+      "模型先读到什么？",
       "输入、预测与训练信号"
     ]
   },

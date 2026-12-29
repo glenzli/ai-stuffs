@@ -1,5 +1,5 @@
 <div class="modern-page batch-noise-page">
-  <section class="page-intro"><div><p class="eyebrow">BATCH / SEQUENCE GRADIENTS / TOKEN BUDGET</p><h1>Batch 与梯度噪声：<span class="accent-text">从固定参数走到真实训练</span></h1><p class="lede">先固定模型 θ，测量独立完整序列的梯度和总体协方差；再让模型实际更新，比较相同样本流、相同消费 token 和相同评估集下的学习结果。抽样方差和训练效率分别有自己的证据。</p></div><aside class="intro-aside"><p class="micro-label">样本单位是序列</p><p>反转任务每条输入含三种位置上的内容符号，目标为反转内容与 EOS。序列内部四个监督位置先平均，完整序列间再等权平均；相关 token 不作为独立样本。</p></aside></section>
+  <section class="page-intro"><div><p class="eyebrow">BATCH / SEQUENCE GRADIENTS / TOKEN BUDGET</p><h1>Batch 与梯度噪声：<span class="accent-text">从固定参数走到真实训练</span></h1><p class="lede">把同一个模型停在同一步，从数据里抽两批样本，各算一次平均梯度。两批样本不同，给出的更新方向就可能不同。这里先在权重不动时量这种波动，再实际运行训练，检查看过相同数量的 token 后哪种设置学得更好。</p></div><aside class="intro-aside"><p class="micro-label">样本单位是序列</p><p>反转任务每条输入含三种位置上的内容符号，目标为反转内容与 EOS。序列内部四个监督位置先平均，完整序列间再等权平均；相关 token 不作为独立样本。</p></aside></section>
 
   <section class="section" aria-labelledby="bn-contract">
     <div class="section-heading"><span class="section-number">01 / FIX THETA AND OBJECTIVE</span><h2 id="bn-contract">固定 θ 后，先定义每条序列的梯度</h2></div>
@@ -17,6 +17,7 @@
       <figure class="math-block"><div class="math-display" data-math>\operatorname{Cov}(\bar g_B)_{\rm correlated}=\left(\rho+\frac{1-\rho}{B}\right)\Sigma_N</div><figcaption>本页 ρ=.5 是明确的混合抽样法则，穷举按对应概率加权。它不是由训练结果倒推的相关系数。</figcaption></figure>
     </details>
     <p>人口中出现重复记录与一批内重复同一随机记录需要分开：前者若仍独立抽取索引，按新人口的 Σₙ/B 计算；后者产生交叉协方差，不能把多份复制当成多份独立信息。</p>
+    <p>把总体缩成两条序列，梯度分别是 −2 和 +2，抽两条来做一批。不放回一定把两个不同梯度都抽到，均值恒为 0。有放回则可能两次都抽到同一条，批均值为 −2、0、+2 的概率依次是 1/4、1/2、1/4。两种规则的期望同为 0，但批间波动已经不同。这是在权重固定时比较抽样，后面的训练才让梯度随权重变化。</p>
   </section>
 
   <section class="section" aria-labelledby="bn-cpu-lab">

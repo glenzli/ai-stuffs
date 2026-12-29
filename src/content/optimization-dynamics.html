@@ -1,5 +1,5 @@
 <div class="modern-page">
-  <section class="page-intro"><div><p class="eyebrow">TRAINING ENGINEERING / OPTIMIZATION</p><h1>优化与稳定性：<span class="accent-text">梯度怎样变成更新</span></h1><p class="lede">梯度回答损失对参数的局部敏感度，优化器还要结合历史状态、学习率和正则决定实际位移。把这几步拆开，才能解释为什么梯度很大却没走远，或当前梯度为零，参数仍在变化。</p></div><aside class="intro-aside"><p class="micro-label">前置知识</p><p>已理解交叉熵与反向传播。本页负责更新规则、初始化和稳定性；多卡归一化的正确性在独立专题中推导。</p></aside></section>
+  <section class="page-intro"><div><p class="eyebrow">TRAINING ENGINEERING / OPTIMIZATION</p><h1>优化与稳定性：<span class="accent-text">梯度怎样变成更新</span></h1><p class="lede">这一步算出某个参数的梯度是零，为什么下一步它还变了？可能是优化器还留着前几步的动量，也可能每一步都在做权重衰减。先区分当前样本算出的梯度和优化器真正写回的改变量，loss 曲线出现异常时才能追到具体原因。</p></div><aside class="intro-aside"><p class="micro-label">前置知识</p><p>已理解交叉熵与反向传播。本页负责更新规则、初始化和稳定性；多卡归一化的正确性在独立专题中推导。</p></aside></section>
   <section class="section" aria-labelledby="optimizer-update"><div class="section-heading"><span class="section-number">01 / UPDATE RULE</span><h2 id="optimizer-update">AdamW 的每个状态在做什么？</h2></div>
     <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
 g_t&amp;=\nabla_\theta\mathcal L_t,\\
@@ -8,7 +8,8 @@ v_t&amp;=\beta_2v_{t-1}+(1-\beta_2)g_t^2,\\
 \hat m_t&amp;=\frac{m_t}{1-\beta_1^t},\qquad\hat v_t=\frac{v_t}{1-\beta_2^t},\\
 \theta_t&amp;=\theta_{t-1}-\eta_t\frac{\hat m_t}{\sqrt{\hat v_t}+\epsilon}-\eta_t\lambda\theta_{t-1}.
 \end{aligned}</div><figcaption>g 是当前梯度，m/v 是历史矩估计，η 是学习率，λ 是解耦衰减系数。平方、开方和除法均为逐元素运算；这里省略 AMSGrad 等变体。</figcaption></figure>
-    <div class="prose"><p>m 是梯度的指数移动平均；v 对平方梯度做指数移动平均，<strong>估计未中心化的二阶矩</strong>，用于调整各参数的更新尺度。偏差校正补偿零初始化的早期收缩；ε 避免分母过小，也可能影响极小梯度的行为。最后一项是与梯度自适应缩放解耦的权重衰减。</p><p>因此更新未必与当前 −g 同向：历史动量可能还在推旧方向。全局 η、batch、损失尺度、ε、初始化与模型结构仍需要一起调节。把 L2 项直接加到 loss 后进入 Adam 的矩估计，通常不等于解耦权重衰减。</p></div>
+    <div class="prose"><p>m 是梯度的指数移动平均；v 对平方梯度做指数移动平均，<strong>估计未中心化的二阶矩</strong>，用于调整各参数的更新尺度。偏差校正补偿零初始化的早期收缩；ε 避免分母过小，也可能影响极小梯度的行为。最后一项是与梯度自适应缩放解耦的权重衰减。</p>
+    <p>只看一个权重。上一刻的 m 是 0.20，这步梯度恰好为 0，β₁ = 0.9，新的 m 仍为 0.18。它经过偏差校正后继续出现在分子里。因此即使这个权重当前的梯度为零，历史动量仍可让它移动，步幅还要看 v、学习率和衰减。记录更新范数，才能看到优化器实际上把权重挪了多远。</p><p>因此更新未必与当前 −g 同向：历史动量可能还在推旧方向。全局 η、batch、损失尺度、ε、初始化与模型结构仍需要一起调节。把 L2 项直接加到 loss 后进入 Adam 的矩估计，通常不等于解耦权重衰减。</p></div>
     <div class="compare-wrap"><table><thead><tr><th>量</th><th>要观察什么</th><th>解释时的条件</th></tr></thead><tbody>
       <tr><td>gradient norm</td><td>裁剪前/后、unscale 前/后、全局或逐层、有效 token 归一化口径。</td><td>结合训练阶段和 loss 归一化方式判断梯度大小。</td></tr>
       <tr><td>update norm</td><td>实际 θafter−θbefore，包含优化器与衰减；与参数范数的比例。</td><td>相同学习率不意味着所有层走相同比例；零初始化张量的相对比值无意义。</td></tr>

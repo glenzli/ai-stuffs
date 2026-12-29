@@ -9,6 +9,8 @@
 | [QSA 训练目标、选块覆盖与误差界](qsa-indexer/README.md) | `architecture-variants.html#qsa-indexer` | Python 标准库 |
 | [GLM 与 Dory 的深度循环账本](loop-depth/README.md) | `architecture-variants.html#looped-transformer` | Python 标准库 |
 | [TRIP、FLUNG、Olmo、LoD 与 ROR](2026-12-methods/README.md) | `reproducibility-lab.html#recent-methods-check` 与五个专题 | Python 标准库 |
+| [MFlashKV、NSD、Reversal Blocking、Qwen4 与 Molmo 3](2026-12-structures/README.md) | `reproducibility-lab.html#recent-structures-check` 与五个专题 | Python 3.10+ 标准库 |
+| [PanPipe、异步 RL、上下文书签、Basil 与文本生成](2026-12-runtime-cases/README.md) | `reproducibility-lab.html#runtime-cases-check` 与各专题 | Python 3.10+ 标准库 |
 | [MoE 路由组与专家容量](moe-capacity/README.md) | `architecture-variants.html#moe-routing-capacity` | Python 标准库 |
 | [Deletion Tuning 的同置零数对照](deletion-tuning/README.md) | `posttraining.html#deletion-tuning` | PyTorch CPU |
 | [DPO 似然位移](dpo-displacement/README.md) | `posttraining-deep.html#dpo-likelihood` | Python 标准库 |

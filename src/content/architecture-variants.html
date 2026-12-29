@@ -2,10 +2,7 @@
       <div>
         <p class="eyebrow">ARCHITECTURE / VARIANTS &amp; CONCLUSIONS</p>
         <h1>架构变体：<span class="accent-text">逐项比较结构与成本</span></h1>
-        <p class="lede">
-          现代 decoder 可以看成几个可替换零件的组合：Attention / KV 结构、位置编码、归一化、FFN 激活、
-          残差布局和 Dense/MoE。每个选择通常优化一个资源或能力，同时在其他地方付出代价。
-        </p>
+        <p class="lede">想让同一个问题处理更长的前文，可以先改 Attention 保存历史的方式。例如让若干查询头共用一份 K/V，就能少存几份历史。若要增加模型的参数容量，可以在同一层放多个专家，并让每个 token 只选其中几个。读结构时先问它改了哪个环节，再看省下什么、增加了什么。</p>
       </div>
       <aside class="intro-aside">
         <p class="micro-label">先定判据</p>
@@ -19,7 +16,7 @@
           <span class="section-number">01</span>
           <h2 id="axes-title">一个 block 的五项结构选择</h2>
         </div>
-        <p class="section-note">比较模型结构时，可以逐项查看下面五类设计及其参数。</p>
+        <p class="section-note">先沿着一个 token 的路径看。它怎样知道自己在哪一格？注意力从前文读什么？读到的信息又怎样经过这一层？下面的五类结构分别改动这条路径上的不同环节。</p>
       </div>
 
       <div class="variant-axes">
@@ -219,8 +216,8 @@ D_{\rm pooled}&amp;=\sum_e\max\!\left(\sum_g n_{g,e}-\sum_g C_g,0\right)\ \le\ D
       <div class="prose"><p>RoPE 让不同位置的 Q/K 通过旋转表达相对位移。把位置插值进已训练范围，或修改频率尺度，会改变距离与相位关系；这可能帮助扩展，但不能单凭数学变换保证新长度的能力。继续训练的数据、长度课程和原始模型决定是否适应，短距离分辨率也可能受影响。</p><p>长度 L 的全注意力算术量含 L² 项；FlashAttention 减少物化中间矩阵与 HBM 搬运，不消除这个交互数。滑窗缩小局部访问，但跨窗口信息如何传播取决于层结构。context parallel 把同一长序列的计算分给设备，仍需要交换相应状态，共同完成这条序列的前向与反向。</p></div>
       <div class="compare-wrap"><table><thead><tr><th>评估轴</th><th>测试变化</th><th>能回答什么</th></tr></thead><tbody>
         <tr><td>长度 × 位置</td><td>固定任务，改变上下文长度、证据放头/中/尾的位置。</td><td>模型在哪些长度和位置可靠，而非只报告最大可输入长度。</td></tr>
-        <tr><td>单条检索</td><td>找一个明确事实或标记，加入相似干扰。</td><td>能否找到局部信息；不能代表跨多证据推理。</td></tr>
-        <tr><td>多跳/组合</td><td>分散多条事实，必须按关系组合才能回答。</td><td>各条远端证据是否共同影响答案。</td></tr>
+        <tr><td>单条检索</td><td>把一条正确的关门时间藏在几条相似公告里，请模型找出它。</td><td>模型能否取回这一条证据。</td></tr>
+        <tr><td>多跳/组合</td><td>把分馆的周末营业时间与本周临时停业通知放在不同位置。</td><td>模型能否读到两条证据，并用临时通知修正按常规时间得出的答案。</td></tr>
         <tr><td>聚合/顺序</td><td>计数、排序、跨段去重、事件先后和矛盾更新。</td><td>长程任务执行与状态维护；单 needle 命中率不足以覆盖。</td></tr>
         <tr><td>成本与短程回归</td><td>相同任务/推理预算下测显存、TTFT、ITL 与短问题质量。</td><td>扩展是否值得，以及是否牺牲常见场景。</td></tr>
       </tbody></table></div>
@@ -278,6 +275,39 @@ o_t&amp;=S_t^\top q_t.
       <details><summary>离线重算状态、分块、梯度与正文表格</summary><p>在仓库根目录执行，仅用 Python 3.10+ 标准库。固定输入、全部状态、30 项有限差分、8 种分块、反例与来源版本随代码保存；同时核对正文四表一值。</p><div class="compare-wrap"><pre class="decision-code"><code>python3 artifacts/delta-state-20261030T092245Z/check-mechanisms.py</code></pre></div><p>另检查空序列、门值端点和后缀变更不影响早期状态。没有下载权重、训练完整模型、运行作者 kernel 或测 GPU 吞吐；不复现作者的任务成绩和速度提升。</p></details>
       <div class="reading-links"><a href="#qsa-indexer">QSA 怎样学习选块</a><a href="transformer-anatomy.html#attention-output-gating">Gated Attention 输出门与状态遗忘的区别</a><a href="attention-kernels.html">softmax attention 的分块归一化</a><a href="position-cache.html#cache-equivalence">固定前缀的数值一致性</a><a href="efficient-inference.html#dspark-verification">投机验收预算与调度信息边界</a><a href="backpropagation.html">完整 Transformer 的反向传播</a></div>
     </section></div>
+    <div class="modern-page"><section class="section" aria-labelledby="native-sparse-deltanet">
+      <div class="section-heading"><h2 id="native-sparse-deltanet">循环状态能扩大，只更新几页吗？</h2></div>
+      <div class="prose book-prose">
+        <p>假设用户在长对话的开头说过「这个项目用代号白桦」，几千字后又提到它。把所有 token 的 KV 留下来可以回查。用循环状态时，得在当时把这条关联写进去，还得让后面的更新尽量少扰动它。状态能不能做大一些，同时每步只碰一小部分？</p>
+        <p>Native Sparse DeltaNet（NSD）每四层保留前三层 KDA，把第四层换成有局部 KDA 分支和分页记忆的 NSD 层。页表有两份。训练得到的 M₀ 在推理时只读，供会话共享。每个会话从全零的 ΔS 开始，由路由器挑出少数页来读写，首次写某页才为这个会话分配空间。局部 KDA 的预测误差信号参与决定是否开写门，真正写入的大小和方向则由会话表自己的预测误差决定。</p>
+        <p>把某一组会话页叠成矩阵，令 aₜ 只在选中的页上有权重，kₜ 是选中各页共用的页内方向。写入键 zₜ 把这两个维度合在一起。所有选中页先用旧状态合做一个预测，得到同一个残差，再写回各页。</p>
+        <div class="math-display" data-math>\begin{aligned}
+          z_t &amp;= a_t\otimes k_t,\qquad \hat v_t = \Delta S_{t-1}^{\top} z_t,\\
+          \Delta S_t &amp;= \Delta S_{t-1} + b_t z_t (v_t-\hat v_t)^{\top}.
+        \end{aligned}</div>
+      </div>
+      <h3>两次写入都选到 B 页</h3>
+      <div class="prose book-prose">
+        <p>取 A、B、C 三页，每页两个坐标，值为标量。两次都沿页内第一坐标写，步长均为 1/2。第一次用页权重 (3/5, 4/5, 0) 写目标 2，第二次用 (0, 3/5, 4/5) 写目标 3。第一次写完，B 页的第一坐标是 0.8。第二次因此在动笔前就读到 <code data-structure-readout="nsd-second-prediction">0.48</code>，本次共同的修正系数是 <code data-structure-readout="nsd-second-correction">1.26</code>。写回后，沿第二次的键读到 <code data-structure-readout="nsd-second-readout">1.74</code>。</p>
+        <p>如果第二次仍选 B 页，但改沿第二坐标写，两次就不会互相影响。同一页内要不要竞争，得同时看页地址和向量方向。这也让训练时可以只对碰到同一页的写入计算交互。会话表没有显式衰减，反复沿相近方向写入仍会改变旧的关联。</p>
+      </div>
+      <details>
+        <summary>怎样把两次写入放进一个分块计算？</summary>
+        <div class="prose book-prose">
+          <p>从全零状态开始，记标量修正系数为 cₜ，状态就是此前各项 zₛcₛ 的和。把它代入预测式，得到按时间顺序求解的下三角系统。内积的两项可以分别算，页权重的内积只遍历共同选到的页。</p>
+          <div class="math-display" data-math>\begin{aligned}
+            c_t &amp;= b_t\!\left(v_t-\sum_{s&lt;t}\langle z_t,z_s\rangle c_s\right),\\
+            \langle z_t,z_s\rangle &amp;= \langle a_t,a_s\rangle\,\langle k_t,k_s\rangle .
+          \end{aligned}</div>
+          <p>本例的两个键内积为 (4/5)×(3/5)×1。脚本用有理数分别进行逐页更新和三角求解，核对两种算法给出的完整状态与写后读数。</p>
+        </div>
+      </details>
+      <div class="prose book-prose">
+        <p>一张 16×128 的页取 BF16 布局时是 <code data-structure-readout="nsd-bf16-kib">4</code> KiB。论文附录的推理实例用 FP32 存会话的可写页，同样形状就是 <code data-structure-readout="nsd-fp32-kib">8</code> KiB。比较读写开销时，要把页的形状和精度一起记下来。</p>
+        <p class="source-note">NSD v1（2026-12-18）表 3 对照同在 FineWeb-Edu 上用 4K 上下文训练的 1.3B 级模型。同规模对照匹配深度、宽度、训练 token 数、数据顺序和优化日程。六项 RULER 任务按给定正确答案前缀时的答案 token 来评分。3:1 KDA + 全局 GQA 在 4K 与 64K 分别为 <code data-structure-readout="nsd-gqa-4k">94.9%</code> 和 <code data-structure-readout="nsd-gqa-64k">20.9%</code>，NSD 则为 <code data-structure-readout="nsd-own-4k">55.7%</code> 和 <code data-structure-readout="nsd-own-64k">53.0%</code>。同一张表里，NSD 在较短的 4K 上落后，拉长到 64K 后领先。<a href="https://arxiv.org/html/2612.30355v1">NSD v1，§3.1–3.4、§4.1–4.3、表 3 和附录 B</a></p>
+      </div>
+      <div class="reading-links"><a href="reproducibility-lab.html#recent-structures-check">离线复算两次写入</a><a href="inference-engine.html#mflashkv-lookahead">如果页里存的是历史 KV</a></div>
+    </section></div>
     <div class="modern-page"><section class="section" aria-labelledby="qsa-indexer">
       <div class="section-heading"><h2 id="qsa-indexer">QSA 的块索引怎样训练，漏选又怎样测？</h2></div>
       <div class="prose">
@@ -309,7 +339,8 @@ L_{\mathrm{sparse}} &amp;=D_{\mathrm{KL}}\bigl(p(\cdot\mid S)\Vert q(\cdot\mid S
           <tr><th scope="row">只保留入选 token 的输出</th><td data-qsa-value="selected_value">0.000000</td></tr>
         </tbody>
       </table></div>
-      <div class="prose"><p>最后两行用标量 value [1, 1, 0, 0, 0, 0]，在各自可见集合内归一化后计算。第 1 块正好承载了全部非零值。评估选块时，保留的全量注意力权重、输出误差和最终任务结果应与块内 KL 一起查看。</p></div>
+      <div class="prose"><p>最后两行用标量 value [1, 1, 0, 0, 0, 0]，在各自可见集合内归一化后计算。第 1 块正好承载了全部非零值。评估选块时，保留的全量注意力权重、输出误差和最终任务结果应与块内 KL 一起查看。</p>
+      <p>按位置数算，这次留下了 6 个 token 中的 4 个；按权重算，留下的却是 0.03 + 0.03 + 0.02 + 0.02 = 0.10。下面误差界里的 m 指后一项，要从全量注意力分布读出来。计算预算看保留多少位置，输出误差还取决于这些位置带走了多少原本的权重。</p></div>
       <h3 id="qsa-output-error">保留下来的权重，能约束多少输出误差？</h3>
       <p>固定一个 query、一个注意力头和全部 value 向量。令 <i>p</i> 为全量位置上的注意力分布，<i>S</i> 为保留位置，<i>m</i> 为这些位置的总权重。当 <i>m</i>&gt;0，且在保留位置沿用原始分数再归一化时，截断输出 <i>o</i><sub>S</sub> 满足下面的界。<i>D</i> 是这组 value 向量的最大两两距离，使用与误差相同的范数。</p>
       <figure class="math-block"><div class="math-display" data-math>\begin{aligned}

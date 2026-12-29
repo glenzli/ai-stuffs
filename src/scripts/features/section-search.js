@@ -10,6 +10,61 @@ export const sectionSearchEntries = [
     aliases: ["上线回放", "首 token 回放", "serving replay", "prompt template replay"],
   },
   {
+    href: "index.html#first-text-tokens",
+    title: "从「模型训练」到屏幕上的第一个字",
+    aliases: ["token 是什么", "分词到生成", "text to tokens", "UTF-8 streaming", "first visible character"],
+  },
+  {
+    href: "data-tokenizer.html#text-byte-merges",
+    title: "一个「型」字为什么会跨两个 token？",
+    aliases: ["字节 BPE", "byte-level BPE", "UTF-8 BPE", "token boundary"],
+  },
+  {
+    href: "training-systems-deep.html#panpipe-slot",
+    title: "每块一样重，流水线为什么还会慢？",
+    aliases: ["PanPipe", "1F1B slot", "sequence pipeline parallelism", "长序列流水线"],
+  },
+  {
+    href: "rl-posttraining.html#async-rl-queues",
+    title: "队列是空的，样本为什么还是旧的？",
+    aliases: ["Asynchronous RL Done Right", "rollout staleness queue", "异步 RL 队列", "Little's law"],
+  },
+  {
+    href: "agents-context.html#context-bookmarking",
+    title: "还能找回当时看到的读数吗？",
+    aliases: ["Context Bookmarking", "recoverable context compression", "上下文书签", "可恢复压缩"],
+  },
+  {
+    href: "generation-mechanisms.html#basil-two-loops",
+    title: "Basil 的两种循环各在算什么？",
+    aliases: ["Basil 1B", "looped block diffusion", "分块扩散循环"],
+  },
+  {
+    href: "inference-engine.html#mflashkv-lookahead",
+    title: "SSD 上的 KV，能提前多久取？",
+    aliases: ["MFlashKV", "MiniMax M4 MSA2", "KV lookahead", "SSD KV cache", "SSD KV 预取"],
+  },
+  {
+    href: "architecture-variants.html#native-sparse-deltanet",
+    title: "循环状态能扩大，只更新几页吗？",
+    aliases: ["Native Sparse DeltaNet", "NSD", "paged recurrent state", "稀疏循环状态"],
+  },
+  {
+    href: "reasoning-compute.html#reversal-blocking",
+    title: "算出了中间值，下一步真能用到吗？",
+    aliases: ["Reversal Blocking", "Core Coda", "internal writeback", "varloop"],
+  },
+  {
+    href: "model-case-studies.html#qwen4-ngram-embedding",
+    title: "Qwen4 的大表，每次读多少？",
+    aliases: ["Qwen4 PLE", "Qwen4-35B-A3B", "Qwen4 n-gram", "Qwen4 查表"],
+  },
+  {
+    href: "multimodal.html#molmo3-grounding-heads",
+    title: "模型怎样指出图里的杯子？",
+    aliases: ["Molmo 3", "Molmo3", "attention-based pointing", "visual grounding", "视觉定位"],
+  },
+  {
     href: "scaling-laws.html#thoughtful-pretraining",
     title: "同一批文本，还能多学一点吗？",
     aliases: ["TRIP", "Thoughtful Prediction", "笔记奖励", "语料效率"],
@@ -171,8 +226,8 @@ export const sectionSearchEntries = [
   },
   {
     href: "model-evaluation.html#release-decision",
-    title: "主指标变好，关键切片有把握一起过线吗？",
-    aliases: ["发布验收", "发布门槛", "非劣效", "允许退化", "non-inferiority", "release gate", "release decision"],
+    title: "哪一组题过不了线？",
+    aliases: ["发布验收", "发布门槛", "这版能发吗", "关键切片", "非劣效", "允许退化", "non-inferiority", "release gate", "release decision"],
   },
   {
     href: "generation-mechanisms.html#flow-matching",
