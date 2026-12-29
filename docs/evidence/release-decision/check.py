@@ -1,4 +1,4 @@
-"""Recompute the release-gate table and the archived retrieval comparison."""
+"""Recompute the release gate, post-release traffic mix, and archived retrieval comparison."""
 
 from collections import Counter
 from fractions import Fraction
@@ -29,6 +29,12 @@ CASES = (
     ("regression", (200, 1760, 40), (*BASE_TRACE_MS, 180, 340)),
     ("latency", (60, 1760, 180), (*BASE_TRACE_MS, 220, 340)),
 )
+# Each pair is (correct answers, total requests), in short-answer and long-document order.
+TRAFFIC_WINDOWS = {
+    "baseline": ((72, 80), (12, 20)),
+    "traffic-mix": ((36, 40), (36, 60)),
+    "long-drop": ((36, 40), (30, 60)),
+}
 
 
 def paired_interval(counts, gates):
@@ -61,6 +67,18 @@ def format_interval(interval):
     return "[" + ", ".join(map(format_pp, interval)) + "]"
 
 
+def check_rows(source, attribute, expected):
+    rows = re.findall(
+        rf'<tr {attribute}="([^"]+)"><th scope="row">[^<]+</th>(.*?)</tr>',
+        source,
+        re.DOTALL,
+    )
+    assert [key for key, _ in rows] == list(expected), attribute
+    for key, cells in rows:
+        assert re.findall(r"<td>([^<]+)</td>", cells) == expected[key], key
+        print(f"{key}: " + " | ".join(expected[key]))
+
+
 def replay_gate(source):
     expected = {}
     _, main = paired_interval(MAIN_COUNTS, 2)
@@ -72,20 +90,31 @@ def replay_gate(source):
             f"{sum(slice_counts):,}", format_interval(main), format_pp(mean),
             format_interval(critical), str(ttft), outcome,
         ]
-    rows = re.findall(
-        r'<tr data-release-case="([^"]+)"><th scope="row">[^<]+</th>(.*?)</tr>',
-        source,
-        re.DOTALL,
-    )
-    assert [key for key, _ in rows] == list(expected)
-    for key, cells in rows:
-        assert re.findall(r"<td>([^<]+)</td>", cells) == expected[key], key
-        print(f"{key}: " + " | ".join(expected[key]))
+    check_rows(source, "data-release-case", expected)
     boundary = ((0.02, 0.02), MAIN_FLOOR), ((-0.01, -0.01), SLICE_FLOOR)
     assert decide(boundary, TTFT_BUDGET_MS) == "通过"
     assert decide(boundary, None) == "证据不足"
     assert decide((((-0.03, 0.02), SLICE_FLOOR),), 180) == "证据不足"
     assert decide((((-0.03, -0.011), SLICE_FLOOR),), 180) == "不通过（质量）"
+
+
+def replay_traffic_mix(source):
+    baseline = TRAFFIC_WINDOWS["baseline"]
+    baseline_total = sum(requests for _, requests in baseline)
+    weights = [Fraction(requests, baseline_total) for _, requests in baseline]
+    expected = {}
+    for key, counts in TRAFFIC_WINDOWS.items():
+        correct_total = sum(correct for correct, _ in counts)
+        total = sum(requests for _, requests in counts)
+        observed = Fraction(correct_total, total)
+        rates = [Fraction(correct, requests) for correct, requests in counts]
+        at_baseline_mix = sum(weight * rate for weight, rate in zip(weights, rates, strict=True))
+        expected[key] = [
+            *(f"{correct}/{requests}" for correct, requests in counts),
+            f"{float(observed):.0%}",
+            f"{float(at_baseline_mix):.0%}",
+        ]
+    check_rows(source, "data-release-window", expected)
 
 
 def replay_archive(source):
@@ -111,6 +140,7 @@ def replay_archive(source):
 def main():
     source = PAGE.read_text(encoding="utf-8")
     replay_gate(source)
+    replay_traffic_mix(source)
     replay_archive(source)
 
 

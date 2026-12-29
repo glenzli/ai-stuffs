@@ -55,15 +55,35 @@
         </div>
       </div>
       <p class="figure-caption" id="tokenizer-budget-note">本句含句号共 15 个 Unicode 字符；4K = 4,096 token。估算字符数 = ⌊4,096 × 15 ÷ token 数⌋，沿用本句的切分比例，未计模板与特殊 token 开销，不能代表其他文本的容量或理解能力。</p>
+      <p class="figure-caption">面板中的 <code>S</code> 数的是输入位置，默认的 8 个片段占 8 个位置。查表式里的 <code>V</code> 是词表项数，<code>d</code> 是每项存的数的个数。到了 KV 缓存，K 指键，V 指值。新位置用键来打分，再按分出的权重读取值。模型有 <code>L</code> 层，每层为每个位置留 <code>Hkv</code> 组键和值。</p>
 
       <div class="prose book-prose">
         <h3 id="text-byte-merges">一个「型」字为什么会跨两个 token？</h3>
         <p>上面的切法是为了对照长度。接下来用中文小模型实际的字节级 BPE，把「模型训练」拆一遍。先用 UTF-8 写出字节。十六进制里两位表示一个字节，依次为 <code data-runtime-readout="token-utf8">E6 A8 A1 E5 9E 8B E8 AE AD E7 BB 83</code>。其中「型」是 <code>E5 9E 8B</code>。字节的写法、词表里的片段，以及片段的整数 ID，是这里要分清的三样东西。</p>
         <p>这张词表把 0、1、2 留给 PAD、BOS、EOS，分别用于补齐长度、开头和结束。每个原始字节先用自己的数值加 3 编号，所以十六进制的 E5 是十进制的 229，对应 ID 232。分词时按已经学好的规则依次合并相邻的编号。在最后两次匹配的合并中，先有 <code data-runtime-readout="token-cross-merge">325, 232 → 379</code>。325 对应「模」的完整三个字节，所以新片段 379 还带上了「型」的第一个字节。再把「型」剩下的两个字节合成 380。末尾的 329 已经把「训练」的字节合在一起了。</p>
         <p>如果在「模型」和「训练」之间加空格，这个版本会把空格保留为 ID 35，内容变成 <code data-runtime-readout="token-spaced-ids">379, 380, 35, 329</code>。其他分词器也可能把空格与相邻片段合到一起。因此预算要数实际输入模型的 ID，连模板和控制符号一起算。按这份归档的请求方式，还会在最前面插入 BOS。</p>
-        <p>把 ID 换回文本时，先用同一词表取回每个普通 ID 代表的字节，再按顺序拼起来，用 UTF-8 解码。单拿 379 或 380 都会碰到不完整的「型」，拼在一起才完整。BPE 训练从语料里决定存哪些合并规则，真正分词时复用这份规则表。下面的 BPE 教具就从学习规则开始。</p>
+        <p>把 ID 换回文本时，先用同一词表取回每个普通 ID 代表的字节，再按顺序拼起来，用 UTF-8 解码。单拿 379 或 380 都会碰到不完整的「型」，拼在一起才完整。BPE 训练从语料里决定存哪些合并规则，真正分词时复用这份规则表。</p>
+        <h3 id="token-prefix-reuse">加了一个字，缓存还能用吗？</h3>
+        <p>先请求一次「模」，再请求「模型」。设服务沿用同一个模型、同一套位置规则和输入模板，并把已处理的前文存成 KV 缓存。每次请求都用上面那份归档分词器重新编码全文，然后加同一个开头标记 BOS。把实际送给模型的编号摆在一起看。</p>
+        <div class="compare-wrap" role="region" aria-label="追加文字前后的 token 序列和共同前缀" tabindex="0">
+          <table class="exact-small-table">
+            <thead><tr><th scope="col">输入文本</th><th scope="col">送进模型的 ID（含 BOS）</th><th scope="col">与上一行相同的 token 前缀</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><code lang="zh-CN" data-no-translate>模</code></th><td><code data-runtime-readout="prefix-single">[1, 325]</code></td><td>—</td></tr>
+              <tr><th scope="row"><code lang="zh-CN" data-no-translate>模型</code></th><td><code data-runtime-readout="prefix-pair">[1, 379, 380]</code></td><td><code data-runtime-readout="prefix-single-to-pair">[1]</code></td></tr>
+              <tr><th scope="row"><code lang="zh-CN" data-no-translate>模型训练</code></th><td><code data-runtime-readout="prefix-full">[1, 379, 380, 329]</code></td><td><code data-runtime-readout="prefix-pair-to-full">[1, 379, 380]</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>从第一行到第二行，「型」的第一个字节并进了原来表示「模」的片段。第二格就由 325 换成了 379。缓存要从第一格开始逐个比对，遇到第一个不同的 ID 就停，所以这里能对齐的只有 BOS，从第二格起要重新算。第三行则保留了第二行的三个 ID，只在后面接上 329。引擎如果按整块复用，还要看匹配的前缀里有几个完整块。</p>
+        <p>这和模型在生成中继续写有一个区别。上面是两次独立请求，服务把拼好的文字重新分词。生成时，模型把刚选出的 token ID 直接接在已有的 ID 序列后面，接着算新位置。</p>
+        <details class="guide-reference">
+          <summary>用归档词表重算三条输入</summary>
+          <p>在仓库根目录运行这一条。脚本会核对归档词表，再逐对计算共同前缀。</p>
+          <pre class="decision-code"><code>python3 -B docs/evidence/2026-12-runtime-cases/check.py --repo .</code></pre>
+        </details>
       </div>
-      <div class="reading-links"><a href="index.html#first-text-tokens">回到一次完整的输入与生成</a><a href="#bpe-learning">看合并规则从哪来</a></div>
+      <div class="reading-links"><a href="index.html#first-text-tokens">回到一次完整的输入与生成</a><a href="inference-engine.html#kv-prefix-tail">匹配的 token 怎样按块复用</a><a href="#bpe-learning">看合并规则从哪来</a></div>
       <div class="tokenizer-principles">
         <article>
           <span>BPE</span>

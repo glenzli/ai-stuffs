@@ -12,7 +12,10 @@
         </div>
       </div>
 
-      <div class="prose book-prose"><p>只送一道题 <code>BOS A B C SEP</code>，输入就有一条序列、五个位置。查表先得到五行、每行 <code>d</code> 个数，张量形状是 <code>[1, 5, d]</code>。第二行是 <code>A</code>，这一行最多能读到开头和自身。第五行是 <code>SEP</code>，它能读到题目里所有符号。答案还没送进来。</p></div>
+      <div class="prose book-prose">
+        <p>只送一道题 <code>BOS A B C SEP</code>，输入就有一条序列、五个位置。图中 <code>B</code> 数的是一次送进来的序列，<code>T</code> 数的是每条序列里的位置，所以这次的 ID 形状是 <code>[1, 5]</code>。若一起送两道同样长的题，就变成 <code>[2, 5]</code>。查完向量表后，每个位置都有一行 <code>d</code> 个数。沿用首页每行 4 个数的画法，一道题就得到 <code>[1, 5, 4]</code>。</p>
+        <p>第二行是 <code>A</code>，它最多能读到开头和自身。第五行是 <code>SEP</code>，它能读到题目里所有符号，答案还没送进来。</p>
+      </div>
 
       <div class="arch-stack-diagram">
         <div><span>INPUT</span><strong>token IDs</strong><code>[B, T]</code></div>
@@ -27,6 +30,7 @@
         <i aria-hidden="true">→</i>
         <div><span>OUTPUT</span><strong>logits</strong><code>[B, T, V]</code></div>
       </div>
+      <p class="figure-caption">这里的 <code>V</code> 是词表项数。反转任务有 8 项，所以每个位置最后得到 8 个词表分数。<code>L</code> 是层数。两层时，第一层更新五行，再把这五行一起交给第二层。</p>
 
       <div class="block-preview">
         <div class="residual-line">residual stream / 残差主干</div>

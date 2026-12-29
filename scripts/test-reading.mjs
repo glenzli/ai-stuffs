@@ -91,7 +91,7 @@ test("model evaluation starts with a release decision before the general tools",
     const [main] = walk(built.get(prefix + "model-evaluation.html"), node => node.tagName === "main");
     assert.equal(text(walk(main, node => node.tagName === "h1")[0]).trim(), title);
     const sectionIds = walk(main, node => node.tagName === "h2" && attrs(node).id).map(node => attrs(node).id);
-    assert.deepEqual(sectionIds.slice(0, 4), ["release-decision", "slice-title", "reliability-title", "gate-title"]);
+    assert.deepEqual(sectionIds.slice(0, 5), ["release-decision", "slice-title", "reliability-title", "gate-title", "post-release-score"]);
     for (const id of ["metric-title", "zero-failure-bound", "split-overlap", "rubric-rewards"]) {
       assert.ok(hasAncestor(byId(main, id), node => node.tagName === "details" && !("open" in attrs(node))), id);
     }
@@ -101,7 +101,7 @@ test("model evaluation starts with a release decision before the general tools",
 test("the reading examples come before the tools that extend them", () => {
   const chapters = [
     ["index.html", ["hero-model-title", "pipeline-title", "anchor-title", "first-text-tokens"]],
-    ["data-tokenizer.html", ["tokenizer-title", "text-byte-merges", "bpe-learning", "pipeline-title"]],
+    ["data-tokenizer.html", ["tokenizer-title", "text-byte-merges", "token-prefix-reuse", "bpe-learning", "pipeline-title"]],
     ["training.html", ["packet-title", "gradient-title", "route-title", "signal-title"]],
     ["engineering.html", ["budget-title", "memory-title", "parallel-title", "cockpit-title"]],
     ["representation.html", ["onehot-title", "geometry-title", "picker-title", "timeline-title"]],

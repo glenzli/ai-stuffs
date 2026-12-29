@@ -102,6 +102,32 @@
       <div class="reading-links"><a href="#release-decision">用区间和时延作出发布判断</a><a href="#zero-failure-bound">根据目标失败率算所需样本量</a></div>
     </section>
 
+    <section class="section" aria-labelledby="post-release-score">
+      <div class="section-heading"><h2 id="post-release-score">上线后，怎么突然掉分了？</h2></div>
+      <div class="prose book-prose">
+        <p>新版本过了发布门槛，但上线后的总正确率从 84% 掉到 72%。用一组构造数据看看这是怎么发生的。上线前后各判了 100 条请求，两轮的判分规则相同。请求只有两类，短问答和长文档。先把每组答对了几条摆出来。</p>
+      </div>
+      <div class="compare-wrap" role="region" aria-label="上线前后的分组正确数与固定比例得分" tabindex="0">
+        <table class="deep-table">
+          <thead><tr><th scope="col">情况</th><th scope="col">短问答（答对／请求）</th><th scope="col">长文档（答对／请求）</th><th scope="col">按当时比例</th><th scope="col">按上线前比例</th></tr></thead>
+          <tbody>
+            <tr data-release-window="baseline"><th scope="row">上线前</th><td>72/80</td><td>12/20</td><td>84%</td><td>84%</td></tr>
+            <tr data-release-window="traffic-mix"><th scope="row">上线后长文档增多</th><td>36/40</td><td>36/60</td><td>72%</td><td>84%</td></tr>
+            <tr data-release-window="long-drop"><th scope="row">如果长文档也答得更差</th><td>36/40</td><td>30/60</td><td>66%</td><td>82%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="prose book-prose">
+        <p>看前两行。短问答的正确率都是 90%，长文档都是 60%。上线后，正确率较低的长文档从每百条 20 条增加到 60 条，拉低了总分。把上线后的两组正确率按上线前的 80% 和 20% 再加权一次，得出 <code>0.8 × 90% + 0.2 × 60% = 84%</code>。在这组数据里，掉的 12 个百分点都来自请求比例变化。</p>
+        <p>再看最后一行。请求比例还是 40% 和 60%，但长文档的正确率降到了 50%。套回上线前的比例，总分还是从 84% 降到 82%。这时就该打开长文档的逐题结果。要确认是版本更新造成的，拿同一批请求让新旧版本各答一次，用同一套规则评分，并检查每组的样本量。</p>
+        <details class="guide-reference">
+          <summary>复算各组正确率和固定比例得分</summary>
+          <p>在仓库根目录执行。脚本用表中三组固定计数，以分数精确计算原始总分和重加权后的总分。</p>
+          <pre class="decision-code"><code>python3 -B docs/evidence/release-decision/check.py</code></pre>
+        </details>
+      </div>
+    </section>
+
 <details class="guide-resources">
   <summary>指标怎么选，样本要多少</summary>
     <section class="section compact" aria-labelledby="metric-title">

@@ -66,7 +66,8 @@ loss = CE(logits.reshape(-1, V),
       </div>
 
       <div class="prose book-prose">
-        <p>先只算 <code>SEP</code> 这一格。假设模型给正确答案 <code>C</code> 的概率是 <code>1/4</code>，这一格的交叉熵就是 <code>−ln(1/4) ≈ 1.386</code>。如果把 <code>C</code> 的概率提高到 <code>1/2</code>，同一格的损失会降到约 <code>0.693</code>。要知道怎样改模型，我们先看损失对输出分数的导数。这里 <code>z</code> 是 logits，<code>p</code> 是 softmax 概率，<code>y</code> 在正确类别取 1、其余取 0。</p>
+        <p>先只算 <code>SEP</code> 这一格。假设模型给正确答案 <code>C</code> 的概率是 <code>1/4</code>，这一格的交叉熵就是 <code>−ln(1/4) ≈ 1.386</code>。如果把 <code>C</code> 的概率提高到 <code>1/2</code>，同一格的损失会降到约 <code>0.693</code>。</p>
+        <p>现在只把 <code>C</code> 的原始分数提高 <code data-runtime-readout="gradient-logit-step">0.01</code>，其余分数照旧。对整排分数重做 softmax，再取正确项概率的负对数，损失约减少 <code data-runtime-readout="gradient-checked-drop">0.0075</code>。导数就是用来估计这种小改动的。式里的 <code>ℒ</code> 是这格的损失，<code>z</code> 是整排原始分数，<code>p</code> 是换算后的概率。<code>y</code> 标出正确项，给 <code>C</code> 填 1，其他候选都填 0。</p>
         <div class="math-display" data-math>\frac{\partial\mathcal L}{\partial z}=p-y</div>
         <p>在 <code>p(C) = 1/4</code> 时，<code>C</code> 的导数是 <code>−3/4</code>。若某个错误候选也拿到 <code>1/4</code> 的概率，它的导数就是 <code>+1/4</code>。只看这一格，抬高前者的分数或压低后者的分数，都能在局部降低损失。对完整词表做 softmax 时，这个式子同时给出所有候选的导数。</p>
         <p>分数是用输出头从隐藏状态算出来的。反向传播沿计算图应用链式法则，从输出头传回各层，最后到查表得到的输入向量。反转样本里 <code>A</code> 在题目和答案各出现一次，所以算整条样本的损失时，两处查表的梯度要加回同一行。</p>

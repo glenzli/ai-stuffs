@@ -126,6 +126,15 @@ for (const path of pages) {
         href: new URL(link.href).pathname.slice(1),
         current: link.getAttribute("aria-current") === "page",
       }));
+      const groupLabel = group => group?.querySelector(":scope > summary")?.textContent.replace(/\\s+/g, " ").trim() ?? "";
+      const sections = [...document.querySelectorAll("main h2[id]")]
+        .filter(heading => !heading.closest("#page-evidence"))
+        .map(heading => [heading.id, groupLabel(heading.closest("details.guide-resources"))]);
+      const bodySections = sections.filter(([, label]) => !label);
+      const expectedToc = [...bodySections, ...sections.filter(([, label]) => label)];
+      const actualToc = [...document.querySelectorAll("[data-toc-links] a")].map(link => [
+        decodeURIComponent(link.hash.slice(1)), groupLabel(link.closest(".wiki-toc-group")),
+      ]);
       return {
         ids: [...document.querySelectorAll('[id]')].map(el => el.id),
         localLinks: [...document.querySelectorAll('a[href]')].flatMap(el => {
@@ -139,8 +148,9 @@ for (const path of pages) {
         }),
         sourceCount: document.querySelectorAll('.page-evidence a[href^="https:"]').length,
         libraryMenus: [libraryLinks(".wiki-library"), libraryLinks(".wiki-library-dialog")],
-        tocCount: document.querySelectorAll('[data-toc-links] a').length,
-        headingCount: document.querySelectorAll('main h2[id]').length,
+        tocMatches: JSON.stringify(actualToc) === JSON.stringify(expectedToc),
+        tocBodyCount: Number(document.querySelector("[data-toc-count]").textContent.trim().split(" ")[0]),
+        expectedBodyCount: bodySections.length,
         brokenImages: [...document.images].filter(img => img.complete && !img.naturalWidth).map(img => img.src),
         mainOverflow: document.querySelector('main').scrollWidth > document.querySelector('main').clientWidth + 2 || document.querySelector('main').getBoundingClientRect().right > innerWidth + 1,
         mathCount: document.querySelectorAll('[data-math]').length,
@@ -173,7 +183,7 @@ for (const path of pages) {
       issues.push(prefix + "library coverage/current page mismatch");
     }
   }
-  if (data.tocCount !== data.headingCount) issues.push(prefix + "TOC headings mismatch");
+  if (!data.tocMatches || data.tocBodyCount !== data.expectedBodyCount) issues.push(prefix + "TOC headings or disclosure groups mismatch");
   if (data.lang !== (language === "zh" ? "zh-CN" : "en")) issues.push(prefix + `lang=${data.lang}`);
   if (data.h1Count !== 1) issues.push(prefix + `h1 count=${data.h1Count}`);
   if (data.duplicateIds.length) issues.push(prefix + `duplicate ids=${data.duplicateIds.join(",")}`);

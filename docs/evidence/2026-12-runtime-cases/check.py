@@ -5,8 +5,9 @@ from decimal import Decimal
 from fractions import Fraction
 import hashlib
 from html.parser import HTMLParser
+from itertools import takewhile
 import json
-from math import exp, fsum
+from math import exp, expm1, fsum, log1p
 from pathlib import Path
 
 
@@ -178,6 +179,23 @@ def token_trace(case):
     }
 
 
+def token_prefix_reuse(case):
+    prompts = [*case["prefix_prompts"], case["request"]]
+    bos = case["tokenizer_special"]["bos"]
+    single, pair, full = ([bos, *encode(prompt, case)[0]] for prompt in prompts)
+
+    def matched_prefix(left, right):
+        return [old for old, _ in takewhile(lambda pair: pair[0] == pair[1], zip(left, right))]
+
+    return {
+        "prefix-single": str(single),
+        "prefix-pair": str(pair),
+        "prefix-full": str(full),
+        "prefix-single-to-pair": str(matched_prefix(single, pair)),
+        "prefix-pair-to-full": str(matched_prefix(pair, full)),
+    }
+
+
 def shifted_packet(case):
     symbols = case["symbols"]
     prefix = [symbols["BOS"], *(symbols[name] for name in case["problem"]), symbols["SEP"]]
@@ -185,11 +203,25 @@ def shifted_packet(case):
     sequence = prefix + answer
     labels = sequence[1:]
     labels[:len(prefix) - 1] = [case["ignore_index"]] * (len(prefix) - 1)
-    return {"shift-packet": {
-        "input_ids": sequence[:-1],
-        "attention_mask": [1] * len(labels),
-        "labels": labels,
-    }}
+    return {
+        "embedding-shape-demo": f'{len(symbols)} × {case["embedding_illustration_width"]}',
+        "shift-packet": {
+            "input_ids": sequence[:-1],
+            "attention_mask": [1] * len(labels),
+            "labels": labels,
+        },
+    }
+
+
+def correct_logit_probe(case):
+    probability = Fraction(case["correct_probability"])
+    step = Fraction(case["score_step"])
+    # Raising just the correct score rescales its share of the original softmax denominator.
+    loss_drop = float(step) - log1p(float(probability) * expm1(float(step)))
+    return {
+        "gradient-logit-step": decimal(step),
+        "gradient-checked-drop": f"{loss_drop:.4f}",
+    }
 
 
 class MarkedReadouts(HTMLParser):
@@ -263,6 +295,7 @@ def main():
     results = (
         panpipe(inputs["pan"]) | async_rl(inputs["queue"]) | context_bookmark(inputs["bookmark"])
         | basil_depth(inputs["basil"]) | token_trace(inputs["token"]) | shifted_packet(inputs["shift"])
+        | token_prefix_reuse(inputs["token"]) | correct_logit_probe(inputs["gradient_probe"])
     )
     if results != inputs["expected"]:
         raise ValueError(f"Expected {inputs['expected']}, got {results}")

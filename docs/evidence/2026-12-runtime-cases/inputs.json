@@ -133,6 +133,7 @@
   "token": {
     "request": "模型训练",
     "with_space": "模型 训练",
+    "prefix_prompts": ["模", "模型"],
     "tokenizer_schema": "train-only-byte-bpe-v1",
     "tokenizer_special": {
       "pad": 0,
@@ -298,7 +299,12 @@
       "B",
       "C"
     ],
-    "ignore_index": -100
+    "ignore_index": -100,
+    "embedding_illustration_width": 4
+  },
+  "gradient_probe": {
+    "correct_probability": "1/4",
+    "score_step": "0.01"
   },
   "expected": {
     "pan-skewed-slot": "16",
@@ -333,6 +339,14 @@
     "token-utf8": "E6 A8 A1 E5 9E 8B E8 AE AD E7 BB 83",
     "token-cross-merge": "325, 232 → 379",
     "token-spaced-ids": "379, 380, 35, 329",
+    "prefix-single": "[1, 325]",
+    "prefix-pair": "[1, 379, 380]",
+    "prefix-full": "[1, 379, 380, 329]",
+    "prefix-single-to-pair": "[1]",
+    "prefix-pair-to-full": "[1, 379, 380]",
+    "embedding-shape-demo": "8 × 4",
+    "gradient-logit-step": "0.01",
+    "gradient-checked-drop": "0.0075",
     "shift-packet": {
       "input_ids": [
         1,

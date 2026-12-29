@@ -24,7 +24,7 @@ const checks = [
   ["scripts/check-zero-failure.py", "model-evaluation", "zero-design zero-n"],
   ["docs/evidence/eval-budget/check.py", "paired-evaluation", "pe-budget"],
   ["docs/evidence/pass-at-k/check.py", "model-evaluation", "pass-case pass-order"],
-  ["docs/evidence/release-decision/check.py", "model-evaluation", "release-case release-retrieval"],
+  ["docs/evidence/release-decision/check.py", "model-evaluation", "release-case release-window release-retrieval"],
   ["docs/evidence/conformal-coverage/check.py", "uncertainty-calibration", "conformal-case"],
   ["scripts/check-elastic-resume.py", "training-systems-deep", "resume-arm", frameworkPython],
   ["docs/evidence/checkpoint-placement/check.py", "activation-checkpointing", "checkpoint-plan"],

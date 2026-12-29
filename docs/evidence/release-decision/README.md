@@ -10,4 +10,12 @@ python3 -B docs/evidence/release-decision/check.py
 
 教学用时延记录包含 20 个同协议请求。按最近秩读取第 19 个 TTFT，再与 200 ms 的轨迹预算比较。脚本另核对区间端点、预算端点与时延缺失的判定。固定轨迹的经验分位数只说明该批请求的表现。
 
+## 上线后的掉分 / After launch
+
+三份构造记录各含 100 条请求。脚本先按各自的请求比例算正确率，再用上线前 80% 短问答、20% 长文档的比例重算。从 84% 到 72% 的表面落差在固定比例下消失。如果长文档正确率也降到 50%，固定比例得分会降到 82%。同一条验收命令会检查两版页面的表格。
+
+Each constructed record contains 100 requests. The checker computes accuracy with each record's own request mix, then with the pre-release mix of 80% short answers and 20% long-document questions. The apparent drop from 84% to 72% disappears at the fixed mix. If long-document accuracy also falls to 50%, the fixed-mix score drops to 82%. The offline acceptance command checks the table in both editions.
+
+## 归档检索对照
+
 最后读取检索归档的 [Flat 对比 RRF 指定证据命中逐题 JSON](../../../artifacts/evidence-audit-20261029034521Z/retrieval-comparison/retrieval-comparison/paired-test-flat-hit_at_10.json)。核对 SHA-256，再计算问题数、来源组、旧新命中数与差值。此归档是固定测试题的探索性结果，发布验收还需要在候选冻结后的独立评估和同负载资源证据。

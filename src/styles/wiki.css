@@ -138,9 +138,13 @@ body * { letter-spacing: 0; }
 .wiki-breadcrumb a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .wiki-evidence-link { display: inline-flex; align-items: center; min-height: 32px; color: var(--ink-soft); font-size: 12px; text-underline-offset: 3px; }
 .wiki-toc[open] { flex: 1 0 100%; }
-.wiki-toc summary { width: max-content; margin-inline-start: auto; line-height: 32px; cursor: pointer; color: var(--ink-soft); font-size: 12px; }
-.wiki-toc summary span { margin-inline-start: 4px; color: var(--ink-faint); font: 10px var(--mono); }
-.wiki-toc nav { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px 24px; padding: 4px 0 8px; }
+.wiki-toc > summary { width: max-content; margin-inline-start: auto; line-height: 32px; cursor: pointer; color: var(--ink-soft); font-size: 12px; }
+.wiki-toc > summary span { margin-inline-start: 4px; color: var(--ink-faint); font: 10px var(--mono); }
+.wiki-toc nav, .wiki-toc-group-links { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px 24px; }
+.wiki-toc nav { max-block-size: min(52vh, 23rem); overflow-y: auto; padding: 4px 2px 8px; align-items: start; }
+.wiki-toc-group { grid-column: 1 / -1; min-width: 0; border-top: 1px solid var(--line); }
+.wiki-toc-group > summary { padding: 7px 0 0; color: var(--ink-soft); font-size: 12px; cursor: pointer; overflow-wrap: anywhere; }
+.wiki-toc-group-links { padding: 8px 0 4px 13px; }
 .wiki-toc a { text-decoration: none; font-size: 12px; color: var(--ink-soft); overflow-wrap: anywhere; }
 .wiki-toc a:hover, .wiki-toc a[data-current] { color: var(--accent); }
 main :where(pre, .compare-wrap) {
@@ -266,7 +270,7 @@ html[lang="en"] .lesson-row {
   .section, .section.compact { margin: 22px 0 30px; padding-top: 22px; }
   .wiki-reading-bar { column-gap: 10px; }
   .wiki-breadcrumb { flex: 1 0 100%; }
-  .wiki-toc nav { grid-template-columns: 1fr; }
+  .wiki-toc nav, .wiki-toc-group-links { grid-template-columns: minmax(0,1fr); }
   .wiki-library-dialog > nav { grid-template-columns: 1fr; }
   .home-hero h1 { font-size: 34px; }
   .section .run-lifecycle { grid-template-columns: 1fr 1fr; }

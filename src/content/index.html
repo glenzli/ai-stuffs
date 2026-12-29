@@ -35,7 +35,7 @@
             <div class="matrix-row is-muted"><span>…</span><i>…</i><i>…</i><i>…</i><i>…</i></div>
           </div>
         </div>
-        <p class="figure-caption">词表用 4 指代 A，模型就取表里编号为 4 的那一行。这样一行可以随训练改变的数叫输入嵌入（embedding）。图中四个数只示意这种查法。</p>
+        <p class="figure-caption">图里的 E 是整张表。<code>V × d</code> 表示词表有 V 项，每项用一行 d 个数来表示。这个反转词表有 8 项，图中每行画 4 个数，示意表的形状就是 <code data-runtime-readout="embedding-shape-demo">8 × 4</code>。A 的编号是 4，<code>E[4]</code> 就取编号为 4 的那一行，作为这个位置的输入向量 x。这一行叫输入嵌入（embedding），训练会更新它。</p>
 
         <div class="model-equation" aria-label="Embedding 查表公式">
           <span>离散输入</span>

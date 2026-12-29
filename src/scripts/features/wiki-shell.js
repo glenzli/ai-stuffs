@@ -1,5 +1,82 @@
 import { $, $$ } from "../core.js";
 
+function isPlainClick(event) {
+  return !event.defaultPrevented && event.button === 0
+    && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+}
+
+function openContainingDetails(target) {
+  const nearest = target.closest("details:not([open])");
+  for (let details = nearest; details; details = details.parentElement?.closest("details:not([open])")) {
+    details.open = true;
+  }
+  return nearest !== null;
+}
+
+function revealFragment() {
+  let id;
+  try {
+    id = decodeURIComponent(location.hash.slice(1));
+  } catch {
+    return;
+  }
+  const target = document.getElementById(id);
+  if (target?.closest("main") && openContainingDetails(target)) target.scrollIntoView();
+}
+
+function initPageToc(english) {
+  const toc = $("[data-wiki-toc]");
+  const headings = $$("main h2[id]").filter(heading => !heading.closest("#page-evidence"));
+  if (!toc || !headings.length) return;
+
+  const label = node => node.textContent.replace(/\s+/g, " ").trim();
+  const bodyLinks = [];
+  const groups = new Map();
+  const links = new Map();
+  for (const heading of headings) {
+    const link = document.createElement("a");
+    link.href = `#${heading.id}`;
+    link.textContent = label(heading);
+    link.addEventListener("click", event => {
+      if (!isPlainClick(event)) return;
+      openContainingDetails(heading);
+      heading.tabIndex = -1;
+      toc.open = false;
+    });
+    links.set(heading, link);
+
+    const disclosure = heading.closest("details.guide-resources");
+    if (!disclosure) {
+      bodyLinks.push(link);
+      continue;
+    }
+    if (!groups.has(disclosure)) {
+      const group = document.createElement("details");
+      group.className = "wiki-toc-group";
+      const summary = document.createElement("summary");
+      summary.textContent = label($(":scope > summary", disclosure) ?? heading);
+      const entries = document.createElement("div");
+      entries.className = "wiki-toc-group-links";
+      group.append(summary, entries);
+      groups.set(disclosure, { group, entries });
+    }
+    groups.get(disclosure).entries.append(link);
+  }
+
+  $("[data-toc-count]", toc).textContent = bodyLinks.length
+    ? (english ? String(bodyLinks.length) : `${bodyLinks.length} 节`)
+    : "";
+  $("[data-toc-links]", toc).replaceChildren(...bodyLinks, ...Array.from(groups.values(), item => item.group));
+  toc.hidden = false;
+
+  const observer = new IntersectionObserver(entries => {
+    const current = entries.find(entry => entry.isIntersecting)?.target;
+    if (!current) return;
+    for (const [heading, link] of links) link.toggleAttribute("data-current", heading === current);
+  }, { rootMargin: "-15% 0px -65% 0px" });
+  headings.forEach(heading => observer.observe(heading));
+}
+
 export function initWikiShell(sectionTitles) {
   let findSearchResults;
   let loading = false;
@@ -60,6 +137,9 @@ export function initWikiShell(sectionTitles) {
   });
   $("[data-open-library]").addEventListener("click", () => libraryDialog.showModal());
   search.addEventListener("input", renderSearch);
+  results.addEventListener("click", event => {
+    if (event.target.closest?.("a") && isPlainClick(event)) searchDialog.close("navigate");
+  });
   [searchDialog, libraryDialog].forEach(dialog => {
     $("[data-close-dialog]", dialog).addEventListener("click", () => dialog.close());
     dialog.addEventListener("keydown", event => {
@@ -69,6 +149,10 @@ export function initWikiShell(sectionTitles) {
       }
     });
     dialog.addEventListener("close", () => {
+      if (dialog.returnValue === "navigate") {
+        dialog.returnValue = "";
+        return;
+      }
       $(dialog === searchDialog ? "[data-open-search]" : "[data-open-library]").focus({ preventScroll: true });
     });
     dialog.addEventListener("click", event => {
@@ -84,24 +168,9 @@ export function initWikiShell(sectionTitles) {
     if (relativeTop > library.clientHeight - 60) library.scrollTop = relativeTop - library.clientHeight / 2;
   }
 
-  const headings = $$("main h2[id]");
-  const toc = $("[data-wiki-toc]");
-  if (headings.length) {
-    toc.hidden = false;
-    $("[data-toc-count]").textContent = english ? String(headings.length) : `${headings.length} 节`;
-    const links = headings.map(heading => {
-      const link = document.createElement("a");
-      link.href = `#${heading.id}`;
-      link.textContent = heading.textContent.replace(/\s+/g, " ").trim();
-      return link;
-    });
-    $("[data-toc-links]").replaceChildren(...links);
-    const observer = new IntersectionObserver(entries => {
-      const current = entries.find(entry => entry.isIntersecting)?.target;
-      if (current) links.forEach(link => link.toggleAttribute("data-current", link.hash === `#${current.id}`));
-    }, { rootMargin: "-15% 0px -65% 0px" });
-    headings.forEach(heading => observer.observe(heading));
-  }
+  initPageToc(english);
+  revealFragment();
+  window.addEventListener("hashchange", revealFragment);
 
   const scrollRegions = new Set();
   // Some feature modules populate their table after the shared shell starts.
