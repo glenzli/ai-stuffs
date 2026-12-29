@@ -308,12 +308,17 @@
   },
   "stream_stop": {
     "marker": "目标",
-    "alternative_marker": "目前"
+    "alternative_marker": "目前",
+    "length_limits": [1, 2]
   },
   "vocab_growth": {
     "old_logits": [0, 0],
     "new_logit": 0,
     "target_index": 0
+  },
+  "byte_loss_demo": {
+    "archive": "1/4",
+    "bytes": "1/2"
   },
   "expected": {
     "pan-skewed-slot": "16",
@@ -371,12 +376,39 @@
     "stop-hit-token": "332",
     "stop-alt-send-token": "332",
     "stop-alt-send": "\"目标\"",
+    "stream-limit-1": "1",
+    "stream-limit-1-ids": "287",
+    "stream-limit-1-bytes": "E7 9B",
+    "stream-limit-1-pending": "\"\"",
+    "stream-limit-1-visible": "\"\"",
+    "stream-limit-2": "2",
+    "stream-limit-2-ids": "287, 177",
+    "stream-limit-2-bytes": "—",
+    "stream-limit-2-pending": "\"目\"",
+    "stream-limit-2-visible": "\"目\"",
     "vocab-old-logits": "[0, 0]",
     "vocab-old-prob": "0.5000",
     "vocab-old-loss": "0.6931",
     "vocab-new-logits": "[0, 0, 0]",
     "vocab-new-prob": "0.3333",
     "vocab-new-loss": "1.0986",
+    "init-vocab-size": "387",
+    "init-mean-bound": "0.25773%",
+    "init-zero-score": "0.00000",
+    "init-zero-mass": "0.00675%",
+    "init-mean-score": "-0.98054",
+    "init-mean-mass": "0.00253%",
+    "init-copy-score": "7.55812",
+    "init-copy-mass": "11.44875%",
+    "byte-loss-bytes": "12",
+    "byte-loss-archive-tokens": "3",
+    "byte-loss-archive-bits-token": "2",
+    "byte-loss-archive-bits": "6",
+    "byte-loss-archive-bpb": "0.5",
+    "byte-loss-bytes-tokens": "12",
+    "byte-loss-bytes-bits-token": "1",
+    "byte-loss-bytes-bits": "12",
+    "byte-loss-bytes-bpb": "1",
     "shift-packet": {
       "input_ids": [
         1,

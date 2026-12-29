@@ -7,8 +7,9 @@ import hashlib
 from html.parser import HTMLParser
 from itertools import takewhile
 import json
-from math import exp, expm1, fsum, log, log1p
+from math import exp, expm1, fsum, log, log1p, log2
 from pathlib import Path
+from typing import NamedTuple
 
 
 PAGES = (
@@ -20,6 +21,7 @@ PAGES = (
     "data-tokenizer.html",
     "decoding-algorithms.html",
     "training.html",
+    "model-evaluation.html",
 )
 
 
@@ -197,6 +199,16 @@ def token_prefix_reuse(case):
     }
 
 
+class StopStep(NamedTuple):
+    token: int
+    payload: bytes
+    incomplete_bytes: bytes
+    decoded: str
+    pending: str
+    sent: str
+    matched: bool
+
+
 def stop_trace(pieces, ids, marker):
     """Replay a stream that strips its stop string and leaves sent text in place."""
     decoder = codecs.getincrementaldecoder("utf-8")()
@@ -204,17 +216,18 @@ def stop_trace(pieces, ids, marker):
     for token in ids:
         payload = pieces[token]
         decoded = decoder.decode(payload, final=False)
+        incomplete_bytes, _ = decoder.getstate()
         candidate = pending + decoded
         before, match, _ = candidate.partition(marker)
         if match:
-            yield token, payload, decoded, "", before, True
+            yield StopStep(token, payload, incomplete_bytes, decoded, "", before, True)
             return
 
         longest = min(len(marker) - 1, len(candidate))
         overlap = next((size for size in range(longest, 0, -1) if candidate.endswith(marker[:size])), 0)
         boundary = len(candidate) - overlap
         pending = candidate[boundary:]
-        yield token, payload, decoded, pending, candidate[:boundary], False
+        yield StopStep(token, payload, incomplete_bytes, decoded, pending, candidate[:boundary], False)
 
 
 def streaming_stop(case, policy):
@@ -222,18 +235,31 @@ def streaming_stop(case, policy):
     ids = case["first_generated_ids"]
     readouts = {}
     steps = stop_trace(pieces, ids, policy["marker"])
-    for step, (token, payload, decoded, pending, sent, matched) in enumerate(steps, 1):
-        readouts[f"stop-token-{step}"] = f"{token} · {payload.hex(' ').upper()}"
-        readouts[f"stop-decoded-{step}"] = json.dumps(decoded, ensure_ascii=False)
-        readouts[f"stop-pending-{step}"] = json.dumps(pending, ensure_ascii=False)
-        readouts[f"stop-sent-{step}"] = json.dumps(sent, ensure_ascii=False)
-        if matched:
-            readouts["stop-hit-token"] = str(token)
+    for index, step in enumerate(steps, 1):
+        readouts[f"stop-token-{index}"] = f"{step.token} · {step.payload.hex(' ').upper()}"
+        readouts[f"stop-decoded-{index}"] = json.dumps(step.decoded, ensure_ascii=False)
+        readouts[f"stop-pending-{index}"] = json.dumps(step.pending, ensure_ascii=False)
+        readouts[f"stop-sent-{index}"] = json.dumps(step.sent, ensure_ascii=False)
+        if step.matched:
+            readouts["stop-hit-token"] = str(step.token)
 
     alternative = stop_trace(pieces, ids, policy["alternative_marker"])
-    send_token, text = next((token, sent) for token, _, _, _, sent, _ in alternative if sent)
-    readouts["stop-alt-send-token"] = str(send_token)
-    readouts["stop-alt-send"] = json.dumps(text, ensure_ascii=False)
+    first_send = next(step for step in alternative if step.sent)
+    readouts["stop-alt-send-token"] = str(first_send.token)
+    readouts["stop-alt-send"] = json.dumps(first_send.sent, ensure_ascii=False)
+
+    for limit in policy["length_limits"]:
+        capped = list(stop_trace(pieces, ids[:limit], policy["marker"]))
+        if not capped or len(capped) != limit or capped[-1].matched:
+            raise ValueError("The capped examples must reach their length limit before matching the stop string")
+        last = capped[-1]
+        # At the length cap, send held text and leave incomplete UTF-8 bytes out of the stream.
+        visible = "".join(step.sent for step in capped) + last.pending
+        readouts[f"stream-limit-{limit}"] = str(limit)
+        readouts[f"stream-limit-{limit}-ids"] = ", ".join(str(step.token) for step in capped)
+        readouts[f"stream-limit-{limit}-bytes"] = last.incomplete_bytes.hex(" ").upper() or "—"
+        readouts[f"stream-limit-{limit}-pending"] = json.dumps(last.pending, ensure_ascii=False)
+        readouts[f"stream-limit-{limit}-visible"] = json.dumps(visible, ensure_ascii=False)
     return readouts
 
 
@@ -278,6 +304,38 @@ def vocabulary_growth(case):
         readouts[f"vocab-{label}-logits"] = json.dumps(logits)
         readouts[f"vocab-{label}-prob"] = f"{probability:.4f}"
         readouts[f"vocab-{label}-loss"] = f"{loss:.4f}"
+    return readouts
+
+
+def vocabulary_initialization(case):
+    scores = case["first_logits"]
+    count = len(scores)
+    peak = max(scores)
+    old_weight = fsum(exp(score - peak) for score in scores)
+    mean = fsum(scores) / count
+    readouts = {
+        "init-vocab-size": str(count),
+        "init-mean-bound": f"{1 / (count + 1):.5%}",
+    }
+    for label, score in (("zero", 0), ("mean", mean), ("copy", peak)):
+        weight = exp(score - peak)
+        readouts[f"init-{label}-score"] = f"{score:.5f}"
+        readouts[f"init-{label}-mass"] = f"{weight / (old_weight + weight):.5%}"
+    return readouts
+
+
+def byte_normalized_loss(case, exercise):
+    byte_count = len(case["request"].encode("utf-8"))
+    archived_ids, _ = encode(case["request"], case)
+    readouts = {"byte-loss-bytes": str(byte_count)}
+    for label, token_count in (("archive", len(archived_ids)), ("bytes", byte_count)):
+        probability = Fraction(exercise[label])
+        bits_per_token = -log2(probability)
+        bits = bits_per_token * token_count
+        readouts[f"byte-loss-{label}-tokens"] = str(token_count)
+        readouts[f"byte-loss-{label}-bits-token"] = f"{bits_per_token:g}"
+        readouts[f"byte-loss-{label}-bits"] = f"{bits:g}"
+        readouts[f"byte-loss-{label}-bpb"] = f"{bits / byte_count:g}"
     return readouts
 
 
@@ -354,6 +412,7 @@ def main():
         | basil_depth(inputs["basil"]) | token_trace(inputs["token"]) | shifted_packet(inputs["shift"])
         | token_prefix_reuse(inputs["token"]) | correct_logit_probe(inputs["gradient_probe"])
         | streaming_stop(inputs["token"], inputs["stream_stop"]) | vocabulary_growth(inputs["vocab_growth"])
+        | vocabulary_initialization(inputs["token"]) | byte_normalized_loss(inputs["token"], inputs["byte_loss_demo"])
     )
     if results != inputs["expected"]:
         raise ValueError(f"Expected {inputs['expected']}, got {results}")

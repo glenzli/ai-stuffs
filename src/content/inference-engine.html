@@ -16,14 +16,14 @@
         <p>把 <code>BOS A B C SEP</code> 的五个位置一起送进模型。同一层内，它们可以并行计算，注意力仍遵守因果掩码。每层留下五个位置的 K/V，最后一层的结果经过输出头，从 <code>SEP</code> 位置的 logits 里挑出第一个答案。假设这次选到了 <code>C</code>，它已经可以发给用户，缓存仍只有五个位置。</p>
         <p>等下一次 forward 把刚选出的 <code>C</code> 读进去，模型才会为它逐层算 Q/K/V、读取历史 KV，并把它的 K/V 追加到第六个位置。然后根据这一位置的分数选出 <code>B</code>。题目里也有一个 <code>C</code>，但两处位置和可见的前文不同，各自的缓存内容也可能不同。</p>
         <p>为什么历史缓存留 K 和 V？第六格用自己的 Q 问前五格，先跟它们的 K 算权重，再读它们的 V。前五格各自的 Q 已经在 prefill 时完成了那一格的读取。因果掩码使后来写出的 C 不会改动那些旧位置的前向结果，所以相同模型、位置与前缀下，可以继续用当时留下的 K 和 V。</p>
-        <p>接着用同样的方式选出 <code>A</code> 和 <code>EOS</code>。一旦选中 <code>EOS</code> 就停，结束符本身没再经过 forward。这条轨迹处理了八个位置，选出了三个内容符号和一个结束符。从客户端计时，发出请求到收到第一个符号的时间是 TTFT。之后的出字间隔能看出回答写得是否平稳。</p>
-        <p>反转任务一个内容 ID 就能显示一个字母。文字服务还要把新 ID 还原成字节，有时几个 token 才拼出一个完整的字，网络也可能把多个 token 合在一包发出。读时延日志时，先看记录的是模型选出第一个 ID，还是客户端收到第一段可显示文字。<a href="index.html#first-text-tokens">回看「目」是怎样拼出来的</a></p>
+        <p>接着用同样的方式选出 <code>A</code> 和 <code>EOS</code>。一旦选中 <code>EOS</code> 就停，结束符本身没再经过 forward。这条轨迹处理了八个位置，选出了三个内容符号和一个结束符。按客户端收到文字的时刻计，发出请求到收到 <code>C</code> 是首段等待时间（TTFT）。后面有 <code>C → B</code> 和 <code>B → A</code> 两段间隔（ITL）。这次每段对应一个新 token，两段平均就是每个后续 token 的时长（TPOT）。</p>
+        <p>反转任务一个内容 ID 就能显示一个字母。文字服务还要把 ID 还原成字节，有时几个 token 才拼出一个完整的字。服务端也可能把多个 token 放进同一条流式消息。读日志时要先确定时间戳来自引擎选中 ID，还是客户端收到可显示文字。<a href="decoding-algorithms.html#stream-finish">看同一条归档输出提早结束时，客户端何时能看到「目」</a></p>
       </div>
 
       <div class="latency-strip">
-        <div><span>TTFT</span><strong>排队 + prefill + 首个 token</strong></div>
-        <div><span>TPOT / ITL</span><strong>ITL 是相邻输出的间隔，TPOT 是这些间隔的平均值</strong></div>
-        <div><span>总生成时延</span><strong>TTFT + (N−1) × TPOT</strong></div>
+        <div><span>TTFT</span><strong>发出请求到收到 C</strong></div>
+        <div><span>ITL / TPOT</span><strong>两段出字间隔及其平均值</strong></div>
+        <div><span>到最后一字的时长</span><strong>TTFT 加上两段出字间隔</strong></div>
       </div>
     </section>
 
@@ -180,7 +180,7 @@
     </section>
     <section class="section" aria-labelledby="prefill-stalls">
       <div class="section-heading"><h2 id="prefill-stalls">平均出字速度一样，为什么还是会卡一下？</h2><p>长请求的 prefill 占用一次执行迭代时，已经在生成的请求可能要等这一轮结束。首 token 时延和后续 token 之间的停顿要从两条时间线读。</p></div>
-      <p>构造一台串行执行迭代的服务。t=0 时，旧请求刚发出一个 token，还要生成 4 个。新请求此时到达，需处理 8 个输入位置，prefill 完成时发出它的首 token。假定每个输入位置和每个旧请求的 decode 都花 1 ms，混合迭代的时间相加，输出在轮末发出。只观察到新请求首 token 和旧请求结束。</p>
+      <p>构造一台串行执行迭代的服务。t=0 时，旧请求刚发出一个 token，还要生成 4 个。新请求此时到达，需处理 8 个输入位置，prefill 完成时发出它的首 token。假定每个输入位置和旧请求的每个 decode 步都花 1 ms，混合迭代的时间相加。这里每个 token 在轮末直接到达，省去传输和拼字的等待。新请求拿到首 token、旧请求写完以后，就结束观察。</p>
       <div class="compare-wrap" role="region" aria-label="两条请求在三种调度下的时序" tabindex="0"><table>
         <thead><tr><th scope="col">调度</th><th scope="col">新请求 TTFT（ms）</th><th scope="col">旧请求逐 token 间隔（ms）</th><th scope="col">旧请求最长间隔（ms）</th></tr></thead><tbody>
           <tr data-prefill-case="whole"><th scope="row">完整 prefill 先跑</th><td>8</td><td>9 / 1 / 1 / 1</td><td>9</td></tr>
@@ -201,7 +201,7 @@
     </section>
 
     <section class="section" aria-labelledby="kv-sharing"><div class="section-heading"><h2 id="kv-sharing">谁还在用这块 KV？</h2></div>
-      <div class="concept-pairs"><div><h3>匹配的是完整计算条件</h3><p>同样文本未必同样 token。模型版本、adapter、位置、模态输入和缓存隔离信息都可能影响键；块内容还依赖此前前缀。命中前必须确认上下文计算条件兼容。</p></div><div><h3>释放引用与驱逐是两步</h3><p>请求结束可以减少引用计数。引用为零的块可被保留为缓存，也可被回收覆盖；仍被其他请求使用的块不能直接覆盖。</p></div><div><h3>共享块应保持不可变</h3><p>完整前缀块可供多个请求只读使用。分支继续生成需要私有尾块；如果系统允许共享未满尾块，写入前通常需要复制或其他隔离机制。</p></div><div><h3>缓存省去什么</h3><p>命中的前缀 K/V 可复用，后续 query 仍要读取相关历史状态。Prefix cache 节省的主要是相同前缀的重复 prefill；实际时延还取决于查找、搬运和剩余计算。</p></div></div>
+      <div class="concept-pairs"><div><h3>同样的 token，换了权重还能复用吗？</h3><p>假设两次请求的 ID 完全一样。第二次启用了会修改 K 投影的 LoRA，即使用同一个输入向量，乘上调整后的矩阵也可能得到不同的 K。缓存匹配要一起核对模型和 adapter 版本、前缀、位置与模态输入，还要遵守服务设置的缓存隔离范围。<a href="lora-mechanics.html">看 LoRA 怎样改变一次线性变换</a></p></div><div><h3>释放引用与驱逐是两步</h3><p>请求结束可以减少引用计数。引用为零的块可被保留为缓存，也可被回收覆盖；仍被其他请求使用的块不能直接覆盖。</p></div><div><h3>共享块应保持不可变</h3><p>完整前缀块可供多个请求只读使用。分支继续生成需要私有尾块；如果系统允许共享未满尾块，写入前通常需要复制或其他隔离机制。</p></div><div><h3>缓存省去什么</h3><p>命中的前缀 K/V 可复用，后续 query 仍要读取相关历史状态。Prefix cache 节省的主要是相同前缀的重复 prefill；实际时延还取决于查找、搬运和剩余计算。</p></div></div>
       <div class="reading-links"><a href="decoding-algorithms.html">生成输出与缓存边界</a><a href="tensor-layout.html">逻辑位置与物理存储</a><a href="engineering-check.html">综合检查：输出比缓存多一位</a></div>
     </section>
     <section class="section" aria-labelledby="kv-prefix-tail">

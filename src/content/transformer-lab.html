@@ -1,7 +1,7 @@
 <section class="page-intro book-chapter-intro">
       <div>
         <h1>模型怎样猜下一个符号？</h1>
-        <p class="lede">模型已经读到 <code>A B C SEP</code>，接下来该猜什么？我们盯着 <code>SEP</code> 那个位置。注意力让这个位置读到前面的符号，经过一层层计算，输出头给词表里的每个候选一个分数。整排分数叫作 logits。</p>
+        <p class="lede">题目 <code>A B C</code> 后面跟着分隔记号 <code>SEP</code>。模型读到这里，就该猜答案的第一个符号。注意力让这个位置读取前面的符号，再经过一层层计算，输出头给词表里的每个候选打一个分。整排分数叫作 logits。</p>
       </div>
     </section>
 

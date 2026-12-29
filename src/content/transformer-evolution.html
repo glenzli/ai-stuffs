@@ -3,8 +3,7 @@
         <p class="eyebrow">ARCHITECTURE / EVOLUTION</p>
         <h1>Transformer 演化：<span class="accent-text">结构、目标与执行方式</span></h1>
         <p class="lede">
-          原始 Transformer 已经给出 attention、残差、FFN 和层级堆叠。后续变化主要围绕：归一化放在哪、
-          位置怎么表达、激活与 FFN 怎么算、KV 怎么省、容量怎么稀疏化，以及训练和推理系统怎样利用 GPU。
+          要翻译「周六几点关门？」，原始 Transformer 的编码器先读完整句原文，解码器写译文时再去读取它的输出。常见的 decoder-only 模型则把提示和已经写出的回答接在同一条序列里。沿着这两种读法往下看，就能找到后来的结构改了哪些计算，系统优化又加快了哪一步。
         </p>
       </div>
       <aside class="intro-aside">

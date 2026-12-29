@@ -1,5 +1,5 @@
 <div class="modern-page">
-  <section class="page-intro"><div><p class="eyebrow">MODERN AI / TEACHERS &amp; DATA</p><h1>Teacher、蒸馏与<span class="accent-text">合成数据</span></h1><p class="lede">同一道选择题，标准答案只说选 A。教师模型还可以给 A、B、C 各多少概率，让学生看到它最犹豫的是哪个候选。教师也能给出示范回答或给回答打分。所谓蒸馏，要先说清学生究竟在学教师的哪一种输出。</p></div><aside class="intro-aside"><p class="micro-label">两个相关术语</p><p>teacher forcing 用真实前缀训练；teacher model 提供学习信号。训练可以同时采用这两种机制。</p></aside></section>
+  <section class="page-intro"><div><p class="eyebrow">MODERN AI / TEACHERS &amp; DATA</p><h1>Teacher、蒸馏与<span class="accent-text">合成数据</span></h1><p class="lede">一道选择题的标准答案是 A。教师模型也把 A 放在第一位，同时给 B 的概率比 C 高很多。学生从整排概率里还能看出教师更看好哪个备选。教师也可以写一个完整的示范回答，或者给别人的回答打分。讨论蒸馏时，先看学生拿到的是哪一种信号。</p></div><aside class="intro-aside"><p class="micro-label">两个相关术语</p><p>用答案里的前两个 token 训练模型预测第三个，前两格直接给标准值，这叫 teacher forcing。教师模型可以提供这里的示范答案，一次训练可以同时用到两者。</p></aside></section>
   <section class="section" aria-labelledby="teacher-roles"><div class="section-heading"><span class="section-number">01 / ROLES</span><h2 id="teacher-roles">同一个教师，可以干四种不同的事</h2></div>
     <div class="compare-wrap"><table><thead><tr><th>角色</th><th>产出</th><th>学生/系统如何使用</th><th>使用条件</th></tr></thead><tbody>
       <tr><td>示范生成器</td><td>回答、推理、工具轨迹或改写。</td><td>过滤后做序列 SFT，标签仍是 token。</td><td>教师输出仍需核验；学生从输出序列中学习行为模式。</td></tr>

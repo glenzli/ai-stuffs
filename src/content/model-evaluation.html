@@ -150,7 +150,7 @@
           <p class="micro-label" data-eval-kicker>NEXT-TOKEN OBJECTIVE</p>
           <h3 data-eval-title>用 held-out loss 与下游任务评估模型</h3>
           <p data-eval-copy>
-            报告 bits/token 或 bits/byte 时要说明 tokenizer；perplexity 在同一 tokenizer/数据切分下可比较，跨 tokenizer 不能直接横向比。
+            报告语言模型损失时要写清分词器和计分范围。换分词器可能把同一段文本切出更多或更少的 token，直接比较每 token 的困惑度会混入切分粒度的影响。
           </p>
         </div>
         <div class="eval-metric-list">
@@ -192,8 +192,22 @@
           <span>LANGUAGE MODEL</span>
           <h3>bits/token 与 bits/byte</h3>
           <div class="math-display" data-math>\operatorname{BPB}=\frac{\operatorname{NLL}}{\ln 2\;\cdot\;N_{\mathrm{bytes}}}</div>
-          <p>NLL 使用自然对数；bits/token 则除以 token 数。BPB 提供共同字节单位，但要固定原文、规范化、上下文窗口与特殊 token 的计分规则。token ID 必须与模型权重匹配，更换 tokenizer 需要相应的模型适配。</p>
+          <p>把所有计分位置的负对数概率加起来，就是这里的 NLL。上式先除以 <code>ln 2</code>，把单位从 nat 换成 bit，再除以实际计分的原文字节数。算 bits/token 时，最后除的是计分的 token 数。</p>
         </article>
+      </div>
+      <div class="prose book-prose">
+        <h3 id="byte-normalized-loss">每个 token 的损失更低，整句话呢？</h3>
+        <p>同样对 <code lang="zh-CN" data-no-translate>模型训练</code> 的 <code data-runtime-readout="byte-loss-bytes">12</code> 个 UTF-8 字节计分。归档分词器把它切成 3 个 token，假设每一步给正确 token 的概率都是 <code>1/4</code>。再设想逐字节分词，每个字节是一个 token，每一步给正确 token 的概率是 <code>1/2</code>。这里给两种切法指定了教学概率，只对原文计分，开头和结束标记均跳过。</p>
+        <div class="compare-wrap" role="region" aria-label="同一原文用两种分词方式计算损失" tabindex="0">
+          <table class="exact-small-table">
+            <thead><tr><th scope="col">切法</th><th scope="col">计分 token 数</th><th scope="col">bits/token</th><th scope="col">总比特数</th><th scope="col">bits/byte</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">归档分词</th><td><code data-runtime-readout="byte-loss-archive-tokens">3</code></td><td><code data-runtime-readout="byte-loss-archive-bits-token">2</code></td><td><code data-runtime-readout="byte-loss-archive-bits">6</code></td><td><code data-runtime-readout="byte-loss-archive-bpb">0.5</code></td></tr>
+              <tr><th scope="row">逐字节分词</th><td><code data-runtime-readout="byte-loss-bytes-tokens">12</code></td><td><code data-runtime-readout="byte-loss-bytes-bits-token">1</code></td><td><code data-runtime-readout="byte-loss-bytes-bits">12</code></td><td><code data-runtime-readout="byte-loss-bytes-bpb">1</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>正确项的概率是 <code>1/4</code> 时，负对数 <code>−log₂(1/4)</code> 等于 2 bit，三步加起来是 6 bit。逐字节切法每步只用 1 bit，却要算 12 步。两次计分用的是同一段文字，所以都除以 12 字节，逐字节切法的 <code>bits/byte</code> 反而更高。做真实比较时，先固定原文、规范化、可见上下文和特殊 token 的计分规则，再用各自匹配的分词器及模型打分。<a href="reproducibility-lab.html#runtime-cases-check">下载复算脚本和固定输入</a></p>
       </div>
     </section>
 

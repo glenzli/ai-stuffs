@@ -23,9 +23,23 @@
       </div>
       <p>到第一个 token，<code>E7 9B</code> 只是 <code lang="zh-CN" data-no-translate>目</code> 的前两个字节，UTF-8 解码器先暂存这两个字节。第二个 token 补上 <code>AE</code>，<code lang="zh-CN" data-no-translate>目</code> 才解出来，转交给检查停止字符串的程序。它先扣住这个字，因为接下来的字如果是 <code lang="zh-CN" data-no-translate>标</code>，已经发出的字就收不回来了。到 token <code data-runtime-readout="stop-hit-token">332</code> 时，两个字凑齐，服务端省掉匹配到的 <code lang="zh-CN" data-no-translate>目标</code>，结束这次输出。</p>
       <p>把停止字符串改成 <code lang="zh-CN" data-no-translate>目前</code>，仍重放同样的三个 ID。第二步的 <code lang="zh-CN" data-no-translate>目</code> 还是要等。到了 token <code data-runtime-readout="stop-alt-send-token">332</code>，后面接的是 <code lang="zh-CN" data-no-translate>标</code>，于是这一步可以一次发出 <code lang="zh-CN" data-no-translate data-runtime-readout="stop-alt-send">"目标"</code>。还没匹配到完整的停止字符串时，只需暂存文本末尾与停止字符串开头重合的最长一段，前面已经确定的文字可以先发。</p>
+
+      <h3 id="stream-finish">到长度上限时，「目」发不发？</h3>
+      <p>把停止字符串设回 <code lang="zh-CN" data-no-translate>目标</code>，分别用 1 个和 2 个 token 的上限重放。这里约定只省略完整匹配的停止字符串。到达长度上限时，把暂存的完整文字发完，丢掉仍拼不成一个字的 UTF-8 尾部字节。</p>
+      <div class="compare-wrap" role="region" aria-label="两个长度上限下的流式收尾" tabindex="0">
+        <table class="exact-small-table">
+          <thead><tr><th scope="col">上限 · 归档 ID</th><th scope="col">未解出的字节</th><th scope="col">暂存的文字</th><th scope="col">客户端最终收到</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code data-runtime-readout="stream-limit-1">1</code> · <code data-runtime-readout="stream-limit-1-ids">287</code></th><td><code data-runtime-readout="stream-limit-1-bytes">E7 9B</code></td><td><code data-runtime-readout="stream-limit-1-pending">""</code></td><td><code data-runtime-readout="stream-limit-1-visible">""</code></td></tr>
+            <tr><th scope="row"><code data-runtime-readout="stream-limit-2">2</code> · <code data-runtime-readout="stream-limit-2-ids">287, 177</code></th><td><code data-runtime-readout="stream-limit-2-bytes">—</code></td><td><code lang="zh-CN" data-no-translate data-runtime-readout="stream-limit-2-pending">"目"</code></td><td><code lang="zh-CN" data-no-translate data-runtime-readout="stream-limit-2-visible">"目"</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>两次都在第一步选出 287。上限是 1 时，解码器里只有不完整的字节，这次始终没有文字可发。上限是 2 时，177 补齐了 <code lang="zh-CN" data-no-translate>目</code>。第二步结束，服务端知道后面已经没有机会接上 <code lang="zh-CN" data-no-translate>标</code>，才把暂存的 <code lang="zh-CN" data-no-translate>目</code> 发出去。</p>
+      <p>引擎在第一步就有了首个 token。第二次回放要等服务端收尾，把 <code lang="zh-CN" data-no-translate>目</code> 送达，客户端才第一次收到可显示文字。第一次回放没有这个时间点。读时延日志时要分清在哪里计时，并把全程没有文字的请求单独计数。<a href="https://docs.nvidia.com/aiperf/reference/ai-perf-metrics-reference#time-to-first-token-ttft">AIPerf 的客户端计时口径</a></p>
       <details class="guide-reference">
-        <summary>离线重放这两条停止规则</summary>
-        <p>在仓库根目录运行。脚本从归档词表还原字节，再对同一串 ID 应用两条停止规则。</p>
+        <summary>离线重放停止与收尾</summary>
+        <p>在仓库根目录运行。脚本从归档词表还原字节，对照两个停止字符串，再检查两个长度上限各自会发出什么。</p>
         <pre class="decision-code"><code>python3 -B docs/evidence/2026-12-runtime-cases/check.py --repo .</code></pre>
       </details>
     </div>

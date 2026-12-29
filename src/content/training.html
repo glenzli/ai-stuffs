@@ -96,9 +96,26 @@ loss = CE(logits.reshape(-1, V),
           </table>
         </div>
         <p>这里固定了模型输入、正确标签和旧分数，只看分母多出一项的影响。实际扩词表后，同一段训练文本可能被切成不同的 token，送进模型的输入和用来计分的标签也会跟着变。</p>
+
+        <h3 id="vocabulary-initialization">新加的那一行，会分走多少概率？</h3>
+        <p>拿<a href="index.html#first-text-tokens">归档小模型回答「模型训练」时的首步分数</a>来算。我们冻结这次打分用的隐藏向量和原来的 <code data-runtime-readout="init-vocab-size">387</code> 个 logits，只模拟加一个候选。这个模型的输出头没有偏置，每个分数由隐藏向量与对应的输出行做点积得到。新行取零向量就打 0 分，取旧输出行的平均就打旧分数的平均值。复制原本最高分的那一行，可以看看新候选一进来就拿到高分时会发生什么。</p>
+        <div class="compare-wrap" role="region" aria-label="三种新输出行初始化的分数与概率" tabindex="0">
+          <table class="exact-small-table">
+            <thead><tr><th scope="col">新增输出行</th><th scope="col">新候选的 logit</th><th scope="col">新候选分到的概率</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">全零</th><td><code data-runtime-readout="init-zero-score">0.00000</code></td><td><code data-runtime-readout="init-zero-mass">0.00675%</code></td></tr>
+              <tr><th scope="row">旧输出行的精确均值</th><td><code data-runtime-readout="init-mean-score">-0.98054</code></td><td><code data-runtime-readout="init-mean-mass">0.00253%</code></td></tr>
+              <tr><th scope="row">复制这次得分最高的旧行</th><td><code data-runtime-readout="init-copy-score">7.55812</code></td><td><code data-runtime-readout="init-copy-mass">11.44875%</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>表里是整个词表做 softmax 后的概率。记旧候选的指数权重总和为 <code>Z</code>，新候选的分数为 <code>s</code>。新候选的概率是 <code>exp(s)/(Z + exp(s))</code>。例如复制最高分的那一行时，原最高项的权重约等于旧总和的 12.93%。把同样一份权重加到分母里，新候选就分到约 <code>0.1293/(1 + 0.1293)</code>，也就是 11.45%。旧候选再按原来的比例分剩下的概率。</p>
+        <p>为什么均值那一行有上界？先看两个旧分数 0 和 2。它们的平均是 1，<code>exp(1)</code> 小于两个指数权重的平均 <code>(exp(0) + exp(2))/2</code>。同样，因为指数函数是凸的，387 个分数的均值取指数后，最多等于旧权重总和的 <code>1/387</code>。加进分母以后，这一新项的概率最多是 <code>1/(387 + 1)</code>，约 <code data-runtime-readout="init-mean-bound">0.25773%</code>。</p>
+        <p>这个概率上界要求把参与 softmax 的全部旧输出行做精确平均，输出层有偏置时也要一起平均。输入表和输出表分开存时，把均值写到新增的输出行。要比较扩词前后同一处的分布，就像这里一样固定前缀 ID、打分的隐藏向量和旧分数。重新分词改了前缀、模型把新增 token 读回去，或初始化在均值上加了扰动时，都要按实际 logits 重新比较。<a href="https://www.cs.columbia.edu/~johnhew/vocab-expansion.html">Hewitt 对均值初始化的推导</a></p>
+        <p>如果扩词表改变了切分粒度，可以把损失加起来，再按同一段原文的字节数比较。<a href="model-evaluation.html#byte-normalized-loss">看每 token 损失较低却每字节较高的算例</a></p>
         <details class="guide-reference">
-          <summary>离线复算两次 softmax</summary>
-          <p>在仓库根目录运行。脚本会保留原来的分数，加一个候选，再算概率与交叉熵。</p>
+          <summary>离线复算加词前后的概率</summary>
+          <p>在仓库根目录运行。脚本会核对归档的首步分数，复算三种新增行的概率，再重算上一个小词表的交叉熵。</p>
           <pre class="decision-code"><code>python3 -B docs/evidence/2026-12-runtime-cases/check.py --repo .</code></pre>
         </details>
       </div>
