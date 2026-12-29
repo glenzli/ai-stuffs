@@ -91,7 +91,27 @@ test("model evaluation starts with a release decision before the general tools",
     const [main] = walk(built.get(prefix + "model-evaluation.html"), node => node.tagName === "main");
     assert.equal(text(walk(main, node => node.tagName === "h1")[0]).trim(), title);
     const sectionIds = walk(main, node => node.tagName === "h2" && attrs(node).id).map(node => attrs(node).id);
-    assert.deepEqual(sectionIds.slice(0, 4), ["release-decision", "slice-title", "reliability-title", "metric-title"]);
+    assert.deepEqual(sectionIds.slice(0, 4), ["release-decision", "slice-title", "reliability-title", "gate-title"]);
+    for (const id of ["metric-title", "zero-failure-bound", "split-overlap", "rubric-rewards"]) {
+      assert.ok(hasAncestor(byId(main, id), node => node.tagName === "details" && !("open" in attrs(node))), id);
+    }
+  }
+});
+
+test("the reading examples come before the tools that extend them", () => {
+  const chapters = [
+    ["index.html", ["hero-model-title", "pipeline-title", "anchor-title", "first-text-tokens"]],
+    ["data-tokenizer.html", ["tokenizer-title", "text-byte-merges", "bpe-learning", "pipeline-title"]],
+    ["training.html", ["packet-title", "gradient-title", "route-title", "signal-title"]],
+    ["engineering.html", ["budget-title", "memory-title", "parallel-title", "cockpit-title"]],
+    ["representation.html", ["onehot-title", "geometry-title", "picker-title", "timeline-title"]],
+  ];
+  for (const [file, anchors] of chapters) {
+    for (const prefix of ["", "en/"]) {
+      const [main] = walk(built.get(prefix + file), node => node.tagName === "main");
+      const relevant = walk(main, node => anchors.includes(attrs(node).id));
+      assert.deepEqual(relevant.map(node => attrs(node).id), anchors, prefix + file);
+    }
   }
 });
 
@@ -153,7 +173,7 @@ test("the prologue gives the expected and observed answers before introducing mo
 
 test("both contents pages match the chapter titles and the continuous reading order", () => {
   const expected = ["index.html", "transformer-lab.html", "training.html", "learning-run.html",
-    "model-artifacts.html", "engineering.html", "posttraining.html", "inference-engine.html"];
+    "model-artifacts.html", "engineering.html", "posttraining.html", "inference-engine.html", "model-evaluation.html"];
   assert.deepEqual(learningPath.map(chapter => chapter.href), expected);
   for (const prefix of ["", "en/"]) {
     const toc = built.get(prefix + "deep-dive.html");

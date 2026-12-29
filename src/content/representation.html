@@ -10,11 +10,121 @@
       </aside>
     </section>
 
+    <section class="section" aria-labelledby="onehot-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="onehot-title">一个编号怎样取出一行向量？</h2>
+        </div>
+        <p class="section-note">假设词表只有三项，要选第二项，就写成 [0, 1, 0]。只有一格是 1，这种编码叫 one-hot。用它乘向量表，第一、三行都乘以 0，结果只剩第二行。程序直接取第二行就能得到同样的数。</p>
+      </div>
+
+      <div class="transform-board">
+        <div class="sparse-figure" aria-label="one-hot 向量示意">
+          <div class="figure-heading">
+            <span class="tag">one-hot</span>
+            <strong>词表 V = 50,000</strong>
+          </div>
+          <div class="onehot-vector" aria-hidden="true">
+            <i></i><i></i><i></i><i class="active"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+          <p>“负样本”在 50,000 维里只有 1 个 1，99.998% 是 0。它能标识身份，却不能告诉模型“负样本”和“正样本”有关系。</p>
+        </div>
+        <div class="transform-symbol" aria-hidden="true">
+          <span>×</span>
+          <code>E</code>
+          <small>V × d</small>
+        </div>
+        <div class="dense-figure">
+          <div class="figure-heading">
+            <span class="tag tag-teal">gather row</span>
+            <strong>d = 768</strong>
+          </div>
+          <div class="dense-vector" aria-hidden="true">
+            <i style="--v: .34">.34</i><i style="--v: -.28">-.28</i><i style="--v: .81">.81</i><i style="--v: .05">.05</i><i style="--v: -.42">-.42</i><i style="--v: .16">.16</i>
+          </div>
+          <p>每一维都没有固定的“句法/语义”标签。意义存在于整行参数的组合，以及它与其他向量的相对位置。</p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <p><strong>工程实现：</strong>输入是整数 ID，查表用 <code class="inline-code">E[token_id]</code> 或 <code class="inline-code">gather</code>。前向看起来像“查一行”，反向时却会把梯度累加回这一行；同一个 token 在一个 batch 出现多次，梯度也会累加。</p>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="geometry-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="geometry-title">训练目标，画出不同的邻居关系</h2>
+        </div>
+        <p class="section-note">下面是一个二维投影示意，不是模型真实坐标。看同一批点如何因为“相似”的含义不同而改变分组。</p>
+      </div>
+
+      <div class="geometry-board">
+        <div class="geometry-controls" role="tablist" aria-label="训练目标">
+          <button type="button" role="tab" aria-selected="true" data-objective="context">预测邻近词</button>
+          <button type="button" role="tab" aria-selected="false" data-objective="retrieval">query ↔ passage</button>
+          <button type="button" role="tab" aria-selected="false" data-objective="classification">类别可分</button>
+        </div>
+        <div class="geometry-plot-wrap">
+          <svg class="geometry-plot" viewBox="0 0 300 200" role="img" aria-label="不同训练目标下的向量邻居关系示意图" data-objective-svg></svg>
+          <span class="geometry-axis-x">投影维 1 →</span>
+          <span class="geometry-axis-y">投影维 2 ↑</span>
+        </div>
+        <div class="geometry-copy">
+          <p class="micro-label">目标不同，几何不同</p>
+          <h3 data-objective-title>上下文分布塑造词表示</h3>
+          <p data-objective-copy>Skip-gram 提高真实搭配的输入词—输出上下文得分，不保证两个输入词向量直接靠近。静态“苹果”会混合水果与公司语境，各义项的影响取决于语料与采样；下图仅示意这些语境。</p>
+          <div class="callout compact-callout">
+            <p>分析向量几何时，先看<strong>正样本如何构造、负样本如何选择</strong>，再结合维度和模型结构判断。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="picker-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="picker-title">按表示单位选择模型</h2>
+        </div>
+        <p class="section-note">先选表示单位。下面列出常见选择，最终以目标任务上的测试结果为准。</p>
+      </div>
+
+      <div class="picker-board">
+        <form class="picker-form" data-picker-form>
+          <label for="embedding-unit">你最关心哪类“一个点”？</label>
+          <select id="embedding-unit" name="embedding-unit">
+            <option value="word">一个词 / 子词</option>
+            <option value="sentence">一句话 / 一段短文本</option>
+            <option value="pair">query 与长文档之间</option>
+            <option value="multimodal">图文跨模态</option>
+          </select>
+          <p class="form-help">这个选择会决定模型、池化和评估方式。</p>
+        </form>
+        <div class="picker-result" aria-live="polite">
+          <p class="micro-label">选择起点</p>
+          <h3 data-picker-title>固定词向量：fastText 或领域词向量</h3>
+          <p data-picker-copy>只有词级相似性、拼写/形态很重要时，子词模型仍有价值。若下游是句级语义，可优先测试句编码器，并与词向量平均的基线比较。</p>
+          <strong data-picker-boundary>适合：词典扩展、词聚类、轻量近邻</strong>
+        </div>
+      </div>
+
+      <div class="decision-flow" aria-label="Embedding 选型流程">
+        <div><span>1</span><strong>表示单位</strong><small>token / 句 / 文档 / 图文</small></div>
+        <b aria-hidden="true">→</b>
+        <div><span>2</span><strong>相似性定义</strong><small>同义 / 可回答 / 同类别</small></div>
+        <b aria-hidden="true">→</b>
+        <div><span>3</span><strong>监督数据</strong><small>正样本 / 难负样本</small></div>
+        <b aria-hidden="true">→</b>
+        <div><span>4</span><strong>任务评估</strong><small>Recall@k / MRR / F1</small></div>
+      </div>
+    </section>
+
+<details class="guide-resources">
+  <summary>历代词向量与检索模型的设计</summary>
     <section class="section compact" aria-labelledby="timeline-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">01</span>
-          <h2 id="timeline-title">表示演化的七个阶段</h2>
+          <h2 id="timeline-title">表示从什么时候开始利用语境？</h2>
         </div>
         <p class="section-note">点击一个阶段。重点看训练目标、解决的问题和适用范围。</p>
       </div>
@@ -63,84 +173,10 @@
       </div>
     </section>
 
-    <section class="section" aria-labelledby="onehot-title">
-      <div class="section-heading">
-        <div>
-          <span class="section-number">02</span>
-          <h2 id="onehot-title">one-hot 到 embedding：<br>高维稀疏变成低维稠密</h2>
-        </div>
-        <p class="section-note">假设向量表只有三行，用 [0, 1, 0] 去乘它，第一行和第三行都乘以 0，结果只留下第二行。实际查表可以直接取这一行，得到同样的向量。</p>
-      </div>
-
-      <div class="transform-board">
-        <div class="sparse-figure" aria-label="one-hot 向量示意">
-          <div class="figure-heading">
-            <span class="tag">one-hot</span>
-            <strong>词表 V = 50,000</strong>
-          </div>
-          <div class="onehot-vector" aria-hidden="true">
-            <i></i><i></i><i></i><i class="active"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-          </div>
-          <p>“负样本”在 50,000 维里只有 1 个 1，99.998% 是 0。它能标识身份，却不能告诉模型“负样本”和“正样本”有关系。</p>
-        </div>
-        <div class="transform-symbol" aria-hidden="true">
-          <span>×</span>
-          <code>E</code>
-          <small>V × d</small>
-        </div>
-        <div class="dense-figure">
-          <div class="figure-heading">
-            <span class="tag tag-teal">gather row</span>
-            <strong>d = 768</strong>
-          </div>
-          <div class="dense-vector" aria-hidden="true">
-            <i style="--v: .34">.34</i><i style="--v: -.28">-.28</i><i style="--v: .81">.81</i><i style="--v: .05">.05</i><i style="--v: -.42">-.42</i><i style="--v: .16">.16</i>
-          </div>
-          <p>每一维都没有固定的“句法/语义”标签。意义存在于整行参数的组合，以及它与其他向量的相对位置。</p>
-        </div>
-      </div>
-
-      <div class="callout">
-        <p><strong>工程实现：</strong>输入是整数 ID，查表用 <code class="inline-code">E[token_id]</code> 或 <code class="inline-code">gather</code>。前向看起来像“查一行”，反向时却会把梯度累加回这一行；同一个 token 在一个 batch 出现多次，梯度也会累加。</p>
-      </div>
-    </section>
-
-    <section class="section" aria-labelledby="geometry-title">
-      <div class="section-heading">
-        <div>
-          <span class="section-number">03</span>
-          <h2 id="geometry-title">训练目标，画出不同的邻居关系</h2>
-        </div>
-        <p class="section-note">下面是一个二维投影示意，不是模型真实坐标。看同一批点如何因为“相似”的含义不同而改变分组。</p>
-      </div>
-
-      <div class="geometry-board">
-        <div class="geometry-controls" role="tablist" aria-label="训练目标">
-          <button type="button" role="tab" aria-selected="true" data-objective="context">预测邻近词</button>
-          <button type="button" role="tab" aria-selected="false" data-objective="retrieval">query ↔ passage</button>
-          <button type="button" role="tab" aria-selected="false" data-objective="classification">类别可分</button>
-        </div>
-        <div class="geometry-plot-wrap">
-          <svg class="geometry-plot" viewBox="0 0 300 200" role="img" aria-label="不同训练目标下的向量邻居关系示意图" data-objective-svg></svg>
-          <span class="geometry-axis-x">投影维 1 →</span>
-          <span class="geometry-axis-y">投影维 2 ↑</span>
-        </div>
-        <div class="geometry-copy">
-          <p class="micro-label">目标不同，几何不同</p>
-          <h3 data-objective-title>上下文分布塑造词表示</h3>
-          <p data-objective-copy>Skip-gram 提高真实搭配的输入词—输出上下文得分，不保证两个输入词向量直接靠近。静态“苹果”会混合水果与公司语境，各义项的影响取决于语料与采样；下图仅示意这些语境。</p>
-          <div class="callout compact-callout">
-            <p>分析向量几何时，先看<strong>正样本如何构造、负样本如何选择</strong>，再结合维度和模型结构判断。</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <section class="section" aria-labelledby="principles-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">04</span>
-          <h2 id="principles-title">优化 embedding 的八个方面</h2>
+          <h2 id="principles-title">评估表示时，可以从哪些地方查起？</h2>
         </div>
         <p class="section-note">这里的“优化”不只是调超参数，更包括重新定义表示单位、目标和监督数据。</p>
       </div>
@@ -188,45 +224,7 @@
         </li>
       </ol>
     </section>
-
-    <section class="section" aria-labelledby="picker-title">
-      <div class="section-heading">
-        <div>
-          <span class="section-number">05</span>
-          <h2 id="picker-title">按表示单位选择模型</h2>
-        </div>
-        <p class="section-note">先选表示单位。下面列出常见选择，最终以目标任务上的测试结果为准。</p>
-      </div>
-
-      <div class="picker-board">
-        <form class="picker-form" data-picker-form>
-          <label for="embedding-unit">你最关心哪类“一个点”？</label>
-          <select id="embedding-unit" name="embedding-unit">
-            <option value="word">一个词 / 子词</option>
-            <option value="sentence">一句话 / 一段短文本</option>
-            <option value="pair">query 与长文档之间</option>
-            <option value="multimodal">图文跨模态</option>
-          </select>
-          <p class="form-help">这个选择会决定模型、池化和评估方式。</p>
-        </form>
-        <div class="picker-result" aria-live="polite">
-          <p class="micro-label">选择起点</p>
-          <h3 data-picker-title>固定词向量：fastText 或领域词向量</h3>
-          <p data-picker-copy>只有词级相似性、拼写/形态很重要时，子词模型仍有价值。若下游是句级语义，可优先测试句编码器，并与词向量平均的基线比较。</p>
-          <strong data-picker-boundary>适合：词典扩展、词聚类、轻量近邻</strong>
-        </div>
-      </div>
-
-      <div class="decision-flow" aria-label="Embedding 选型流程">
-        <div><span>1</span><strong>表示单位</strong><small>token / 句 / 文档 / 图文</small></div>
-        <b aria-hidden="true">→</b>
-        <div><span>2</span><strong>相似性定义</strong><small>同义 / 可回答 / 同类别</small></div>
-        <b aria-hidden="true">→</b>
-        <div><span>3</span><strong>监督数据</strong><small>正样本 / 难负样本</small></div>
-        <b aria-hidden="true">→</b>
-        <div><span>4</span><strong>任务评估</strong><small>Recall@k / MRR / F1</small></div>
-      </div>
-    </section>
+</details>
 
     <section class="section next-lesson">
       <div>

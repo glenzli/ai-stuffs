@@ -1,7 +1,7 @@
 <section class="page-intro book-chapter-intro">
       <div>
         <h1>主指标涨了，这版能发吗？</h1>
-        <p class="lede">在这组构造的发布算例里，两版模型答同一批题。新版的总体得分高了 6 个百分点，主指标过了预先定好的 2 个百分点门槛。再翻开这批题的成绩，看看有没有哪组反而退步了。</p>
+        <p class="lede">用一组构造的数据试着做发布判断。两版模型答同一批题，新版总体得分高了 6 个百分点。我们原先要求至少提高 2 个百分点，单看平均分似乎够了。翻开逐题记录，还有一组用户在乎的题答得更差了。</p>
       </div>
     </section>
 
@@ -10,7 +10,7 @@
         <h2 id="release-decision">哪一组题过不了线？</h2>
       </div>
       <div class="prose book-prose">
-        <p>假如长文档答错的代价很高，就把这类题事先列为关键切片，并约定最多掉 1 个百分点。别的题答得更好，可以把总体得分拉高。单算这一组，才发现它掉了 8 个百分点。连差值区间的上端都低于允许的底线，这一版卡在了质量门槛上。</p>
+        <p>把长文档题单独拎出来，就是一个评估切片。假如这类题答错的代价很高，就先约定这组最多掉 1 个百分点。别的题答得更好，可以把总体得分拉高。单看长文档题，新版掉了 8 个百分点。连估计区间里最乐观的一端都低于 −1 个百分点，这一版过不了质量门槛。</p>
         <p>分数好看，也得看有多少独立证据。另两种情形里，关键切片都提升了 6 个百分点。同一份文档里的题算作一个来源组。用 2,000 组时，区间下端为 −0.62 个百分点，过了 −1 个百分点的底线。用 200 组时，区间跨过了底线，结论是证据不足。</p>
         <p>发布还要过时延这一关。这批固定请求里，至少 95% 要在 200 毫秒内收到首个 token。最后一种情形里，质量达标，首 token 时延的第 95 百分位到了 220 毫秒，这版也得暂缓。</p>
       </div>
@@ -49,7 +49,6 @@
     <section class="section" aria-labelledby="slice-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">01</span>
           <h2 id="slice-title">平均分盖住了哪一组题？</h2>
         </div>
       </div>
@@ -79,7 +78,6 @@
     <section class="section" aria-labelledby="reliability-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">02</span>
           <h2 id="reliability-title">差值有多稳？</h2>
         </div>
       </div>
@@ -90,10 +88,25 @@
       </div>
     </section>
 
+    <section class="section" aria-labelledby="gate-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="gate-title">上线前，把过线条件写下来</h2>
+        </div>
+      </div>
+
+      <div class="prose book-prose">
+        <p>回到刚才的发布判断。做评估之前，先写明什么表现值得换版本。这个例子要求总体至少提高 2 个百分点，长文档最多退步 1 个百分点，目标负载下至少 95% 的请求要在 200 毫秒内收到首个 token。三条分别看各自的数据。</p>
+        <p>真正上线时，还应把无法接受的错误写成能复查的用例。比如没有权限的用户请求读取私有文档，就核对服务是否拒绝。质量和时延都过线后，再用旧版本的工件确认服务可以回滚。这样成绩单给出的是一个可执行的发布决定。</p>
+      </div>
+      <div class="reading-links"><a href="#release-decision">用区间和时延作出发布判断</a><a href="#zero-failure-bound">根据目标失败率算所需样本量</a></div>
+    </section>
+
+<details class="guide-resources">
+  <summary>指标怎么选，样本要多少</summary>
     <section class="section compact" aria-labelledby="metric-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">03</span>
           <h2 id="metric-title">换个任务，该看哪个分数？</h2>
         </div>
         <p class="section-note">发布算例用的是逐题得分。若要判断检索器能不能找到证据，或者回答模型能不能用好证据，要先决定哪种成功值得计分。切换任务，看看各自该测什么。</p>
@@ -125,7 +138,6 @@
     <section class="section" aria-labelledby="metrics-math-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">04</span>
           <h2 id="metrics-math-title">几个你会实际写进评估脚本的指标</h2>
         </div>
         <p class="section-note">每个指标关注不同结果，使用前先确定它衡量的对象与计分规则。</p>
@@ -181,73 +193,9 @@
       <details><summary>离线复算三种重复协议</summary><p>在仓库根目录运行。脚本枚举每种成败序列，核对页面概率和组合公式。</p><pre class="decision-code"><code>python3 -B docs/evidence/pass-at-k/check.py</code></pre></details>
     </section>
 
-    <section class="section" aria-labelledby="contamination-title">
-      <div class="section-heading">
-        <div>
-          <span class="section-number">05</span>
-          <h2 id="contamination-title">检查训练数据与评测数据的重叠</h2>
-        </div>
-        <p class="section-note">如果训练时已经出现评估题和答案，评估高分可能来自见过这道题。即使题目换了文字，也要检查模板是否复用。若训练与评估还共用同一套判分偏好，就另用独立题目或独立判分交叉核对。</p>
-      </div>
-
-      <div class="contamination-list">
-        <div><span>EXACT</span><strong>原题/原答案哈希重叠</strong><p>至少用规范化后的精确匹配检查。</p></div>
-        <div><span>N-GRAM</span><strong>长片段重叠</strong><p>识别轻微模板改写；阈值要抽样验证。</p></div>
-        <div><span>SEMANTIC</span><strong>语义近邻重叠</strong><p>跨语言/改写污染更隐蔽，但成本更高。</p></div>
-        <div><span>JUDGE</span><strong>评估器与训练偏好同源</strong><p>偏好数据、奖励模型和 judge 需要独立证据，避免闭环自我强化。</p></div>
-      </div>
-
-      <div class="callout">
-        <p><strong>报告时写清楚：</strong>测试集版本、去污染方法、是否按切片去重、是否只在训练后一次性使用。没有这些信息的分数很难复现，也很难信任。</p>
-      </div>
-      <div class="reading-links"><a href="#split-overlap">用固定样本核对候选漏检与跨切分重复</a></div>
-    </section>
-
-    <section class="section" aria-labelledby="split-overlap">
-      <div class="section-heading">
-        <div><span class="section-number">CASE / SPLIT AUDIT</span><h2 id="split-overlap">近重复候选齐不齐，分组能否守住切分？</h2></div>
-        <p class="section-note">MinHash 分带先找候选，再逐对计算真实片段重叠。要知道候选漏掉什么，可以在一份能穷举的小语料上与全量核对。</p>
-      </div>
-      <p>固定 7 条训练、5 条评测文本。统一大小写和标点后，取相邻两个词组成片段集合。两集合的 Jaccard 是交集大小除以并集大小。本例用 0.6 作为复核阈值，穷举 35 个训练–评测对得到 3 个达标对。</p>
-      <div class="compare-wrap" style="overflow-x: auto" role="region" aria-label="不同候选规则与穷举达标对" tabindex="0">
-        <table class="deep-table" style="min-width: 390px"><thead><tr><th scope="col">候选规则</th><th scope="col">送去复核</th><th scope="col">达到阈值</th><th scope="col">漏掉达标对</th></tr></thead><tbody>
-          <tr data-overlap-method="exact"><th scope="row">规范化全文哈希</th><td>1</td><td>1</td><td>2</td></tr>
-          <tr data-overlap-method="strict"><th scope="row">MinHash · 2 带 × 8 行</th><td>2</td><td>2</td><td>1</td></tr>
-          <tr data-overlap-method="loose"><th scope="row">MinHash · 8 带 × 2 行</th><td>5</td><td>3</td><td>0</td></tr>
-          <tr data-overlap-method="exhaustive"><th scope="row">穷举对照</th><td>35</td><td>3</td><td>0</td></tr>
-        </tbody></table>
-      </div>
-      <p>两种分带共用同一组 16 项签名。每带的所有行都碰撞时才送去复核，任一带命中即可。拆成更多短带时，本例多找回 1 个达标对，也多送了 2 个未达标对。理想独立的 MinHash 下，Jaccard 为 s 时，b 带、每带 r 行的候选概率为 <code>1 − (1 − s<sup>r</sup>)<sup>b</sup></code>。固定小语料上的召回只能说明此次配置与输入。</p>
-      <details>
-        <summary>检查桥接文档、短片段与复算命令</summary>
-        <p>训练文档 A 与桥接文档 B 的 Jaccard 为 2/3，B 与评测文档 C 也是 2/3。A 与 C 只有 3/7。逐条切分会把同一连通簇拆开。可以按经核对的连通簇一起分配数据，或保留锁定评测、隔离簇内训练成员。长模板造成的大簇要另行排查，连通性只表明存在一条达标路径。</p>
-        <p>本例另有一条短评测片段的全部二词片段出现在长训练文档里。二者集合 Jaccard 只有 2/9，按短评测片段计的包含率为 1。评测题和参考答案可能埋在长网页中，此时还要测以评测片段为分母的包含率，并复核上下文。</p>
-        <pre style="overflow-x: auto" role="region" aria-label="复算命令" tabindex="0"><code>python3 scripts/check-split-overlap.py</code></pre>
-      </details>
-      <p class="source-note">本站计算固定英语例句的字面重叠。FineWeb 论文 v1 §3.4 与附录 D.1 给出更大规模的同类分带方法及匹配概率。Lee 等的论文另研究了语言模型训练数据去重与评测重合。<a href="https://arxiv.org/html/2406.17557v1">FineWeb 论文 v1</a> · <a href="https://aclanthology.org/2022.acl-long.577/">Lee 等，ACL 2022</a></p>
-    </section>
-
-    <section class="section" aria-labelledby="gate-title">
-      <div class="section-heading">
-        <div>
-          <span class="section-number">06</span>
-          <h2 id="gate-title">一个可执行的发布门槛</h2>
-        </div>
-        <p class="section-note">把必须满足的质量底线写成发布条件，再比较主指标和资源成本。</p>
-      </div>
-
-      <div class="release-gate">
-        <div><span>01</span><h3>正确性与安全底线</h3><p>硬失败集、拒绝策略、隐私/工具调用风险必须通过。</p></div>
-        <div><span>02</span><h3>目标内提升有区间</h3><p>主指标跨 seed/切片提升，差异有置信区间或成对证据。</p></div>
-        <div><span>03</span><h3>邻近任务未越过回归线</h3><p>语言、长度、领域、检索、生成质量都在允许范围内。</p></div>
-        <div><span>04</span><h3>系统成本可接受</h3><p>延迟、显存、索引更新、部署版本与回滚路径全部验证。</p></div>
-      </div>
-      <div class="reading-links"><a href="#release-decision">用区间和时延作出发布判断</a><a href="#zero-failure-bound">根据目标失败率算所需样本量</a></div>
-    </section>
-
     <section class="section" aria-labelledby="zero-failure-bound">
       <div class="section-heading">
-        <div><span class="section-number">RARE FAILURES / SAMPLE SIZE</span><h2 id="zero-failure-bound">评测零失败，能排除多大的失败率？</h2></div>
+        <div><h2 id="zero-failure-bound">评测零失败，能排除多大的失败率？</h2></div>
         <p class="section-note">先固定模型、采样分布、失败定义和样本量。只有测试单位与目标失败率的单位一致，置信上界才回答发布问题。</p>
       </div>
       <p>设 <i>n</i> 次试验相互独立，每次失败概率同为 <i>p</i>。观察到失败数 <i>X</i>=0 时，令零失败发生的概率等于显著性水平 α，即可反推单侧精确置信上界。</p>
@@ -276,11 +224,15 @@
       </details>
       <p class="source-note">固定回归集的零失败可以直接说明这些题都通过了。将结果解释为目标分布的失败率时，需要独立、具有代表性的抽样。<a href="https://jhanley.biostat.mcgill.ca/c607/ch08/zero_numerator.pdf#page=2">Hanley 与 Lippman-Hand 的零计数推导</a> · <a href="https://itl.nist.gov/div898/software/dataplot/refman2/auxillar/exacbici.htm">NIST 精确二项区间</a></p>
     </section>
+<div class="modern-page"><div class="reading-links"><a href="paired-evaluation.html">导入逐题结果，运行配对统计实验</a></div></div>
+</details>
 
+<details class="guide-resources">
+  <summary>训练、验证与测试怎么分</summary>
     <div class="modern-page">
     <!-- learning-dynamics contextual links -->
 <p><a href="learning-run.html">小模型学习与泛化实验</a>保留独立组合和长度外推的逐题预测，分别显示 teacher-forced loss、自由生成 token accuracy 与完整序列 exact match。</p>
-    <section class="section" aria-labelledby="generalization"><div class="section-heading"><span class="section-number">07 / GENERALIZATION</span><h2 id="generalization">怎样判断“训练好了”，又怎样判断泛化？</h2><p>这里有三个决策：优化是否有效、是否值得继续投入，以及是否满足使用要求。</p></div>
+    <section class="section" aria-labelledby="generalization"><div class="section-heading"><h2 id="generalization">怎样判断“训练好了”，又怎样判断泛化？</h2><p>这里有三个决策：优化是否有效、是否值得继续投入，以及是否满足使用要求。</p></div>
       <div class="compare-wrap"><table><thead><tr><th>数据 / 阶段</th><th>用途</th><th>能支持的结论</th><th>评估范围与限制</th></tr></thead><tbody>
         <tr><td>训练集</td><td>计算梯度、拟合参数。</td><td>目标能否被优化、数据/数值/标签是否明显异常。</td><td>未见输入的表现和样本记忆情况，需要另外设计测试。</td></tr>
         <tr><td>验证集</td><td>选 checkpoint、超参数、数据混合和停止时机。</td><td>在这个验证分布上的模型选择证据。</td><td>反复选参会间接拟合验证集，不能始终当作独立最终测验。</td></tr>
@@ -290,14 +242,63 @@
       </tbody></table></div>
       <div class="prose"><p>评估泛化时，要检查训练与测试之间更广泛的关联。近重复、相同模板、同一文档不同段落、同一道题的改写都可能泄漏。根据要验证的能力，按文档、来源、实体、题族、仓库或时间做分组划分，再核对污染与相关样本。</p><p>一个模型可以在训练 loss 继续下降时，验证或目标任务已经停滞。反过来，预训练中不一定等到经典“训练集下降、验证集上升”的过拟合形状才停止：固定预算、边际收益、学习率日程、下游质量和服务成本都会决定终点。</p></div>
     </section>
-    <section class="section" aria-labelledby="stopping-criteria"><div class="section-heading"><span class="section-number">08 / STOPPING &amp; RELEASE</span><h2 id="stopping-criteria">把“训练好了”改写成可执行的判断</h2></div>
+    <section class="section" aria-labelledby="stopping-criteria"><div class="section-heading"><h2 id="stopping-criteria">把“训练好了”改写成可执行的判断</h2></div>
       <div class="concept-pairs"><div><h3>数值闭环通过</h3><p>有效标签、mask、梯度、参数更新、保存恢复都正确；小样本可拟合。完成这一步后，再做独立任务测试和发布评估。</p></div><div><h3>验证改善有可信收益</h3><p>与基线配对比较主指标与切片，报告样本量和区间。预先决定最小实际收益、允许退化幅度与最大预算，避免拿单次噪声峰值选模型。</p></div><div><h3>继续投入是否划算</h3><p>验证曲线的改善速度、成本/有效 token、目标任务收益、失败集与 LR 阶段一起看。early stopping 的 patience/min_delta 要符合评估噪声和频率，不能照抄常数。</p></div><div><h3>发布门槛满足</h3><p>独立测试、目标任务、长尾回归、输出协议、延迟和恢复路径均满足约定。后训练 reward、CoT 长度和 perplexity 可作为辅助观测，与这些发布条件一起分析。</p></div></div>
       <details><summary>怎么区分记忆、模式匹配与可迁移能力？</summary><p>没有一次实验能完美分离。可通过同题改数字/条件、未见组合、跨来源测试、时间后移、去掉无关提示和对抗反例寻找证据；同时控制难度变化。把失败样本归因到知识缺失、感知错误、推理、工具、检索与协议，才能选择后续探索方向。</p></details>
       <details><summary>Loss、能力、泛化为什么可能不同步？</summary><p>平均 token loss 对所有预测位置加权，任务评分常只看最终答案。少量关键 token 的改进、答案阈值、采样策略和测试难度会使任务分数出现不同形状。模型在一项能力上提高也可能伤害另一项；因此要同时看分布指标和目标任务。</p></details>
       <div class="reading-links"><a href="scaling-laws.html#fit-evidence">规模规律来自什么实验</a><a href="reasoning-compute.html#reasoning-evidence">CoT 的证据边界</a><a href="agents-context.html#agent-evaluation">Agent 任务完成度</a></div>
     </section></div>
+
+    <section class="section" aria-labelledby="contamination-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="contamination-title">检查训练数据与评测数据的重叠</h2>
+        </div>
+        <p class="section-note">如果训练时已经出现评估题和答案，评估高分可能来自见过这道题。即使题目换了文字，也要检查模板是否复用。若训练与评估还共用同一套判分偏好，就另用独立题目或独立判分交叉核对。</p>
+      </div>
+
+      <div class="contamination-list">
+        <div><span>EXACT</span><strong>原题/原答案哈希重叠</strong><p>至少用规范化后的精确匹配检查。</p></div>
+        <div><span>N-GRAM</span><strong>长片段重叠</strong><p>识别轻微模板改写；阈值要抽样验证。</p></div>
+        <div><span>SEMANTIC</span><strong>语义近邻重叠</strong><p>跨语言/改写污染更隐蔽，但成本更高。</p></div>
+        <div><span>JUDGE</span><strong>评估器与训练偏好同源</strong><p>偏好数据、奖励模型和 judge 需要独立证据，避免闭环自我强化。</p></div>
+      </div>
+
+      <div class="callout">
+        <p><strong>报告时写清楚：</strong>测试集版本、去污染方法、是否按切片去重、是否只在训练后一次性使用。没有这些信息的分数很难复现，也很难信任。</p>
+      </div>
+      <div class="reading-links"><a href="#split-overlap">用固定样本核对候选漏检与跨切分重复</a></div>
+    </section>
+
+    <section class="section" aria-labelledby="split-overlap">
+      <div class="section-heading">
+        <div><h2 id="split-overlap">近重复候选齐不齐，分组能否守住切分？</h2></div>
+        <p class="section-note">MinHash 分带先找候选，再逐对计算真实片段重叠。要知道候选漏掉什么，可以在一份能穷举的小语料上与全量核对。</p>
+      </div>
+      <p>固定 7 条训练、5 条评测文本。统一大小写和标点后，取相邻两个词组成片段集合。两集合的 Jaccard 是交集大小除以并集大小。本例用 0.6 作为复核阈值，穷举 35 个训练–评测对得到 3 个达标对。</p>
+      <div class="compare-wrap" style="overflow-x: auto" role="region" aria-label="不同候选规则与穷举达标对" tabindex="0">
+        <table class="deep-table" style="min-width: 390px"><thead><tr><th scope="col">候选规则</th><th scope="col">送去复核</th><th scope="col">达到阈值</th><th scope="col">漏掉达标对</th></tr></thead><tbody>
+          <tr data-overlap-method="exact"><th scope="row">规范化全文哈希</th><td>1</td><td>1</td><td>2</td></tr>
+          <tr data-overlap-method="strict"><th scope="row">MinHash · 2 带 × 8 行</th><td>2</td><td>2</td><td>1</td></tr>
+          <tr data-overlap-method="loose"><th scope="row">MinHash · 8 带 × 2 行</th><td>5</td><td>3</td><td>0</td></tr>
+          <tr data-overlap-method="exhaustive"><th scope="row">穷举对照</th><td>35</td><td>3</td><td>0</td></tr>
+        </tbody></table>
+      </div>
+      <p>两种分带共用同一组 16 项签名。每带的所有行都碰撞时才送去复核，任一带命中即可。拆成更多短带时，本例多找回 1 个达标对，也多送了 2 个未达标对。理想独立的 MinHash 下，Jaccard 为 s 时，b 带、每带 r 行的候选概率为 <code>1 − (1 − s<sup>r</sup>)<sup>b</sup></code>。固定小语料上的召回只能说明此次配置与输入。</p>
+      <details>
+        <summary>检查桥接文档、短片段与复算命令</summary>
+        <p>训练文档 A 与桥接文档 B 的 Jaccard 为 2/3，B 与评测文档 C 也是 2/3。A 与 C 只有 3/7。逐条切分会把同一连通簇拆开。可以按经核对的连通簇一起分配数据，或保留锁定评测、隔离簇内训练成员。长模板造成的大簇要另行排查，连通性只表明存在一条达标路径。</p>
+        <p>本例另有一条短评测片段的全部二词片段出现在长训练文档里。二者集合 Jaccard 只有 2/9，按短评测片段计的包含率为 1。评测题和参考答案可能埋在长网页中，此时还要测以评测片段为分母的包含率，并复核上下文。</p>
+        <pre style="overflow-x: auto" role="region" aria-label="复算命令" tabindex="0"><code>python3 scripts/check-split-overlap.py</code></pre>
+      </details>
+      <p class="source-note">本站计算固定英语例句的字面重叠。FineWeb 论文 v1 §3.4 与附录 D.1 给出更大规模的同类分带方法及匹配概率。Lee 等的论文另研究了语言模型训练数据去重与评测重合。<a href="https://arxiv.org/html/2406.17557v1">FineWeb 论文 v1</a> · <a href="https://aclanthology.org/2022.acl-long.577/">Lee 等，ACL 2022</a></p>
+    </section>
+</details>
+
+<details class="guide-resources">
+  <summary>评分器、工具任务与研究证据</summary>
     <div class="modern-page">
-    <section class="section" aria-labelledby="agent-reliability"><div class="section-heading"><span class="section-number">09 / REPEATED TASKS</span><h2 id="agent-reliability">试很多次能成功，和每次都可靠，分别怎样测？</h2></div>
+    <section class="section" aria-labelledby="agent-reliability"><div class="section-heading"><h2 id="agent-reliability">试很多次能成功，和每次都可靠，分别怎样测？</h2></div>
       <div class="prose"><p>探索型任务可能允许多次尝试后选一个结果；自动执行任务则常要求每次都遵守约束。记录单次 trial、完整轨迹和最终环境状态，再按决策选择“至少成功一次”或“重复执行全部成功”的指标。多候选还需要选择器，任务重复成功也要检查副作用。</p></div>
       <figure class="math-block"><div class="math-display" data-math>\begin{aligned}P(\text{至少一次成功})&amp;=1-(1-p)^k,\\P(\text{全部成功})&amp;=p^k.\end{aligned}</div><figcaption>仅在独立、同成功率 p 的重复试验假设下成立。这里的 k 是同一任务的重复次数，不是一个长任务的 k 个步骤；跨题汇总时应先逐题计算再平均。</figcaption></figure>
       <div class="experiment"><div class="experiment-head"><h3>重复成功率对照</h3><span class="assumption">独立同分布的概率示意</span></div><div class="experiment-body"><div class="experiment-controls"><label><span>单次成功率 <output data-er-p-value></output></span><input type="range" min="0" max="100" value="80" data-er-p></label><label><span>重复次数 <output data-er-k-value></output></span><input type="range" min="1" max="20" value="5" data-er-k></label></div><div class="experiment-view" aria-live="polite"><div class="metric-row"><div><span>至少成功一次</span><strong data-er-any></strong></div><div><span>每次都成功</span><strong data-er-all></strong></div></div><p class="experiment-note" data-er-note></p></div></div></div>
@@ -309,7 +310,7 @@
       </tbody></table></div>
       <p class="source-note">工程依据：Anthropic《Demystifying evals for AI agents》（2026-01-09）。环境应隔离、可重置，超时和重试预算与结果一起保存。</p>
     </section>
-    <section class="section" aria-labelledby="judge-reliability"><div class="section-heading"><span class="section-number">10 / GRADER ERROR</span><h2 id="judge-reliability">判分器给出的通过率，偏差从哪里来？</h2></div>
+    <section class="section" aria-labelledby="judge-reliability"><div class="section-heading"><h2 id="judge-reliability">判分器给出的通过率，偏差从哪里来？</h2></div>
       <div class="prose"><p>LLM judge 的评分需要用人工复核或可执行证据校准。规则判分器也可能漏掉等价答案、未覆盖的错误或隐藏副作用。先建立明确 rubric 与复核样本，再分别统计把正确判错、把错误判对的比例。</p></div>
       <figure class="math-block"><div class="math-display" data-math>q=p\cdot\mathrm{TPR}+(1-p)\cdot(1-\mathrm{TNR})</div><figcaption>p 为真实成功率，TPR 为正确结果被判通过的比例，TNR 为错误结果被判失败的比例。q 是判分器观察到的通过率；真实评估中 p 通常未知，这里把它设为教学参数。</figcaption></figure>
       <div class="experiment"><div class="experiment-head"><h3>判分器混淆矩阵</h3><span class="assumption">假设总体比例 · 非某个 judge 实测</span></div><div class="experiment-body"><div class="experiment-controls"><label><span>真实成功率 <output data-er-truth-value></output></span><input type="range" min="0" max="100" value="60" data-er-truth></label><label><span>TPR：识别成功 <output data-er-sensitivity-value></output></span><input type="range" min="0" max="100" value="90" data-er-sensitivity></label><label><span>TNR：识别失败 <output data-er-specificity-value></output></span><input type="range" min="0" max="100" value="90" data-er-specificity></label></div><div class="experiment-view" aria-live="polite"><div class="metric-row"><div><span>观察通过率</span><strong data-er-observed></strong></div><div><span>相对真实率偏差</span><strong data-er-bias></strong></div></div><div class="compare-wrap"><table class="compact-result-table"><thead><tr><th>结果类别</th><th>总体占比</th></tr></thead><tbody data-er-rows></tbody></table></div></div></div></div>
@@ -319,7 +320,7 @@
     <div class="modern-page"><div class="reading-links"><a href="uncertainty-calibration.html">下一步：置信度、校准与回答门槛</a><a href="continual-learning.html#continual-evaluation">新旧任务的阶段评估矩阵</a><a href="training-environments.html#environment-verifier">可执行环境验证器</a></div></div>
     <div class="modern-page"><div class="reading-links"><a href="engineering-check.html">综合检查：数据、监督与执行是否使用同一口径</a></div></div>
     <div class="modern-page">
-    <section class="section" aria-labelledby="rubric-rewards"><div class="section-heading"><span class="section-number">CASE / RUBRICS AS REWARDS</span><h2 id="rubric-rewards">评分标准怎样变成 RL 奖励？</h2></div>
+    <section class="section" aria-labelledby="rubric-rewards"><div class="section-heading"><h2 id="rubric-rewards">评分标准怎样变成 RL 奖励？</h2></div>
       <p>Scale AI 的 Rubrics as Rewards（RaR）把逐题评分标准用于 on-policy 训练：借助参考答案构造标准，由 judge 产生奖励，再用 GRPO 更新策略。它让“事实、覆盖、表达与高风险错误”等条件可以被分别说明；这些条件的判定仍需要校准，不能直接当作可执行正确性证明。</p>
       <div class="concept-pairs"><div><h3>显式聚合：逐项判定后计算</h3><p>保存各条标准、数值权重、判定值和归一化分母，可以追踪某项错误如何改变总奖励。可解释的是这份计算记录，判定本身仍可能出错。</p></div><div><h3>隐式聚合：连同标准整体评分</h3><p>将完整标准和类别重要性传给 judge，由它给出整体奖励。需要固定模型、提示、参考信息与采样设置；它不等于把逐项分数代入同一个加权公式。论文中的相对收益限定于其模型、领域和评估设置。</p></div></div>
       <figure class="math-block"><div class="math-display" data-math>R_w(y)=\frac{\sum_{j=1}^{k}w_j c_j(y)}{\sum_{j=1}^{k}w_j},\qquad c_j(y)\in\{0,1\}</div><figcaption>对应论文的显式聚合。下面只取非负权重且总和大于 0，所以分数在 [0,1] 内；带负权重时必须另核分母与范围，不能沿用这一范围结论。</figcaption></figure>
@@ -396,7 +397,7 @@ u_N &amp;=1-(1-s)^N.
       </details>
       <p class="source-note">路线概率可用仓库中的固定输入离线复算：<code>python3 scripts/check-reward-selection.py</code>。相关研究分别对 best-of-N 与 RL 的奖励过度优化做了对照。<a href="https://proceedings.mlr.press/v202/gao23h.html">Gao 等，ICML 2023</a></p>
     </section>
-    <section class="section" aria-labelledby="training-claims"><div class="section-heading"><span class="section-number">SOURCE TO RESULT</span><h2 id="training-claims">怎样核验一项公开训练技术？</h2></div>
+    <section class="section" aria-labelledby="training-claims"><div class="section-heading"><h2 id="training-claims">怎样核验一项公开训练技术？</h2></div>
       <p>先把“公司采用了”“机制已经说明”“工件足够重跑”“结果得到独立确认”拆开记录。下面四层各有可检查的对象，上一层的证据不能替代下一层。</p>
       <div class="compare-wrap"><table><thead><tr><th>核验层次</th><th>固定什么</th><th>具体检查</th></tr></thead><tbody>
         <tr><td>来源与版本</td><td>作者/公司、日期、论文版本或源码提交。</td><td>确认原文实际支持哪项声明，产品公告与训练论文分别归档。</td></tr>
@@ -421,12 +422,4 @@ u_N &amp;=1-(1-s)^N.
       <p class="source-note">复核这类实验时，逐代保存父、子 checkpoint 和实际运行记录，冻结训练不可见的评测，并同时报告改进、退化与失败花费。DeepSeek 的公告和独立基准分别给出了能力评估和受控训练证据。<a href="https://arxiv.org/html/2612.33171v1">PostTrainBench-Pro v1 §3.3–3.4、表 3–4 与 §5.2</a></p>
       <div class="reading-links"><a href="rl-posttraining.html#self-feedback">较早的 DeepSeek Self-Feedback RL 披露</a><a href="#split-overlap">训练与评测切分核验</a><a href="model-artifacts.html">记录训练产物与恢复状态</a></div>
     </section></div>
-    <section class="section next-lesson">
-      <div>
-        <p class="eyebrow">NEXT / REPRODUCE IT</p>
-        <h2>模型文件、config、权重分片与恢复状态怎样对应？</h2>
-      </div>
-      <a class="button button-primary" href="model-artifacts.html">进入模型工件与 checkpoint →</a>
-    </section>
-
-<div class="modern-page"><div class="reading-links"><a href="paired-evaluation.html">导入逐题结果，运行配对统计实验</a></div></div>
+</details>

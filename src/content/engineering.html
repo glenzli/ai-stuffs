@@ -5,79 +5,6 @@
       </div>
     </section>
 
-    <section class="section compact" aria-labelledby="cockpit-title">
-      <div class="section-heading">
-        <div>
-          <h2 id="cockpit-title">跟着一次更新走</h2>
-        </div>
-        <p class="section-note">先选训练范式，再逐站看 data、GPU 和网络各做什么。各环节列出输入、输出、资源消耗和失败征兆。</p>
-      </div>
-
-      <div class="engineering-mode-tabs" role="tablist" aria-label="训练工程范式">
-        <button type="button" role="tab" aria-selected="true" data-eng-mode="pretrain"><span>预训练</span><small>next-token</small></button>
-        <button type="button" role="tab" aria-selected="false" data-eng-mode="embedding"><span>表示训练</span><small>contrastive</small></button>
-        <button type="button" role="tab" aria-selected="false" data-eng-mode="sft"><span>指令 SFT</span><small>response CE</small></button>
-        <button type="button" role="tab" aria-selected="false" data-eng-mode="dpo"><span>偏好 DPO</span><small>preference pair</small></button>
-      </div>
-
-      <div class="engineering-cockpit">
-        <div class="cockpit-head">
-          <div>
-            <p class="micro-label" data-eng-label>CAUSAL PRETRAINING</p>
-            <h3 data-eng-title>从 token shard 形成可训练的序列</h3>
-          </div>
-          <div class="cockpit-step"><span data-eng-step>01</span> / 08</div>
-        </div>
-        <div class="eng-step-rail" aria-label="训练工程步骤">
-          <button type="button" data-eng-step-index="0" class="is-current">Data</button>
-          <button type="button" data-eng-step-index="1">Batch</button>
-          <button type="button" data-eng-step-index="2">Forward</button>
-          <button type="button" data-eng-step-index="3">Loss</button>
-          <button type="button" data-eng-step-index="4">Backward</button>
-          <button type="button" data-eng-step-index="5">Sync</button>
-          <button type="button" data-eng-step-index="6">Update</button>
-          <button type="button" data-eng-step-index="7">Evidence</button>
-        </div>
-
-        <div class="cockpit-body" aria-live="polite">
-          <div class="cockpit-copy">
-            <p data-eng-body>
-              从经过清洗、去重和 tokenizer 处理的二进制 shard 中读取 token。真实系统会并行预取下一批数据，避免 GPU 等磁盘；数据顺序与 shard 本身都是实验版本的一部分。
-            </p>
-            <div class="eng-shape-flow">
-              <div><span>INPUT</span><code data-eng-input>token shard</code></div>
-              <b aria-hidden="true">→</b>
-              <div><span>ACTION</span><code data-eng-action>shuffle + read</code></div>
-              <b aria-hidden="true">→</b>
-              <div><span>OUTPUT</span><code data-eng-output>token arrays</code></div>
-            </div>
-            <div class="eng-lane">
-              <div><span>数据 / CPU</span><strong data-eng-cpu>解压、索引、预取</strong></div>
-              <div><span>加速器</span><strong data-eng-gpu>此时通常空闲或算上一步</strong></div>
-              <div><span>网络</span><strong data-eng-network>读共享存储 / 节点传输</strong></div>
-            </div>
-          </div>
-          <div class="cockpit-code">
-            <pre><code data-eng-code>for shard in shuffled(train_shards):
-    for batch in read_sequences(shard):
-        train_step(batch)</code></pre>
-            <div class="eng-check">
-              <span>工程检查</span>
-              <p data-eng-check>shard 是否与 tokenizer 版本匹配；dataloader 是否真的没有等 GPU。</p>
-            </div>
-            <div class="eng-risk">
-              <span>典型失败</span>
-              <p data-eng-risk>GPU 利用率周期性掉到零；训练日志里 step time 抖动，但 kernel 本身没有变慢。</p>
-            </div>
-          </div>
-        </div>
-        <div class="cockpit-actions">
-          <button class="button" type="button" data-eng-prev>← 上一站</button>
-          <button class="button button-primary" type="button" data-eng-next>下一站 →</button>
-        </div>
-      </div>
-    </section>
-
     <section class="section" aria-labelledby="budget-title">
       <div class="section-heading">
         <div>
@@ -144,7 +71,10 @@
         </div>
       </div>
 
-      <div class="prose book-prose"><p>回到一张卡。下面的 70 亿参数配置里，BF16 权重和梯度各占 14 GB，FP32 主权重和 Adam 的两份矩状态共占 84 GB。普通数据并行把三部分都复制到每张卡上，因此是每卡 112 GB。点 ZeRO-1，仅把 84 GB 那部分分给 8 张卡，每卡就变成 <code>14 + 14 + 84/8 = 38.5 GB</code>。这样算的是常驻训练状态，实际运行还要留出激活、通信和临时计算的峰值空间。</p></div>
+      <div class="prose book-prose">
+        <p>先区分两种占用。换一批训练样本时，权重和优化器状态还要接着用。刚才那批样本在各层算出的中间结果叫激活，主要留给这批的反向传播。反向用完就能释放，也可以少留一部分，等用到时重算。本节先把权重、优化器和梯度的空间算出来，峰值时还要把同时存在的激活和临时缓冲加上。</p>
+        <p>回到一张卡。下面的 70 亿参数配置里，BF16 权重和梯度各占 14 GB，FP32 主权重和 Adam 的两份矩状态共占 84 GB。普通数据并行把三部分都复制到每张卡上，因此是每卡 112 GB。点 ZeRO-1，仅把 84 GB 那部分分给 8 张卡，每卡就变成 <code>14 + 14 + 84/8 = 38.5 GB</code>。这样算的是常驻训练状态，实际运行还要留出激活、通信和临时计算的峰值空间。</p>
+      </div>
 
       <div class="memory-lab">
         <div class="memory-controls">
@@ -220,7 +150,79 @@
     </section>
 
 <details class="guide-resources">
-  <summary>计算细节、故障与实验记录</summary>
+  <summary>逐步查看一次更新、故障与实验记录</summary>
+    <section class="section compact" aria-labelledby="cockpit-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="cockpit-title">跟着一次更新走</h2>
+        </div>
+        <p class="section-note">先用默认的下一词预测，找到同一批样本在哪一步进入显卡、在哪一步交换梯度。想比较别的目标时，再切换训练任务。</p>
+      </div>
+
+      <div class="engineering-mode-tabs" role="tablist" aria-label="训练工程范式">
+        <button type="button" role="tab" aria-selected="true" data-eng-mode="pretrain"><span>预训练</span><small>next-token</small></button>
+        <button type="button" role="tab" aria-selected="false" data-eng-mode="embedding"><span>表示训练</span><small>contrastive</small></button>
+        <button type="button" role="tab" aria-selected="false" data-eng-mode="sft"><span>指令 SFT</span><small>response CE</small></button>
+        <button type="button" role="tab" aria-selected="false" data-eng-mode="dpo"><span>偏好 DPO</span><small>preference pair</small></button>
+      </div>
+
+      <div class="engineering-cockpit">
+        <div class="cockpit-head">
+          <div>
+            <p class="micro-label" data-eng-label>CAUSAL PRETRAINING</p>
+            <h3 data-eng-title>从 token shard 形成可训练的序列</h3>
+          </div>
+          <div class="cockpit-step"><span data-eng-step>01</span> / 08</div>
+        </div>
+        <div class="eng-step-rail" aria-label="训练工程步骤">
+          <button type="button" data-eng-step-index="0" class="is-current">Data</button>
+          <button type="button" data-eng-step-index="1">Batch</button>
+          <button type="button" data-eng-step-index="2">Forward</button>
+          <button type="button" data-eng-step-index="3">Loss</button>
+          <button type="button" data-eng-step-index="4">Backward</button>
+          <button type="button" data-eng-step-index="5">Sync</button>
+          <button type="button" data-eng-step-index="6">Update</button>
+          <button type="button" data-eng-step-index="7">Evidence</button>
+        </div>
+
+        <div class="cockpit-body" aria-live="polite">
+          <div class="cockpit-copy">
+            <p data-eng-body>
+              从经过清洗、去重和 tokenizer 处理的二进制 shard 中读取 token。真实系统会并行预取下一批数据，避免 GPU 等磁盘；数据顺序与 shard 本身都是实验版本的一部分。
+            </p>
+            <div class="eng-shape-flow">
+              <div><span>INPUT</span><code data-eng-input>token shard</code></div>
+              <b aria-hidden="true">→</b>
+              <div><span>ACTION</span><code data-eng-action>shuffle + read</code></div>
+              <b aria-hidden="true">→</b>
+              <div><span>OUTPUT</span><code data-eng-output>token arrays</code></div>
+            </div>
+            <div class="eng-lane">
+              <div><span>数据 / CPU</span><strong data-eng-cpu>解压、索引、预取</strong></div>
+              <div><span>加速器</span><strong data-eng-gpu>此时通常空闲或算上一步</strong></div>
+              <div><span>网络</span><strong data-eng-network>读共享存储 / 节点传输</strong></div>
+            </div>
+          </div>
+          <div class="cockpit-code">
+            <pre><code data-eng-code>for shard in shuffled(train_shards):
+    for batch in read_sequences(shard):
+        train_step(batch)</code></pre>
+            <div class="eng-check">
+              <span>工程检查</span>
+              <p data-eng-check>shard 是否与 tokenizer 版本匹配；dataloader 是否真的没有等 GPU。</p>
+            </div>
+            <div class="eng-risk">
+              <span>典型失败</span>
+              <p data-eng-risk>GPU 利用率周期性掉到零；训练日志里 step time 抖动，但 kernel 本身没有变慢。</p>
+            </div>
+          </div>
+        </div>
+        <div class="cockpit-actions">
+          <button class="button" type="button" data-eng-prev>← 上一站</button>
+          <button class="button button-primary" type="button" data-eng-next>下一站 →</button>
+        </div>
+      </div>
+    </section>
     <div class="modern-page"><section class="section" aria-labelledby="execution-details"><div class="section-heading"><h2 id="execution-details">顺着张量继续看</h2></div><div class="exact-route-list"><a href="backpropagation.html"><strong>整层梯度核验</strong><p>前向数值、局部导数和有限差分。</p></a><a href="distributed-execution.html"><strong>每张卡的张量</strong><p>行列分片、局部梯度和集合通信。</p></a><a href="activation-checkpointing.html"><strong>激活何时释放</strong><p>保存与重算的峰值和计算次数。</p></a><a href="numerical-computing.html"><strong>每个数字怎样舍入</strong><p>有限精度、稳定归一化与误差检查。</p></a></div></section></div>
     <div class="modern-page"><div class="reading-links"><a href="finetuning-recipe.html#sample-delivery">每张卡读到哪些样本</a><a href="distributed-execution.html#vocab-parallel">词表分片的 loss</a><a href="training-systems-deep.html#pipeline-timeline">流水线执行顺序</a><a href="inference-engine.html#serving-schedule">多请求与物理 KV 块</a><a href="engineering-check.html">综合理解检查</a></div></div>
     <section class="section" aria-labelledby="runbook-title">

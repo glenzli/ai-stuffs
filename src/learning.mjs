@@ -40,22 +40,27 @@ export const learningPath = [
     description: "看一次实际请求进来后，哪些计算在开头做，哪些要随着每个新 token 继续。",
     further: [["decoding-algorithms.html", "比较解码方法"], ["efficient-inference.html", "量化与投机解码"], ["reasoning-compute.html", "推理计算与预算"]],
   },
+  {
+    id: "release", title: "主指标涨了，这版能发吗？", href: "model-evaluation.html",
+    description: "让新旧模型答同一批题，看总体收益、关键场景和上线时延能不能一起过线。",
+    further: [["paired-evaluation.html", "估计新旧版本的分差"], ["uncertainty-calibration.html", "核对置信度与拒答门槛"], ["model-evaluation.html#zero-failure-bound", "估算罕见失败需要的样本量"]],
+  },
 ];
 
 export const learningBranches = [
   { title: "改变模型的表现", href: "posttraining.html", description: "从微调数据到参数，追踪训练究竟改了什么。", links: [["finetuning-recipe.html", "拆解微调配方"], ["finetuning-attribution.html", "微调数据归因实测"], ["finetuning-linearization.html", "检验微调的一阶近似"], ["reverse-facts.html", "事实的正向与反向读出"], ["model-editing.html", "直接编辑权重"], ["rl-posttraining.html", "RL 后训练"]] },
-  { title: "让模型查到资料", href: "retrieval-project.html", description: "从一条中文问题出发，看看分段、召回和重排怎样改变模型读到的证据。", links: [["retrieval-project.html", "真实中文检索实战"], ["lab.html", "检索沙盘"], ["efficient-inference.html", "量化与投机解码"]] },
-  { title: "从对话到使用工具", href: "agents-context.html", description: "继续看模型怎样读图、调用工具，以及延长推理会花多少计算。", links: [["reasoning-compute.html", "推理计算"], ["multimodal.html", "多模态"], ["agents-context.html", "工具与上下文"], ["frontier.html", "能力与应用专题"]] },
+  { title: "让模型查到资料", href: "lab.html", description: "先跟着一道题看检索器找回哪段原文，再用真实文档比较词频、向量与索引。", links: [["retrieval-project.html", "真实中文检索实战"], ["representation-deep.html", "一句话怎样变成一个向量"], ["ann-index.html", "近似索引会漏掉什么"]] },
+  { title: "从对话到使用工具", href: "agents-context.html", description: "先跟着一次工具调用，再看模型怎样读图，以及延长推理会花多少计算。", links: [["multimodal.html", "多模态"], ["reasoning-compute.html", "推理计算"], ["frontier.html", "能力与应用专题"]] },
 ];
 
 // Optional reports link back to the chapter that gives them context.
 export const learningAttachments = {
-  "finetuning-linearization": { stage: "evidence", next: "model-editing" },
+  "finetuning-linearization": { stage: "posttraining", next: "finetuning-attribution" },
   "grokking": { stage: "evidence", next: "learning-mechanisms" },
-  "reverse-facts": { stage: "evidence", next: "model-editing" },
+  "reverse-facts": { stage: "posttraining", next: "model-editing" },
   "generalization-analysis": { stage: "evidence", next: "text-training-project" },
   "text-training-project": { stage: "evidence", next: "reproducibility-lab" },
   "reproducibility-lab": { stage: "reproduce", next: "training-step-profile" },
-  "training-step-profile": { stage: "systems", next: "retrieval-project" },
+  "training-step-profile": { stage: "systems", next: "performance-analysis" },
   "retrieval-project": { stage: "inference" },
 };

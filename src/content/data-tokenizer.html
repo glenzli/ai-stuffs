@@ -12,44 +12,10 @@
       </aside>
     </section>
 
-    <section class="section compact" aria-labelledby="pipeline-title">
-      <div class="section-heading">
-        <div>
-          <span class="section-number">01</span>
-          <h2 id="pipeline-title">从原始语料到训练 shard</h2>
-        </div>
-        <p class="section-note">每个处理环节都应记录输入输出、统计、版本和拒绝原因，便于复查清洗结果。</p>
-      </div>
-
-      <div class="data-pipeline-tabs" role="group" aria-label="数据工程流水线">
-        <button type="button" data-data-step="0" aria-pressed="true"><span>01</span>采集与规范化</button>
-        <button type="button" data-data-step="1" aria-pressed="false"><span>02</span>质量与安全</button>
-        <button type="button" data-data-step="2" aria-pressed="false"><span>03</span>去重</button>
-        <button type="button" data-data-step="3" aria-pressed="false"><span>04</span>污染隔离</button>
-        <button type="button" data-data-step="4" aria-pressed="false"><span>05</span>混合与采样</button>
-        <button type="button" data-data-step="5" aria-pressed="false"><span>06</span>Tokenize</button>
-        <button type="button" data-data-step="6" aria-pressed="false"><span>07</span>Pack / Shard</button>
-      </div>
-
-      <div class="data-pipeline-panel" aria-live="polite">
-        <div class="data-step-label"><span data-data-step-number>01</span><strong data-data-step-name>规范化</strong></div>
-        <div>
-          <h3 data-data-title>统一可比较的文本形式</h3>
-          <p data-data-body>Unicode 规范化、编码修复、HTML 清理、语言识别与元数据补全。保留原始文本，并记录清洗规则及输出摘要，以便复查不可逆改写。</p>
-        </div>
-        <div class="data-step-checks">
-          <div><span>输入 / 输出</span><p data-data-io>原始文档 → 规范化文档 + 语言/来源元数据</p></div>
-          <div><span>关键指标</span><p data-data-metric>语言分布、截断率、编码错误率、每来源文档/token 数量</p></div>
-          <div><span>典型失败</span><p data-data-risk>全角/半角或代码缩进被误改；语言识别把混合文本误判。</p></div>
-        </div>
-      </div>
-    </section>
-
     <section class="section" aria-labelledby="tokenizer-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">02</span>
-          <h2 id="tokenizer-title">Tokenizer 决定序列如何变长</h2>
+          <h2 id="tokenizer-title">同一段文字，可以怎样切开？</h2>
         </div>
         <p class="section-note">切换字符、手工子词与 UTF-8 字节切分，观察同一句话的序列长度。下方 BPE 实验再展示怎样从语料学习合并规则。</p>
       </div>
@@ -122,10 +88,49 @@
       </div>
     </section>
 
+    <div class="modern-page"><section class="section" aria-labelledby="bpe-learning"><div class="section-heading"><h2 id="bpe-learning">训练合并规则，和用规则编码新词</h2></div>
+      <div class="prose"><p>面板里每个词从单个字符和一个词尾符号开始。看第一轮的 <code>e</code> 和 <code>s</code>。这两个字符在 <code>newest</code> 和 <code>widest</code> 中各挨着一次。语料里前一个词出现 6 次，后一个出现 3 次，所以这对字符一共被数到 9 次。同样有 9 次的还有另外两对，面板用固定的字典序决出先合哪一对。</p><p>训练每一轮都从当前切分重新计数，然后把选中的相邻对替换成一个新片段。结果是一张按先后排列的合并表。之后在面板里换一个待编码的词，词的切分会跟着变，仍然使用已经学好的这张表。</p></div>
+      <div class="experiment"><div class="experiment-head"><h3>小语料的 BPE 合并过程</h3><span class="assumption">字符级教学 BPE · 无跨词合并</span></div><div class="experiment-body"><div class="experiment-controls"><label><span>合并轮数 <output data-bpe-steps-value></output></span><input type="range" min="0" max="10" value="4" data-bpe-steps></label><label><span>编码词</span><select data-bpe-word><option>low</option><option>lower</option><option selected>lowest</option><option>newer</option><option>widest</option></select></label><p class="experiment-note">训练频数：low×5、lower×2、newest×6、widest×3。词尾 &lt;/w&gt; 是独立边界符号；频数相同按固定字符串顺序决定。</p></div><div class="experiment-view" aria-live="polite"><p>语料当前使用的符号数：<strong data-bpe-vocab></strong>；累计词表大小：<strong data-bpe-learned></strong></p><p>新词编码：<strong data-bpe-encoded></strong></p><p>拼接还原：<strong data-bpe-decoded></strong></p><div class="compare-wrap"><table><thead><tr><th>轮次</th><th>合并对</th><th>加权次数</th><th>合并后的训练词</th></tr></thead><tbody data-bpe-rounds></tbody></table></div><p class="experiment-note" data-bpe-note></p></div></div></div>
+      <details><summary>下一轮的候选相邻对</summary><div class="compare-wrap"><table class="exact-small-table"><thead><tr><th>相邻对</th><th>加权频数</th><th>下一轮选择</th></tr></thead><tbody data-bpe-pairs></tbody></table></div></details>
+      <div class="concept-pairs"><div><h3>计数与替换分别定义</h3><p>同一词中可有重叠相邻对，统计时按出现位置计数，替换时需要约定不重叠合并。已有 merge 的优先级决定推理切分。</p></div><div><h3>词边界与空格会改变规则</h3><p>预分词、大小写和 Unicode 规范化决定哪些符号相邻。字节级 BPE、SentencePiece 与本例的字符词尾约定不同。</p></div><div><h3>未知字符如何处理</h3><p>本例保留未知字符以展示路径；生产 tokenizer 可能使用 UNK、byte fallback 或完整字节表，必须按模型配置处理。</p></div><div><h3>往返还原也有条件</h3><p>本例剥离词尾标记后拼接，可还原输入词。若前处理改变大小写、空格或规范形式，解码未必恢复原始字节。</p></div></div>
+      <div class="reading-links"><a href="finetuning-recipe.html#recipe-record">模板与 token 标签</a><a href="tensor-layout.html">ID 进入张量后的布局</a><a href="decoding-algorithms.html#constrained-decoding">Token 边界与语法约束</a></div>
+    </section></div>
+
+    <section class="section compact" aria-labelledby="pipeline-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="pipeline-title">网页怎样变成一批训练数据？</h2>
+        </div>
+        <p class="section-note">实际训练要处理整批文档。先把网页变成可用的文字，找出重复内容，留出独立的评估数据。再用选定的词表分词，把得到的编号存进可分别读取的文件分片（shards）。</p>
+      </div>
+
+      <div class="data-pipeline-tabs" role="group" aria-label="数据工程流水线">
+        <button type="button" data-data-step="0" aria-pressed="true"><span>01</span>采集与规范化</button>
+        <button type="button" data-data-step="1" aria-pressed="false"><span>02</span>质量与安全</button>
+        <button type="button" data-data-step="2" aria-pressed="false"><span>03</span>去重</button>
+        <button type="button" data-data-step="3" aria-pressed="false"><span>04</span>污染隔离</button>
+        <button type="button" data-data-step="4" aria-pressed="false"><span>05</span>混合与采样</button>
+        <button type="button" data-data-step="5" aria-pressed="false"><span>06</span>Tokenize</button>
+        <button type="button" data-data-step="6" aria-pressed="false"><span>07</span>Pack / Shard</button>
+      </div>
+
+      <div class="data-pipeline-panel" aria-live="polite">
+        <div class="data-step-label"><span data-data-step-number>01</span><strong data-data-step-name>规范化</strong></div>
+        <div>
+          <h3 data-data-title>统一可比较的文本形式</h3>
+          <p data-data-body>Unicode 规范化、编码修复、HTML 清理、语言识别与元数据补全。保留原始文本，并记录清洗规则及输出摘要，以便复查不可逆改写。</p>
+        </div>
+        <div class="data-step-checks">
+          <div><span>输入 / 输出</span><p data-data-io>原始文档 → 规范化文档 + 语言/来源元数据</p></div>
+          <div><span>关键指标</span><p data-data-metric>语言分布、截断率、编码错误率、每来源文档/token 数量</p></div>
+          <div><span>典型失败</span><p data-data-risk>全角/半角或代码缩进被误改；语言识别把混合文本误判。</p></div>
+        </div>
+      </div>
+    </section>
+
     <section class="section" aria-labelledby="mixture-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">03</span>
           <h2 id="mixture-title">数据混合：按 token 分配预算</h2>
         </div>
         <p class="section-note">拖动来源比例。有效训练预算按 token 而不是 GB；同一段中文、代码和英文的 token 密度不同。</p>
@@ -154,7 +159,6 @@
     <section class="section" aria-labelledby="dedup-title">
       <div class="section-heading">
         <div>
-          <span class="section-number">04</span>
           <h2 id="dedup-title">训练集去重与评测集隔离</h2>
         </div>
         <p class="section-note">一篇文档在训练集里有十份，去重会把模型看到它的次数从十次减到一次。如果某道评估题连同答案混入训练集，就要在训练与评估之间做隔离，才能考查没见过的题。</p>
@@ -189,7 +193,7 @@
     </section>
 
     <div class="modern-page">
-    <section class="section" aria-labelledby="cleaning-operations"><div class="section-heading"><span class="section-number">05 / CURATION OPERATIONS</span><h2 id="cleaning-operations">现代训练语料的清洗，实际在处理什么？</h2><p>这是一条可审计的生产流水线。规则、模型过滤与人工抽查各有职责，流程需要固定每一步的判断标准与版本。</p></div>
+    <section class="section" aria-labelledby="cleaning-operations"><div class="section-heading"><h2 id="cleaning-operations">现代训练语料的清洗，实际在处理什么？</h2><p>这是一条可审计的生产流水线。规则、模型过滤与人工抽查各有职责，流程需要固定每一步的判断标准与版本。</p></div>
       <div class="compare-wrap"><table><thead><tr><th>步骤</th><th>实际操作</th><th>应保留的证据</th><th>误伤与边界</th></tr></thead><tbody>
         <tr><td>采集与来源登记</td><td>记录文档来源、抓取时间、格式、许可/使用条件、内容 hash 与版本；保留原始快照。</td><td>来源清单、数据版本、解析失败率、文档/字节数。</td><td>网页正文、附件、代码和论坛对话需要各自的解析与样本规则。</td></tr>
         <tr><td>解析与规范化</td><td>HTML 正文抽取，去导航/广告模板；编码修复、Unicode 处理、OCR；保留代码缩进、数学和表格结构。</td><td>原始到清洗文档映射、解析器版本、字符/段落变化。</td><td>不可逆改写可能损伤事实或语法。OCR 错字不应被误认为可信原文。</td></tr>
@@ -202,11 +206,11 @@
       </tbody></table></div>
       <div class="prose"><p>处理顺序可按成本和数据特点安排：先做便宜规则可节省昂贵评分，先聚类可避免反复给重复内容打分；多步过滤会相互影响，因此需要保存可回溯的中间统计。分布式数据任务通常按 shard 做确定性转换与校验，失败重跑也要保证同一文档不会重复进入预算。</p></div>
     </section>
-    <section class="section" aria-labelledby="curation-lab"><div class="section-heading"><span class="section-number">06 / INSPECT THE FILTER</span><h2 id="curation-lab">提高阈值后，哪些数据会被保留？</h2></div>
+    <section class="section" aria-labelledby="curation-lab"><div class="section-heading"><h2 id="curation-lab">提高阈值后，哪些数据会被保留？</h2></div>
       <div class="experiment"><div class="experiment-head"><h3>样本筛选账本</h3><span class="assumption">人工设定的质量特征</span></div><div class="experiment-body"><div class="experiment-controls"><label><span>质量分阈值 <output data-curation-threshold-value></output></span><input type="range" min="0" max="100" step="5" value="50" data-curation-threshold></label><label><span>按重复簇去重 <input type="checkbox" data-curation-dedup checked></span></label><label><span>隔离已知评测重叠 <input type="checkbox" data-curation-holdout checked></span></label><p class="experiment-note">顺序：阈值 → 评测隔离 → 重复簇保留首条。所有分数与标记均可在表中查看。</p></div><div class="experiment-view"><div class="metric-row"><div><span>保留样本</span><strong data-curation-kept></strong></div><div><span>保留来源类型</span><strong data-curation-sources></strong></div><div><span>已知重叠泄漏</span><strong data-curation-leaks></strong></div></div><div class="compare-wrap"><table><thead><tr><th>样本 / 来源</th><th>质量分</th><th>重复簇 / 重叠</th><th>处理结果</th></tr></thead><tbody data-curation-rows></tbody></table></div><p class="experiment-note" data-curation-note></p></div></div></div>
     </section>
-    <section class="section" aria-labelledby="cleaning-evidence"><div class="section-heading"><span class="section-number">07 / MEASURE THE RECIPE</span><h2 id="cleaning-evidence">怎么判断这次清洗真的有用？</h2></div><div class="prose"><p>先抽样检查误删/漏删，再比较配方的训练结果。在同 token 或同 compute 预算下，保留原配方基线，逐项加入过滤器并评估 held-out loss、领域任务和长尾切片。每次改变规则都会改变训练分布，不能仅凭平均质量分升高下结论。</p><p>同时看被删掉的少数语言、代码、长文本和困难样本。过滤器的高分数据如果高度同质，模型可能更擅长常见格式却失去覆盖。FineWeb 这类公开工作值得学的是数据处理与消融证据的组织方式，具体阈值应按自己的数据分布校准。</p></div><div class="reading-links"><a href="distillation-data.html#synthetic-evidence">合成数据与 Teacher 筛选</a><a href="model-evaluation.html#generalization">泛化证据</a><a href="model-artifacts.html">数据版本与训练工件</a></div></section>
-    <section class="section" aria-labelledby="mixture-optimization"><div class="section-heading"><span class="section-number">08 / OPTIMIZE THE MIXTURE</span><h2 id="mixture-optimization">留下的数据，各自学多少才合适？</h2></div>
+    <section class="section" aria-labelledby="cleaning-evidence"><div class="section-heading"><h2 id="cleaning-evidence">怎么判断这次清洗真的有用？</h2></div><div class="prose"><p>先抽样检查误删/漏删，再比较配方的训练结果。在同 token 或同 compute 预算下，保留原配方基线，逐项加入过滤器并评估 held-out loss、领域任务和长尾切片。每次改变规则都会改变训练分布，不能仅凭平均质量分升高下结论。</p><p>同时看被删掉的少数语言、代码、长文本和困难样本。过滤器的高分数据如果高度同质，模型可能更擅长常见格式却失去覆盖。FineWeb 这类公开工作值得学的是数据处理与消融证据的组织方式，具体阈值应按自己的数据分布校准。</p></div><div class="reading-links"><a href="distillation-data.html#synthetic-evidence">合成数据与 Teacher 筛选</a><a href="model-evaluation.html#generalization">泛化证据</a><a href="model-artifacts.html">数据版本与训练工件</a></div></section>
+    <section class="section" aria-labelledby="mixture-optimization"><div class="section-heading"><h2 id="mixture-optimization">留下的数据，各自学多少才合适？</h2></div>
       <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
 \sum_iw_i&amp;=1,\qquad w_i\ge0,\\
 D_i&amp;\approx w_iD,\\
@@ -222,7 +226,7 @@ D_i&amp;\approx w_iD,\\
       <div class="reading-links"><a href="engineering-cases.html#case-board">案例：质量分更高但覆盖退化</a><a href="optimization-dynamics.html#initialization">超参数与规模迁移</a><a href="architecture-variants.html#long-context-training">长上下文训练</a></div>
     </section>
     </div>
-    <div class="modern-page"><section class="section" aria-labelledby="data-security"><div class="section-heading"><span class="section-number">09 / DATA INTEGRITY</span><h2 id="data-security">投毒、评测污染与错误数据分别怎样进入系统？</h2></div>
+    <div class="modern-page"><section class="section" aria-labelledby="data-security"><div class="section-heading"><h2 id="data-security">投毒、评测污染与错误数据分别怎样进入系统？</h2></div>
       <div class="compare-wrap"><table><thead><tr><th>问题</th><th>进入位置</th><th>可能影响</th><th>检查方向</th></tr></thead><tbody>
         <tr><td>错误或低质标注</td><td>训练样本与偏好标签。</td><td>学到错误事实、行为或比较标准。</td><td>标注规范、抽样复核、来源切片、分歧处理。</td></tr>
         <tr><td>训练数据投毒</td><td>有意设计的恶意训练样本。</td><td>使参数学到攻击者期望的行为或触发模式。</td><td>来源与版本追溯、异常簇检查、行为对照和训练后回归。</td></tr>
@@ -232,16 +236,8 @@ D_i&amp;\approx w_iD,\\
       <div class="prose"><p>Anthropic、英国 AISI 与 Alan Turing Institute 的 2025 年研究，在 600M–13B 模型和特定低风险后门目标下观察到少量恶意文档的影响。这说明平均质量或数据占比不足以排除局部异常；结果不能直接推广到任意前沿规模、攻击行为或防御设置。</p><p>治理需要数据清单、来源权限、处理版本和可回溯样本。发现异常时定位受影响数据与 checkpoint，检查正常行为和目标异常，再决定重训或修复范围。来源可信、过滤分高、去重完成分别提供部分证据，仍需组合行为测试。</p></div>
       <div class="reading-links"><a href="agents-context.html#prompt-injection-boundary">推理时指令边界</a><a href="training-environments.html#environment-safety">训练环境隔离</a><a href="model-evaluation.html#contamination-title">评估独立性</a></div>
     </section></div>
-    <div class="modern-page"><section class="section" aria-labelledby="bpe-learning"><div class="section-heading"><span class="section-number">10 / BPE OPERATIONS</span><h2 id="bpe-learning">训练合并规则，和用规则编码新词</h2></div>
-      <div class="prose"><p>本例按字符和词尾符号初始化四个词，用出现频数加权统计相邻对，每轮选择频数最高的一对，在词内从左到右合并。训练得到有顺序的 merge 列表；编码新词时应用这些已有规则，不根据新词重新训练。</p></div>
-      <div class="experiment"><div class="experiment-head"><h3>小语料的 BPE 合并过程</h3><span class="assumption">字符级教学 BPE · 无跨词合并</span></div><div class="experiment-body"><div class="experiment-controls"><label><span>合并轮数 <output data-bpe-steps-value></output></span><input type="range" min="0" max="10" value="4" data-bpe-steps></label><label><span>编码词</span><select data-bpe-word><option>low</option><option>lower</option><option selected>lowest</option><option>newer</option><option>widest</option></select></label><p class="experiment-note">训练频数：low×5、lower×2、newest×6、widest×3。词尾 &lt;/w&gt; 是独立边界符号；频数相同按固定字符串顺序决定。</p></div><div class="experiment-view" aria-live="polite"><p>语料当前使用的符号数：<strong data-bpe-vocab></strong>；累计词表大小：<strong data-bpe-learned></strong></p><p>新词编码：<strong data-bpe-encoded></strong></p><p>拼接还原：<strong data-bpe-decoded></strong></p><div class="compare-wrap"><table><thead><tr><th>轮次</th><th>合并对</th><th>加权次数</th><th>合并后的训练词</th></tr></thead><tbody data-bpe-rounds></tbody></table></div><p class="experiment-note" data-bpe-note></p></div></div></div>
-      <details><summary>下一轮的候选相邻对</summary><div class="compare-wrap"><table class="exact-small-table"><thead><tr><th>相邻对</th><th>加权频数</th><th>下一轮选择</th></tr></thead><tbody data-bpe-pairs></tbody></table></div></details>
-      <div class="concept-pairs"><div><h3>计数与替换分别定义</h3><p>同一词中可有重叠相邻对，统计时按出现位置计数，替换时需要约定不重叠合并。已有 merge 的优先级决定推理切分。</p></div><div><h3>词边界与空格会改变规则</h3><p>预分词、大小写和 Unicode 规范化决定哪些符号相邻。字节级 BPE、SentencePiece 与本例的字符词尾约定不同。</p></div><div><h3>未知字符如何处理</h3><p>本例保留未知字符以展示路径；生产 tokenizer 可能使用 UNK、byte fallback 或完整字节表，必须按模型配置处理。</p></div><div><h3>往返还原也有条件</h3><p>本例剥离词尾标记后拼接，可还原输入词。若前处理改变大小写、空格或规范形式，解码未必恢复原始字节。</p></div></div>
-      <div class="reading-links"><a href="finetuning-recipe.html#recipe-record">模板与 token 标签</a><a href="tensor-layout.html">ID 进入张量后的布局</a><a href="decoding-algorithms.html#constrained-decoding">Token 边界与语法约束</a></div>
-    </section></div>
     <div class="modern-page"><section class="section" aria-labelledby="streaming-resume">
       <div class="section-heading">
-        <span class="section-number">CASE / STREAM CHECKPOINT</span>
         <h2 id="streaming-resume">流式训练断点，哪些样本还没更新过？</h2>
         <p>源游标记录读到了哪里。续训要从最后一次已经完成的参数更新接起，读过但留在洗牌缓冲或预取队列里的样本仍要交付。</p>
       </div>

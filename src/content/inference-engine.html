@@ -164,6 +164,11 @@
       </div>
     </section>
 
+    <section class="section compact">
+      <div class="prose book-prose"><p>如果新版本用分块 prefill 减少了长停顿，就让新旧服务在同一批请求、同一种负载下跑一遍。除了问回答是否更可靠，也看有多少请求能及时收到第一个 token。下一章用一组发布记录把这两个条件放到一起。</p></div>
+      <div class="reading-links"><a href="model-evaluation.html#release-decision">看质量与时延怎样一起过线</a><a href="learning-run.html#lr-report">回看长题上的生成</a></div>
+    </section>
+
 <details class="guide-resources">
   <summary>连续批处理与缓存细节</summary>
     <div class="modern-page"><div class="reading-links"><a href="position-cache.html#cache-equivalence">缓存前后 logits 是否一致</a><a href="position-cache.html#padding-real">完整模型的左右填充与下一位置 logits</a><a href="decoding-algorithms.html">下一 token 怎样被选出来</a><a href="attention-kernels.html">分块 Attention 的归一化账本</a><a href="attention-kernels.html#lod-attention">LoD 怎样用摘要读 KV</a></div></div>
@@ -231,7 +236,6 @@
       <div class="reading-links"><a href="position-cache.html#cache-equivalence">缓存前后的 logits 对照</a><a href="performance-analysis.html#distserve-attainment">首 token 达标率的实测复算</a></div>
     </section>
     </div>
-</details>
     <div class="modern-page"><section class="section" aria-labelledby="mflashkv-lookahead">
       <div class="section-heading"><h2 id="mflashkv-lookahead">SSD 上的 KV，能提前多久取？</h2></div>
       <div class="prose book-prose">
@@ -255,6 +259,10 @@
       </div>
       <div class="reading-links"><a href="reproducibility-lab.html#recent-structures-check">离线复算这两组读取</a><a href="architecture-variants.html#qsa-indexer">另一种索引怎样学会选块</a></div>
     </section></div>
+</details>
+
+<details class="guide-resources">
+  <summary>回放一次真实请求</summary>
     <section class="section compact" aria-labelledby="serving-replay">
       <div class="section-heading"><h2 id="serving-replay">同一个模型，答案从哪一步变了？</h2></div>
       <div class="prose book-prose">
@@ -285,7 +293,4 @@
       </div>
       <div class="reading-links"><a href="assets/evidence/serving-replay/report.json" download>下载回放报告</a><a href="assets/evidence/serving-replay/check.py" download>下载核验脚本</a></div>
     </section>
-    <section class="section compact">
-      <p>开头那道反转题，现在可以完整地追一遍了。输入经过模型，训练改变了权重，推理时模型再用这些权重一个符号一个符号地作答。如果它提前停下，我们可以回头检查训练时见过的长度、结束符的监督，或部署时限制了多少输出。</p>
-      <div class="reading-links"><a href="learning-run.html#lr-report">回看长题上的生成</a><a href="transformer-anatomy.html">权重公式</a><a href="engineering.html">训练显存与并行</a></div>
-    </section>
+</details>

@@ -10,7 +10,7 @@
         <div>
           <h2 id="packet-title">标签放在哪一格？</h2>
         </div>
-        <p class="section-note">真实训练里，数据加载器会把许多样本拼成 batch。每个样本包含 token ID、目标位置和相应的 mask。</p>
+        <p class="section-note">程序会把多道题凑成一批（batch）。先看其中一道：它有哪些输入编号，每个位置又要和哪个答案比？</p>
       </div>
 
       <div class="prose book-prose">
@@ -58,12 +58,38 @@ loss = CE(logits.reshape(-1, V),
       </div>
     </section>
 
+<section class="section" aria-labelledby="gradient-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="gradient-title">从损失往回走</h2>
+        </div>
+      </div>
+
+      <div class="prose book-prose">
+        <p>先只算 <code>SEP</code> 这一格。假设模型给正确答案 <code>C</code> 的概率是 <code>1/4</code>，这一格的交叉熵就是 <code>−ln(1/4) ≈ 1.386</code>。如果把 <code>C</code> 的概率提高到 <code>1/2</code>，同一格的损失会降到约 <code>0.693</code>。要知道怎样改模型，我们先看损失对输出分数的导数。这里 <code>z</code> 是 logits，<code>p</code> 是 softmax 概率，<code>y</code> 在正确类别取 1、其余取 0。</p>
+        <div class="math-display" data-math>\frac{\partial\mathcal L}{\partial z}=p-y</div>
+        <p>在 <code>p(C) = 1/4</code> 时，<code>C</code> 的导数是 <code>−3/4</code>。若某个错误候选也拿到 <code>1/4</code> 的概率，它的导数就是 <code>+1/4</code>。只看这一格，抬高前者的分数或压低后者的分数，都能在局部降低损失。对完整词表做 softmax 时，这个式子同时给出所有候选的导数。</p>
+        <p>分数是用输出头从隐藏状态算出来的。反向传播沿计算图应用链式法则，从输出头传回各层，最后到查表得到的输入向量。反转样本里 <code>A</code> 在题目和答案各出现一次，所以算整条样本的损失时，两处查表的梯度要加回同一行。</p>
+        <div class="math-display" data-math>\nabla_{E_{k,:}}\mathcal L=\sum_{t:\mathrm{id}_t=k}\nabla_{x_t}\mathcal L</div>
+        <p>这里容易把「这个位置不计损失」理解成「输入这一格不用学」。以题目里的 A 为例，A 那一格的预测标签被屏蔽，但 SEP 仍会读取 A 的键和值。如果改动 A 的输入向量，SEP 对 C 的预测可能跟着变。SEP 那一格的损失就能沿这条注意力路径把梯度传给 A。标签的掩码控制从哪些输出开始计损失，注意力的掩码控制这些输出依赖哪些输入。</p>
+        <p>输入侧的梯度会回到本次查过的行。如果输出头和 embedding 共用权重，输出端还会贡献梯度。把各路梯度加起来，最简单的更新是用学习率 <code>η</code> 乘以梯度，再从当前权重里减掉。假设表中一个数原来是 0.34，总梯度是 −0.20，学习率为 0.1。减去 0.1 × (−0.20)，这个数就变成 0.36。</p>
+        <div class="math-display" data-math>E\leftarrow E-\eta\nabla_E\mathcal L</div>
+        <p>实际用 AdamW 时，还会按过去梯度的一阶、二阶矩估计来更新，并单独做权重衰减。因此即使某行这一步的梯度是零，历史动量和衰减也可能改动它。</p>
+      </div>
+
+      <div class="callout">
+        <p>刚才取出的 embedding 行有 d 个数，传回这一行的梯度也有 d 个数。从模型反向传回的梯度，与对应的可训练参数形状相同。反向自动微分沿计算图把它们一起算出，通常只需前向计算的常数倍。梯度描述当前位置附近的变化，真正迈一步后的损失还取决于学习率和优化器。</p>
+      </div>
+    </section>
+
+<details class="guide-resources">
+  <summary>训练演示与其他监督方式</summary>
 <section class="section" aria-labelledby="route-title">
       <div class="section-heading">
         <div>
           <h2 id="route-title">走一遍训练</h2>
         </div>
-        <p class="section-note">先选训练范式，再按“上一步 / 下一步”走。输入、输出和损失会一起切换。</p>
+        <p class="section-note">先用「下一词预测」追踪刚讲过的过程。换到其他目标时，留意哪一格要猜的东西变了，以及正确标签从哪里来。</p>
       </div>
 
       <div class="training-mode-tabs" role="tablist" aria-label="训练范式">
@@ -124,32 +150,6 @@ y = ids[:, 1:]</code></pre>
       </div>
     </section>
 
-<section class="section" aria-labelledby="gradient-title">
-      <div class="section-heading">
-        <div>
-          <h2 id="gradient-title">从损失往回走</h2>
-        </div>
-      </div>
-
-      <div class="prose book-prose">
-        <p>先只算 <code>SEP</code> 这一格。假设模型给正确答案 <code>C</code> 的概率是 <code>1/4</code>，这一格的交叉熵就是 <code>−ln(1/4) ≈ 1.386</code>。如果把 <code>C</code> 的概率提高到 <code>1/2</code>，同一格的损失会降到约 <code>0.693</code>。要知道怎样改模型，我们先看损失对输出分数的导数。这里 <code>z</code> 是 logits，<code>p</code> 是 softmax 概率，<code>y</code> 在正确类别取 1、其余取 0。</p>
-        <div class="math-display" data-math>\frac{\partial\mathcal L}{\partial z}=p-y</div>
-        <p>在 <code>p(C) = 1/4</code> 时，<code>C</code> 的导数是 <code>−3/4</code>。若某个错误候选也拿到 <code>1/4</code> 的概率，它的导数就是 <code>+1/4</code>。只看这一格，抬高前者的分数或压低后者的分数，都能在局部降低损失。对完整词表做 softmax 时，这个式子同时给出所有候选的导数。</p>
-        <p>分数是用输出头从隐藏状态算出来的。反向传播沿计算图应用链式法则，从输出头传回各层，最后到查表得到的输入向量。反转样本里 <code>A</code> 在题目和答案各出现一次，所以算整条样本的损失时，两处查表的梯度要加回同一行。</p>
-        <div class="math-display" data-math>\nabla_{E_{k,:}}\mathcal L=\sum_{t:\mathrm{id}_t=k}\nabla_{x_t}\mathcal L</div>
-        <p>这里容易把「这个位置不计损失」理解成「输入这一格不用学」。以题目里的 A 为例，A 那一格的预测标签被屏蔽，但 SEP 仍会读取 A 的键和值。如果改动 A 的输入向量，SEP 对 C 的预测可能跟着变。SEP 那一格的损失就能沿这条注意力路径把梯度传给 A。标签的掩码控制从哪些输出开始计损失，注意力的掩码控制这些输出依赖哪些输入。</p>
-        <p>没查过的行在这条路径上没有梯度。如果输出头和 embedding 共用权重，输出端还会贡献梯度。各路梯度汇总以后，最简单的更新是用学习率 <code>η</code> 乘以梯度，从当前权重里减掉。</p>
-        <div class="math-display" data-math>E\leftarrow E-\eta\nabla_E\mathcal L</div>
-        <p>实际用 AdamW 时，还会按过去梯度的一阶、二阶矩估计来更新，并单独做权重衰减。因此即使某行这一步的梯度是零，历史动量和衰减也可能改动它。</p>
-      </div>
-
-      <div class="callout">
-        <p>刚才取出的 embedding 行有 d 个数，传回这一行的梯度也有 d 个数。从模型反向传回的梯度，与对应的可训练参数形状相同。反向自动微分沿计算图把它们一起算出，通常只需前向计算的常数倍。梯度描述当前位置附近的变化，真正迈一步后的损失还取决于学习率和优化器。</p>
-      </div>
-    </section>
-
-<details class="guide-resources">
-  <summary>其他训练目标与负采样</summary>
 <section class="section" aria-labelledby="signal-title">
       <div class="section-heading">
         <div>
@@ -202,8 +202,6 @@ y = ids[:, 1:]</code></pre>
         </table>
       </div>
     </section>
-
-<div class="reading-choice"><p><strong>对比学习支线：</strong>已经理解语言模型回路后，再用正负样本观察另一种目标如何产生梯度。可以按任务需要选读。</p></div>
 
 <section class="section" aria-labelledby="negative-title">
       <div class="section-heading">

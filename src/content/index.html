@@ -1,7 +1,7 @@
 <section class="home-hero">
       <div class="hero-copy">
         <h1>模型先读到什么？</h1>
-        <p class="hero-lede">在输入框键入「模型训练」，屏幕上是四个字。模型真正收到的是一串整数，每个整数指向词表里的一个片段。我们先跟着这句话走一遍，再换成图里的反转题 <code>A B C</code>，看看训练时怎样对齐输入与答案。</p>
+        <p class="hero-lede">把 <code>A B C</code> 倒着写，答案就是 <code>C B A</code>。要把这道题交给小模型，程序先把 A、B、C 换成词表里的编号 4、5、6。模型用这些编号去查一张表，每个编号取一行数。下面先看它怎样读到题目里的 A。</p>
         <div class="hero-actions">
           <a class="text-link" href="learning-run.html#lr-report">直接看训练前后的回答 <span aria-hidden="true">↗</span></a>
         </div>
@@ -12,7 +12,6 @@
           <div>
             <h2 id="hero-model-title">A 在表里的那一行</h2>
           </div>
-          <span class="status-dot">前向传播</span>
         </div>
 
         <div class="sentence-strip" aria-label="反转任务的内容符号编码，不含控制符号">
@@ -36,7 +35,7 @@
             <div class="matrix-row is-muted"><span>…</span><i>…</i><i>…</i><i>…</i><i>…</i></div>
           </div>
         </div>
-        <p class="figure-caption">反转题用的是专为实验设定的八符号词表，其中 A 的编号是 4。图中向量只画了四个示意分量。</p>
+        <p class="figure-caption">词表用 4 指代 A，模型就取表里编号为 4 的那一行。这样一行可以随训练改变的数叫输入嵌入（embedding）。图中四个数只示意这种查法。</p>
 
         <div class="model-equation" aria-label="Embedding 查表公式">
           <span>离散输入</span>
@@ -46,25 +45,6 @@
       </div>
     </section>
 
-    <div class="modern-page"><section class="section" aria-labelledby="first-text-tokens">
-      <div class="section-heading"><h2 id="first-text-tokens">从「模型训练」到屏幕上的第一个字</h2></div>
-      <div class="prose book-prose">
-        <p>先看「模型训练」在程序里的样子。用 UTF-8 保存，四个字共占 <code data-runtime-readout="token-byte-count">12</code> 个字节。分词器先划定片段边界，再对每片查一个词表编号。模型接收的是这些编号排成的序列。用本仓库中文小模型的分词器，12 个字节切出三片，依次对应 <code data-runtime-readout="token-content-ids">379, 380, 329</code>。其中「训练」整个是一片，「型」的字节则落在前两片里。</p>
-        <p>请求组装时再加一个开头标记 BOS，完整输入就成了 <code data-runtime-readout="token-prompt-ids">1, 379, 380, 329</code>，共四个位置。每个编号在词表里对应一个片段，在模型的输入表里对应一行向量。编号 379 取索引为 379 的行，编号大小没有语义。这个小模型的每行有 96 个数，四个位置各取一行，再和位置信息一起进入上下文层。上下文层会让同一片段在不同位置、不同前文中得到不同的表示。</p>
-      </div>
-      <h3>最后一格怎样选出下一个编号？</h3>
-      <div class="prose book-prose">
-        <p>这次模型为四个输入位置各给出一排候选分数。每排都有 387 项，对应整个词表。生成时取最后一排，因为最后一个输入位置才能看到整段前文。这样的原始分数叫 logit。转成概率时，每项先减掉同一个最高分，再取指数，最后除以整排指数之和。这就是 softmax，得到的概率加起来正好是 1。</p>
-        <p>本次最高分是编号 <code data-runtime-readout="token-greedy-id">287</code>，用整排分数换算，概率约为 <code data-runtime-readout="token-greedy-prob">12.93%</code>。贪心解码总选最高分的编号，即使它只占总概率的一小部分。随机采样则按设定的候选分布来抽。</p>
-      </div>
-      <h3>选出一个 token，有时还写不出一个字</h3>
-      <div class="prose book-prose">
-        <p>编号 287 在这张词表里对应 <code data-runtime-readout="token-first-bytes">E7 9B</code>。这两个字节只够写下「目」的开头。若把这条轨迹流式显示，解码器会先留着这两个字节。模型把 287 接回前缀，再算一次，接着选出 177。177 对应的 <code data-runtime-readout="token-second-bytes">AE</code> 正好补齐，拼起来才解码成「目」。接下来的 332 自己就能解码成「标」。这也是为什么逐 token 生成与逐字显示会有不同的节奏。</p>
-        <p>到这里，分词器决定文本怎样变成 ID，模型决定这串 ID 后面接什么，解码器再把新 ID 还原成能读的文字。接下来的训练例子会用简短的字母任务，把同样的编号、预测和目标对齐过程放慢来看。</p>
-        <p class="source-note">读数来自本仓库归档中 seed 11、更新 800 次的中文小模型。同一个 tokenizer，单 CPU 线程、FP32、不屏蔽词表的贪心生成。词表的编号和示例结果随该模型工件而定。<a href="inference-engine.html#serving-replay">原始生成回放与首步分数</a></p>
-      </div>
-      <div class="reading-links"><a href="data-tokenizer.html#tokenizer-title">看同一个词怎样切出不同片段</a><a href="data-tokenizer.html#text-byte-merges">看这三个片段具体怎样并出来</a><a href="reproducibility-lab.html#runtime-cases-check">离线复算分词、打分与字节拼接</a></div>
-    </section></div>
     <section class="section home-pipeline" aria-labelledby="pipeline-title">
       <div class="section-heading">
         <div>
@@ -73,7 +53,7 @@
       </div>
 
       <div class="prose book-prose">
-        <p>现在换到反转实验。它的词表直接把 A、B、C、D 当成四个内容符号，空格只用于把题目写给人看。对 <code>A B C</code>，任务在两端加上开头标记 <code>BOS</code> 和题目结束标记 <code>SEP</code>，送入的五个编号是 <code>1, 4, 5, 6, 2</code>。同样是查向量表，但这里的行号来自反转实验自己的词表。</p>
+        <p>把刚才那三个字母交给模型时，程序还要告诉它从哪开始、哪里可以接答案。它在题目前加开头标记 <code>BOS</code>，在题末加分隔标记 <code>SEP</code>，完整输入就成了 <code>1, 4, 5, 6, 2</code>。这个实验把 A、B、C、D 各当作一个符号，空格只用于把题目写给人看。</p>
         <p>等模型读到 <code>SEP</code>，我们只看这个位置的一排分数。假如它给 <code>B</code> 的分数最高，按最高分生成就会先写下 <code>B</code>。训练时，<code>C</code> 才是这一格的目标。模型给它的概率越低，损失越大。反向传播会算出改动各个权重时，损失会往哪个方向变。下面的图可以逐段看这些中间结果，<a href="learning-run.html#lr-task">实验样本</a>里也能核对每一格的监督位置。</p>
       </div>
 
@@ -114,6 +94,36 @@
         </div>
       </div>
     </section>
+
+    <section class="section anchor-section" aria-labelledby="anchor-title">
+      <div class="section-heading">
+        <h2 id="anchor-title">模型在哪里给 C 打分？</h2>
+      </div>
+      <p>查表给了每个位置一行起始数字。到下一章，我们就跟着答案前的 <code>SEP</code> 往里走，看它怎样读到前三个字母，最后为 <code>C</code> 打分。</p>
+    </section>
+
+<details class="guide-resources">
+  <summary>看真实输入怎样分词、生成并显示</summary>
+    <div class="modern-page"><section class="section" aria-labelledby="first-text-tokens">
+      <div class="section-heading"><h2 id="first-text-tokens">从「模型训练」到屏幕上的第一个字</h2></div>
+      <div class="prose book-prose">
+        <p>先看「模型训练」在程序里的样子。用 UTF-8 保存，四个字共占 <code data-runtime-readout="token-byte-count">12</code> 个字节。分词器先划定片段边界，再对每片查一个词表编号。模型接收的是这些编号排成的序列。用本仓库中文小模型的分词器，12 个字节切出三片，依次对应 <code data-runtime-readout="token-content-ids">379, 380, 329</code>。其中「训练」整个是一片，「型」的字节则落在前两片里。</p>
+        <p>请求组装时再加一个开头标记 BOS，完整输入就成了 <code data-runtime-readout="token-prompt-ids">1, 379, 380, 329</code>，共四个位置。每个编号在词表里对应一个片段，在模型的输入表里对应一行向量。编号 379 取索引为 379 的行，编号大小没有语义。这个小模型的每行有 96 个数，四个位置各取一行，再和位置信息一起进入上下文层。上下文层会让同一片段在不同位置、不同前文中得到不同的表示。</p>
+      </div>
+      <h3>最后一格怎样选出下一个编号？</h3>
+      <div class="prose book-prose">
+        <p>这次模型为四个输入位置各给出一排候选分数。每排都有 387 项，对应整个词表。生成时取最后一排，因为最后一个输入位置才能看到整段前文。这样的原始分数叫 logit。转成概率时，每项先减掉同一个最高分，再取指数，最后除以整排指数之和。这就是 softmax，得到的概率加起来正好是 1。</p>
+        <p>本次最高分是编号 <code data-runtime-readout="token-greedy-id">287</code>，用整排分数换算，概率约为 <code data-runtime-readout="token-greedy-prob">12.93%</code>。贪心解码总选最高分的编号，即使它只占总概率的一小部分。随机采样则按设定的候选分布来抽。</p>
+      </div>
+      <h3>选出一个 token，有时还写不出一个字</h3>
+      <div class="prose book-prose">
+        <p>编号 287 在这张词表里对应 <code data-runtime-readout="token-first-bytes">E7 9B</code>。这两个字节只够写下「目」的开头。若把这条轨迹流式显示，解码器会先留着这两个字节。模型把 287 接回前缀，再算一次，接着选出 177。177 对应的 <code data-runtime-readout="token-second-bytes">AE</code> 正好补齐，拼起来才解码成「目」。接下来的 332 自己就能解码成「标」。这也是为什么逐 token 生成与逐字显示会有不同的节奏。</p>
+        <p>这次回放里有两个字母题用不到的细节。输入分词可以切到一个字的内部，输出时也要等字节凑齐才显示。想核对输入端的每次合并，可以继续看分词器怎样拆开「型」。</p>
+        <p class="source-note">读数来自本仓库归档中 seed 11、更新 800 次的中文小模型。同一个 tokenizer，单 CPU 线程、FP32、不屏蔽词表的贪心生成。词表的编号和示例结果随该模型工件而定。<a href="inference-engine.html#serving-replay">原始生成回放与首步分数</a></p>
+      </div>
+      <div class="reading-links"><a href="data-tokenizer.html#tokenizer-title">看同一个词怎样切出不同片段</a><a href="data-tokenizer.html#text-byte-merges">看这三个片段具体怎样并出来</a><a href="reproducibility-lab.html#runtime-cases-check">离线复算分词、打分与字节拼接</a></div>
+    </section></div>
+</details>
 
 <details class="guide-resources">
   <summary>想细看向量与相关概念</summary>
@@ -233,10 +243,3 @@
       </div>
     </section>
 </details>
-
-    <section class="section anchor-section" aria-labelledby="anchor-title">
-      <div class="section-heading">
-        <h2 id="anchor-title">模型在哪里给 C 打分？</h2>
-      </div>
-      <p>查表只是开始。模型还要把题目里各个位置的信息汇到答案前的那个位置，再给词表里的每个候选打分。接下来跟着这排分数往回找，看看它经过了哪些计算。</p>
-    </section>
