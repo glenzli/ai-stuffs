@@ -14,20 +14,21 @@
         <p>分数好看，也得看有多少独立证据。另两种情形里，关键切片都提升了 6 个百分点。同一份文档里的题算作一个来源组。用 2,000 组时，区间下端为 −0.62 个百分点，过了 −1 个百分点的底线。用 200 组时，区间跨过了底线，结论是证据不足。</p>
         <p>发布还要过时延这一关。这批固定请求里，至少 95% 要在 200 毫秒内收到首个 token。最后一种情形里，质量达标，首 token 时延的第 95 百分位到了 220 毫秒，这版也得暂缓。</p>
       </div>
+      <div class="compare-wrap" role="region" aria-label="固定配对数据与时延的发布判断" tabindex="0">
+        <table class="deep-table">
+          <caption>四组发布结果</caption>
+          <thead><tr><th scope="col">条件</th><th scope="col">关键组数</th><th scope="col">主指标区间／pp</th><th scope="col">关键切片点差／pp</th><th scope="col">关键切片区间／pp</th><th scope="col">P95 TTFT／ms</th><th scope="col">结论</th></tr></thead>
+          <tbody>
+            <tr data-release-case="pass"><th scope="row">质量与时延均达标</th><td>2,000</td><td>[+3.04, +8.96]</td><td>+6.00</td><td>[−0.62, +12.62]</td><td>180</td><td>通过</td></tr>
+            <tr data-release-case="insufficient"><th scope="row">关键组样本较少</th><td>200</td><td>[+3.04, +8.96]</td><td>+6.00</td><td>[−14.93, +26.93]</td><td>180</td><td>证据不足</td></tr>
+            <tr data-release-case="regression"><th scope="row">关键切片明确退化</th><td>2,000</td><td>[+3.04, +8.96]</td><td>−8.00</td><td>[−14.62, −1.38]</td><td>180</td><td>不通过（质量）</td></tr>
+            <tr data-release-case="latency"><th scope="row">首 token 时延过高</th><td>2,000</td><td>[+3.04, +8.96]</td><td>+6.00</td><td>[−0.62, +12.62]</td><td>220</td><td>不通过（时延）</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="source-note">表中使用构造数据，四行主指标均有 10,000 个来源组。每条时延轨迹含 20 个同协议请求，P95 取排序后的第 19 项。真实服务验收要固定到达过程、长度分布、硬件和超时处理，并针对目标负载重新测时延尾部。</p>
       <details class="guide-reference">
-        <summary>查看四组发布结果和区间推导</summary>
-        <div class="compare-wrap" role="region" aria-label="固定配对数据与时延的发布判断" tabindex="0">
-          <table class="deep-table">
-            <thead><tr><th scope="col">条件</th><th scope="col">关键组数</th><th scope="col">主指标区间／pp</th><th scope="col">关键切片点差／pp</th><th scope="col">关键切片区间／pp</th><th scope="col">P95 TTFT／ms</th><th scope="col">结论</th></tr></thead>
-            <tbody>
-              <tr data-release-case="pass"><th scope="row">质量与时延均达标</th><td>2,000</td><td>[+3.04, +8.96]</td><td>+6.00</td><td>[−0.62, +12.62]</td><td>180</td><td>通过</td></tr>
-              <tr data-release-case="insufficient"><th scope="row">关键组样本较少</th><td>200</td><td>[+3.04, +8.96]</td><td>+6.00</td><td>[−14.93, +26.93]</td><td>180</td><td>证据不足</td></tr>
-              <tr data-release-case="regression"><th scope="row">关键切片明确退化</th><td>2,000</td><td>[+3.04, +8.96]</td><td>−8.00</td><td>[−14.62, −1.38]</td><td>180</td><td>不通过（质量）</td></tr>
-              <tr data-release-case="latency"><th scope="row">首 token 时延过高</th><td>2,000</td><td>[+3.04, +8.96]</td><td>+6.00</td><td>[−0.62, +12.62]</td><td>220</td><td>不通过（时延）</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p>表中使用构造数据，四行主指标均有 10,000 个来源组。每条时延轨迹含 20 个同协议请求，P95 取排序后的第 19 项。真实服务验收要固定到达过程、长度分布、硬件和超时处理，并针对目标负载重新测时延尾部。</p>
+        <summary>区间怎样算出来？</summary>
         <p>评分在 0 至 1 之间，差值取候选减基线，正值表示改善。每道题用同题的新旧评分配对。来自同一文档的题先在来源组内平均，本例按来源组等权，每个组贡献一个取值在 [−1,1] 的差值。主指标要求至少提升 2 个百分点，关键切片允许最多退化 1 个百分点。这样两道质量底线分别是 +2 pp 和 −1 pp。</p>
         <figure class="math-block"><div class="math-display" data-math>\begin{aligned}
       \widehat\Delta_j&amp;=\frac{1}{n_j}\sum_{i=1}^{n_j}d_{ji},

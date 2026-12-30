@@ -9,6 +9,43 @@
 .guide-intro .lede + .lede { margin-top: 18px; }
 .guide-intro .lede code { white-space: nowrap; }
 main .prose.book-prose { max-width: 46rem; }
+
+.walk-frame { max-width: 46rem; margin-block: 20px 24px; }
+.walk-table { width: 100%; border-collapse: collapse; color: var(--ink); font-size: 13px; }
+.walk-table caption { margin-bottom: 10px; text-align: left; font-size: 15px; font-weight: 650; }
+.walk-table :is(th, td) { padding: 7px clamp(6px, 1vw, 12px); border-bottom: 1px solid var(--line); text-align: left; }
+.walk-table thead th { color: var(--ink-soft); font-size: 12px; font-weight: 570; }
+.walk-table tbody th { font-weight: 570; }
+.walk-table small { color: var(--ink-soft); font-size: 11px; font-weight: 450; white-space: nowrap; }
+.walk-table code { font-variant-numeric: tabular-nums; }
+.walk-vector {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  font-size: clamp(10px, 2.8vw, 13px);
+  text-align: right;
+  white-space: nowrap;
+}
+.walk-trace-table { table-layout: fixed; }
+.walk-trace-table th:first-child { width: 32%; }
+.walk-scores :is(th, td):not(:first-child) { text-align: right; }
+@media (max-width: 420px) {
+  .walk-vector { gap: 2px; }
+}
+.walk-table .walk-prediction { background: var(--surface); }
+.walk-table :is(.walk-focus, [data-lookup-selected]) {
+  background: color-mix(in srgb, var(--blue-soft) 72%, var(--surface-strong));
+  outline: 1px solid color-mix(in srgb, var(--blue) 48%, var(--line));
+  outline-offset: -1px;
+}
+.walk-table :is(.walk-focus, [data-lookup-selected]) th { box-shadow: inset 2px 0 var(--blue); }
+[aria-labelledby="release-decision"] .deep-table caption {
+  padding: 10px 12px;
+  color: var(--ink);
+  text-align: left;
+  font-size: 14px;
+  font-weight: 650;
+}
 .guide-start-links { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin-top: 22px; font-size: 14px; }
 .guide-start-links a:not(.button) { text-underline-offset: 3px; }
 body:is([data-page="guide"], [data-page="deep"]) .wiki-toc { display: none; }

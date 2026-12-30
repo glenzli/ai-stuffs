@@ -192,14 +192,7 @@ main h2[id], main h3[id], main section[id] { scroll-margin-top: calc(var(--wiki-
 .button { background: var(--surface-strong); border-radius: 999px; }
 .button-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .tag { border-radius: 4px; }
-.home-hero { grid-template-columns: minmax(0,1fr); gap: 28px; min-height: 0; padding: 38px 0 30px; }
-.home-hero h1 { font: 650 36px/1.4 var(--sans); text-wrap: balance; margin: 10px 0 16px; }
-.home-hero h1 br { display: none; }
-.home-hero .hero-copy { max-width: 900px; }
-.home-hero .hero-lede { font-size: 15px; line-height: 1.9; max-width: 800px; }
 .home-hero .hero-actions { margin-top: 20px; gap: 12px; }
-.home-hero .hero-model { width: 100%; max-width: none; border-radius: 8px; box-shadow: none; }
-.home-hero .hero-model::before { display: none; }
 .section .run-lifecycle { grid-template-columns: repeat(4,minmax(0,1fr)); }
 .section :is(.engineer-contracts,.engineer-skill-grid) h3 { font: 600 18px/1.5 var(--sans); }
 .section :is(.engineer-contracts,.engineer-skill-grid,.run-lifecycle,.project-questions) p { font-size: 13px; }
@@ -251,14 +244,6 @@ html[lang="en"] .lesson-row {
   .wiki-language-switch a { min-width: 28px; min-height: 36px; padding-inline: 5px; }
   .wiki-language-switch span:not([aria-hidden]) { display: none; }
   .wiki-language-switch span[aria-hidden] { display: inline; }
-  html[lang="en"] .pipeline-controls button {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-content: center;
-    justify-items: start;
-    gap: 3px;
-    overflow-wrap: anywhere;
-  }
   html[lang="en"] .lesson-row {
     grid-template-columns: minmax(0, 1fr) 28px;
     row-gap: 4px;
@@ -272,6 +257,5 @@ html[lang="en"] .lesson-row {
   .wiki-breadcrumb { flex: 1 0 100%; }
   .wiki-toc nav, .wiki-toc-group-links { grid-template-columns: minmax(0,1fr); }
   .wiki-library-dialog > nav { grid-template-columns: 1fr; }
-  .home-hero h1 { font-size: 34px; }
   .section .run-lifecycle { grid-template-columns: 1fr 1fr; }
 }

@@ -1,113 +1,56 @@
 /* Transformer architecture hub and evolution */
 .arch-stack-diagram {
   display: grid;
-  grid-template-columns: minmax(70px, 0.7fr) auto minmax(80px, 0.8fr) auto minmax(130px, 1.25fr) auto minmax(90px, 0.85fr) auto minmax(85px, 0.8fr) auto minmax(76px, 0.7fr);
-  gap: 9px;
-  align-items: center;
-  padding: 22px 14px;
-  background: var(--surface);
-  border-top: 1px solid var(--line-strong);
-  border-bottom: 1px solid var(--line);
+  grid-template-columns: repeat(5, minmax(0, 1fr) auto) minmax(0, 1fr);
+  gap: 8px;
+  max-width: 61rem;
+  padding-block: 12px;
+  border-block: 1px solid var(--line);
 }
 
 .arch-stack-diagram > i {
+  align-self: center;
   color: var(--ink-faint);
   font-style: normal;
 }
 
 .arch-stack-diagram > div {
+  display: grid;
+  gap: 4px;
+  align-content: space-between;
   min-width: 0;
-  padding: 10px;
-  background: var(--surface-strong);
-  border-top: 2px solid var(--line-strong);
+  padding: 6px 8px;
 }
 
-.arch-stack-diagram > div.is-main {
-  border-top-color: var(--accent);
+.arch-stack-diagram > .is-main {
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue-soft) 72%, var(--surface-strong));
+  border-radius: 6px;
 }
 
-.arch-stack-diagram span,
-.arch-stack-diagram strong,
-.arch-stack-diagram code {
-  display: block;
-}
+.arch-stack-diagram strong { font-size: 13px; font-weight: 620; }
+.arch-stack-diagram code { color: var(--ink-soft); font-size: 12px; }
 
-.arch-stack-diagram span {
-  color: var(--ink-faint);
-  font-family: var(--mono);
-  font-size: 7px;
-}
+.block-preview { max-width: 46rem; margin: 16px 0 24px; }
+.block-preview figcaption { margin-bottom: 8px; font-size: 14px; font-weight: 650; }
 
-.arch-stack-diagram strong {
-  overflow-wrap: anywhere;
-  font-size: 10px;
-}
-
-.arch-stack-diagram code {
-  overflow-wrap: anywhere;
-  color: var(--ink-soft);
-  font-size: 8px;
-}
-
-.block-preview {
+.block-preview > div {
   display: grid;
-  grid-template-columns: minmax(100px, 0.7fr) minmax(100px, 0.85fr) minmax(170px, 1.4fr) 50px minmax(100px, 0.85fr) minmax(170px, 1.4fr) 50px;
-  gap: 8px;
-  align-items: stretch;
-  padding: 20px 14px;
+  grid-template-columns: 2.25rem minmax(0, 1fr) 2.25rem;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 0;
   border-bottom: 1px solid var(--line);
-}
-
-.residual-line {
-  display: grid;
-  place-items: center;
-  color: var(--accent);
-  background: var(--accent-soft);
-  font-family: var(--mono);
-  font-size: 8px;
-  text-align: center;
-}
-
-.block-side,
-.block-core,
-.block-add {
-  padding: 13px;
-  background: var(--surface);
-  border-top: 2px solid var(--line-strong);
-}
-
-.block-side span,
-.block-core span {
-  color: var(--ink-faint);
-  font-family: var(--mono);
-  font-size: 7px;
-}
-
-.block-side strong,
-.block-core strong {
-  display: block;
-  margin: 4px 0 2px;
-  font-size: 11px;
-}
-
-.block-side small,
-.block-core small {
-  display: block;
-  color: var(--ink-faint);
-  font-size: 8px;
-}
-
-.block-core {
-  border-top-color: var(--accent);
-}
-
-.block-add {
-  display: grid;
-  place-items: center;
-  color: var(--accent);
-  border-top-color: var(--blue);
-  font-family: var(--mono);
   font-size: 13px;
+}
+
+.block-preview > div:first-of-type { border-top: 1px solid var(--line); }
+.block-preview > div > code {
+  padding: 3px 0;
+  color: var(--blue);
+  background: var(--blue-soft);
+  border-radius: 5px;
+  text-align: center;
 }
 
 .arch-module-grid {
@@ -1132,10 +1075,8 @@
 }
 
 @media (max-width: 1120px) {
-  .arch-stack-diagram,
-  .block-preview { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .arch-stack-diagram { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .arch-stack-diagram > i { display: none; }
-  .residual-line { grid-column: 1 / -1; min-height: 40px; }
   .anatomy-row { grid-template-columns: minmax(100px,.9fr) minmax(150px,1.3fr) minmax(140px,1.1fr); }
   .anatomy-row > i,
   .anatomy-row > b { display: none; }
@@ -1153,7 +1094,6 @@
 
 @media (max-width: 760px) {
   .arch-stack-diagram,
-  .block-preview,
   .evo-tabs,
   .evolution-mode-tabs,
   .arch-presets > div,
@@ -1161,7 +1101,6 @@
   .moe-tokens,
   .moe-network,
   .moe-facts { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .residual-line { grid-column: 1 / -1; }
   .evo-tabs button { min-height: 58px; border-bottom: 1px solid var(--line); }
   .evo-tabs button:nth-child(2n) { border-right: 0; }
   .evo-panel { grid-template-columns: 1fr; gap: 16px; padding: 20px 13px; }

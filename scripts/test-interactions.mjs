@@ -66,9 +66,9 @@ function check(name, condition, detail = "") {
 }
 
 await navigate("/");
-await evaluate(`document.querySelector('[data-pipeline-step="5"]').click()`);
-const pipelineTitle = await evaluate(`document.querySelector('[data-pipeline-title]').textContent`);
-check("首页流水线步进", pipelineTitle.includes("自动微分"), pipelineTitle);
+await evaluate(`document.querySelector('[data-lookup-index="3"]').click()`);
+const lookupPath = await evaluate(`document.querySelector('[data-lookup-path]').textContent`);
+check("首页嵌入查表", lookupPath === "E[6] → X[3]", lookupPath);
 await evaluate(`document.querySelector('[data-scale="sentence"]').click()`);
 const scaleTitle = await evaluate(`document.querySelector('[data-scale-title]').textContent`);
 check("首页表示尺度切换", scaleTitle.includes("检索单位"), scaleTitle);
@@ -317,6 +317,9 @@ check("MoE token 路由可视化", routedTokens === 8, String(routedTokens));
 check("公开 MoE 结构量级", mixtralParams.total === "46.70B" && mixtralParams.active === "12.88B", JSON.stringify(mixtralParams));
 
 await navigate("/inference-engine.html");
+await evaluate(`document.querySelector('#byte-stream-steps [data-process-step="1"]').click()`);
+const firstVisibleCharacter = await evaluate(`document.querySelector('#byte-stream-steps [data-process-frame="1"]:not([hidden]) [data-runtime-readout="byte-step-2-visible"]')?.textContent`);
+check("推理章中文首字回放", firstVisibleCharacter === "目", firstVisibleCharacter);
 await evaluate(`document.querySelector('[data-infer-prefill]').click()`);
 const prefillState = await evaluate(`({
   phase: document.querySelector('[data-infer-phase]').textContent,

@@ -48,7 +48,7 @@ test("recent evidence queries lead directly to their sections", () => {
     ["Reversal Blocking", "reasoning-compute.html#reversal-blocking"],
     ["Qwen4 PLE", "model-case-studies.html#qwen4-ngram-embedding"],
     ["Molmo 3", "multimodal.html#molmo3-grounding-heads"],
-    ["text to tokens", "index.html#first-text-tokens"],
+    ["text to tokens", "inference-engine.html#first-text-tokens"],
     ["byte-level BPE", "data-tokenizer.html#text-byte-merges"],
     ["PanPipe", "training-systems-deep.html#panpipe-slot"],
     ["Asynchronous RL Done Right", "rl-posttraining.html#async-rl-queues"],

@@ -10,7 +10,7 @@ export const sectionSearchEntries = [
     aliases: ["上线回放", "首 token 回放", "serving replay", "prompt template replay"],
   },
   {
-    href: "index.html#first-text-tokens",
+    href: "inference-engine.html#first-text-tokens",
     title: "从「模型训练」到屏幕上的第一个字",
     aliases: ["token 是什么", "分词到生成", "text to tokens", "UTF-8 streaming", "first visible character"],
   },

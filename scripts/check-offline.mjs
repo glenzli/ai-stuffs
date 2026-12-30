@@ -112,12 +112,14 @@ const downloadableChecks = [
   ["loop-depth", "inputs.json", ["--page", "dist/architecture-variants.html", "--page", "dist/en/architecture-variants.html"]],
   ["2026-12-methods", "inputs.json", ["--dist", "dist"]],
   ["2026-12-structures", "inputs.json", ["--dist", "dist"]],
-  ["2026-12-runtime-cases", "inputs.json", ["--repo", ".", "--dist", "dist"]],
+  ["2026-12-runtime-cases", "inputs.json",
+    ["--repo", ".", "--dist", "dist", ...(withPytorch ? ["--replay-lookup"] : [])],
+    withPytorch ? frameworkPython : "python3"],
   ["serving-replay", "report.json", ["--repo", ".", "--dist", "dist", ...(withPytorch ? ["--replay", frameworkPython] : [])]],
 ];
-for (const [name, dataFile, args] of downloadableChecks) {
+for (const [name, dataFile, args, interpreter = "python3"] of downloadableChecks) {
   const dir = `docs/evidence/${name}`;
-  const output = run("python3", ["-B", `${dir}/check.py`, ...args]);
+  const output = run(interpreter, ["-B", `${dir}/check.py`, ...args]);
   for (const file of ["check.py", dataFile]) {
     const download = `dist/assets/evidence/${name}/${file}`;
     assert.ok(readFileSync(download).equals(readFileSync(`${dir}/${file}`)), `${download} differs from the source`);

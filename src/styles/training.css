@@ -1,32 +1,44 @@
 /* Training mechanics */
 .packet-grid {
   display: grid;
-  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
-  gap: 24px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
+  max-width: 61rem;
+  margin: 20px 0 24px;
 }
 
 .data-packet,
 .forward-code {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
   min-width: 0;
-  padding: 22px;
-  background: var(--surface);
+  margin: 0;
+  background: var(--surface-strong);
   border: 1px solid var(--line);
   border-radius: 9px;
 }
 
 .packet-header {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 13px;
-  color: var(--ink-faint);
-  font-family: var(--mono);
-  font-size: 9px;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 650;
 }
 
 .data-packet pre,
-.forward-code pre,
+.forward-code pre {
+  margin: 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  color: var(--ink);
+  background: var(--surface);
+  border-block: 1px solid var(--line);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.packet-grid pre:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+
 .walker-code {
   max-width: 100%;
   margin: 0;
@@ -41,9 +53,10 @@
 
 .data-packet p,
 .forward-code p {
-  margin: 13px 0 0;
+  margin: 0;
+  padding: 10px 14px 14px;
   color: var(--ink-soft);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .lookup-steps {
@@ -639,10 +652,9 @@
     grid-template-columns: 1fr;
   }
 
+  .packet-grid { row-gap: 12px; }
   .data-packet,
-  .forward-code {
-    padding: 15px;
-  }
+  .forward-code { display: block; grid-row: auto; }
 
   .training-mode-tabs {
     grid-template-columns: 1fr 1fr;

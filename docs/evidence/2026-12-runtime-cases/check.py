@@ -7,8 +7,9 @@ import hashlib
 from html.parser import HTMLParser
 from itertools import takewhile
 import json
-from math import exp, expm1, fsum, log, log1p, log2
+from math import exp, expm1, fsum, log, log1p, log2, sqrt
 from pathlib import Path
+import sys
 from typing import NamedTuple
 
 
@@ -18,6 +19,8 @@ PAGES = (
     "agents-context.html",
     "generation-mechanisms.html",
     "index.html",
+    "inference-engine.html",
+    "transformer-lab.html",
     "data-tokenizer.html",
     "decoding-algorithms.html",
     "training.html",
@@ -139,6 +142,37 @@ def encode(text, case):
     return ids, used_merges
 
 
+def text_sketch_readouts(case, pieces, ids, utf8):
+    matrix = case["matrix_preview"]
+    prompt = [case["tokenizer_special"]["bos"], *ids]
+    if matrix["input_ids"] != prompt:
+        raise ValueError("The matrix preview does not use the archived prompt IDs")
+    rows, logits = matrix["embedding"], matrix["scores"]
+    options = sorted(range(len(case["first_logits"])), key=lambda i: (-case["first_logits"][i], i))[:3]
+    if matrix["score_ids"] != options or len(rows) != len(prompt) or len(logits) != len(prompt):
+        raise ValueError("The matrix previews must cover all prompt positions and the top three final-row IDs")
+    if any(len(row) != 3 for row in [*rows, *logits]):
+        raise ValueError("The two previews each show three columns")
+    if any(abs(value - case["first_logits"][id_]) > 1e-5 for value, id_ in zip(logits[-1], options)):
+        raise ValueError("The selected final-row cells differ from the archived logits")
+    readouts = {
+        "text-sketch-utf8": utf8.hex(" ").upper(),
+        "text-sketch-embedding-shape": f'{len(prompt)} × {case["config"]["width"]}',
+        "text-sketch-scores-shape": f'{len(prompt)} × {case["config"]["vocab_size"]}',
+        "text-sketch-score-ids": " ".join(map(str, options)),
+    }
+    for position, id_ in enumerate(ids):
+        readouts[f"text-sketch-piece-{position}"] = str(id_)
+        readouts[f"text-sketch-piece-bytes-{position}"] = pieces[id_].hex(" ").upper()
+    for position, (row, scores) in enumerate(zip(rows, logits)):
+        readouts[f"text-sketch-embedding-{position}"] = " ".join(f"{value:.4f}" for value in row)
+        readouts[f"text-sketch-scores-{position}"] = " ".join(f"{value:.4f}" for value in scores)
+    for round_, id_ in enumerate(case["first_generated_ids"][:2]):
+        readouts[f"text-sketch-prefix-{round_}"] = " ".join(map(str, [*prompt, *case["first_generated_ids"][:round_]]))
+        readouts[f"text-sketch-generated-{round_}"] = str(id_)
+    return readouts
+
+
 def token_trace(case):
     pieces = byte_pieces(case)
     utf8 = case["request"].encode("utf-8")
@@ -164,11 +198,27 @@ def token_trace(case):
         raise ValueError("The saved first token should be the greedy choice")
     probability = 1 / fsum(exp(logit - logits[top]) for logit in logits)
     decoder = codecs.getincrementaldecoder("utf-8")()
-    emitted = [decoder.decode(pieces[id_], final=False) for id_ in case["first_generated_ids"]]
+    emitted = []
+    visible = ""
+    stream_readouts = {}
+    for step, id_ in enumerate(case["first_generated_ids"], 1):
+        chunk = pieces[id_]
+        staged = decoder.getstate()[0] + chunk
+        fragment = decoder.decode(chunk, final=False)
+        emitted.append(fragment)
+        visible += fragment
+        marker = f"byte-step-{step}"
+        stream_readouts |= {
+            f"{marker}-id": str(id_),
+            f"{marker}-chunk": chunk.hex(" ").upper(),
+            f"{marker}-staged": staged.hex(" ").upper(),
+            f"{marker}-pending": decoder.getstate()[0].hex(" ").upper() or "—",
+            f"{marker}-visible": visible or "—",
+        }
     if emitted != case["stream_fragments"] or decoder.decode(b"", final=True):
         raise ValueError("The saved bytes do not emit the expected text fragments")
 
-    return {
+    return text_sketch_readouts(case, pieces, ids, utf8) | stream_readouts | {
         "token-byte-count": str(len(utf8)),
         "token-content-ids": ", ".join(map(str, ids)),
         "token-prompt-ids": ", ".join(map(str, [case["tokenizer_special"]["bos"], *ids])),
@@ -263,14 +313,141 @@ def streaming_stop(case, policy):
     return readouts
 
 
+def reversal_prefix(case):
+    symbols = case["symbols"]
+    return [symbols["BOS"], *(symbols[name] for name in case["problem"]), symbols["SEP"]]
+
+
+def attention_readouts(lookup, prefix):
+    trace = lookup["attention"]
+    queries, scores, values = trace["queries"], trace["scores"], trace["value_first"]
+    if queries != [1, len(prefix) - 1] or len(scores) != len(queries):
+        raise ValueError("The attention replay needs the second and final input positions")
+    if len(values) != len(prefix) or any(len(row) != len(prefix) for row in scores):
+        raise ValueError("The attention rows must cover all input positions")
+    readouts = {}
+    for query, row in zip(queries, scores):
+        visible = row[:query + 1]
+        peak = max(visible)
+        totals = [exp(score - peak) for score in visible]
+        denom = fsum(totals)
+        for position, score in enumerate(row):
+            readouts[f"attention-{query}-score-{position}"] = f"{score:.4f}" if position <= query else "—"
+            weight = totals[position] / denom if position <= query else 0
+            readouts[f"attention-{query}-weight-{position}"] = f"{weight:.2%}"
+    contributions = [value * weight / denom for value, weight in zip(values, totals)]
+    for position, value in enumerate(values):
+        readouts[f"attention-value-{position}"] = f"{value:.4f}"
+        readouts[f"attention-term-{position}"] = f"{contributions[position]:.4f}"
+    readouts["attention-first-output"] = f"{fsum(contributions):.4f}"
+    return readouts
+
+
+def reversal_readouts(case, prefix):
+    lookup = case["lookup"]
+    rows = lookup["embedding_rows"]
+    columns = case["embedding_illustration_width"]
+    width = lookup["config"]["width"]
+    logits = lookup["first_logits"]
+    if len(rows) != len(logits) or len(rows) != len(case["symbols"]) or any(len(row) != width for row in rows):
+        raise ValueError("The saved lookup and score rows must match the model's vocabulary and width")
+    position = lookup["position_row"]
+    sep = rows[prefix[-1]][:columns]
+    sep_positioned = [value + offset for value, offset in zip(sep, position)]
+    blocks = lookup["block_rows"]
+    if len(blocks) != lookup["config"]["depth"] or any(len(row) != columns for row in [position, *blocks]):
+        raise ValueError("The position and block snapshots must cover the same displayed columns")
+
+    def vector(row):
+        return " ".join(f"{value:.4f}" for value in row[:columns])
+
+    peak = max(logits)
+    top = logits.index(peak)
+    weights = [exp(score - peak) for score in logits]
+    total = fsum(weights)
+    target = case["symbols"][case["problem"][-1]]
+    loss = log(total) + peak - logits[target]
+    readouts = {
+        "lookup-prefix": ", ".join(map(str, prefix)),
+        "lookup-table-shape": f"{len(rows)} × {width}",
+        "lookup-input-shape": f"{len(prefix)} × {width}",
+        "lookup-sep-embedding": vector(sep),
+        "lookup-sep-position": vector(position),
+        "lookup-sep-start": vector(sep_positioned),
+        "lookup-top-id": str(top),
+        "lookup-first-loss": f"{loss:.4f}",
+        "home-sep-input": vector(sep),
+        "home-sep-positioned": vector(sep_positioned),
+        "home-sep-context": vector(blocks[-1]),
+        "home-guess-logit": f"{logits[top]:.4f}",
+        "home-target-logit": f"{logits[target]:.4f}",
+        "home-guess-token": next(symbol for symbol, id_ in case["symbols"].items() if id_ == top),
+    }
+    for id_, row in enumerate(rows):
+        readouts[f"lookup-table-row-{id_}"] = vector(row)
+        readouts[f"lookup-logit-{id_}"] = f"{logits[id_]:.4f}"
+        readouts[f"lookup-probability-{id_}"] = f"{weights[id_] / total:.2%}"
+    for index, id_ in enumerate(prefix):
+        readouts[f"lookup-input-row-{index}"] = vector(rows[id_])
+    for index, row in enumerate(blocks, 1):
+        readouts[f"lookup-sep-block-{index}"] = vector(row)
+    return readouts
+
+
+def update_sketch_readouts(case, labels):
+    update = case["update"]
+    row, column = update["coordinate"]
+    if [row, column] != [case["symbols"]["A"], 0]:
+        raise ValueError("The update sketch follows the first coordinate of A")
+    old = case["lookup"]["embedding_rows"][row][column]
+    change = -update["learning_rate"] * update["gradient"]
+    if abs(old + change - update["weight_after"]) > 1e-7:
+        raise ValueError("The saved embedding update must match one SGD step")
+    supervised = [(i, label) for i, label in enumerate(labels) if label != case["ignore_index"]]
+
+    def losses(rows):
+        if len(rows) != len(supervised) or any(len(scores) != len(case["symbols"]) for scores in rows):
+            raise ValueError("The update sketch needs full logits for every supervised position")
+        result = []
+        for scores, (_, label) in zip(rows, supervised):
+            peak = max(scores)
+            result.append(log(fsum(exp(score - peak) for score in scores)) + peak - scores[label])
+        return result
+
+    before, after = losses(update["logits_before"]), losses(update["logits_after"])
+    first = update["logits_before"][0]
+    if any(abs(value - saved) > 1e-6 for value, saved in zip(first, case["lookup"]["first_logits"])):
+        raise ValueError("The initial SEP scores must match the earlier prefix-only replay")
+    readouts = {
+        "update-sketch-shape": f"[1, {len(labels)}, {len(case['symbols'])}]",
+        "update-sketch-loss-before": f"{fsum(before) / len(before):.4f}",
+        "update-sketch-loss-after": f"{fsum(after) / len(after):.4f}",
+        "update-sketch-prob-before": f"{exp(-before[0]):.2%}",
+        "update-sketch-prob-after": f"{exp(-after[0]):.2%}",
+        "update-sketch-coordinate": f"E[{row}, {column}]",
+        "update-sketch-weight-before": f"{old:.8f}",
+        "update-sketch-weight-after": f"{update['weight_after']:.8f}",
+        "update-sketch-gradient": f"{update['gradient']:.8f}",
+        "update-sketch-lr": f"{update['learning_rate']:.2f}",
+        "update-sketch-weight-change": f"{change:+.8f}",
+    }
+    for (position, _), loss in zip(supervised, before):
+        readouts[f"update-sketch-loss-{position}"] = f"{loss:.4f}"
+    return readouts
+
+
 def shifted_packet(case):
     symbols = case["symbols"]
-    prefix = [symbols["BOS"], *(symbols[name] for name in case["problem"]), symbols["SEP"]]
+    prefix = reversal_prefix(case)
     answer = [symbols[name] for name in reversed(case["problem"])] + [symbols["EOS"]]
     sequence = prefix + answer
     labels = sequence[1:]
     labels[:len(prefix) - 1] = [case["ignore_index"]] * (len(prefix) - 1)
-    return {
+    vocab = {id_: symbol for symbol, id_ in symbols.items()}
+    diagram = {f"shift-source-{i}": vocab[id_] for i, id_ in enumerate(sequence)}
+    diagram |= {f"shift-target-{i}": vocab[id_] for i, id_ in enumerate(sequence[1:])}
+    diagram |= {f"shift-ignored-{i}": str(label) for i, label in enumerate(labels) if label == case["ignore_index"]}
+    return diagram | attention_readouts(case["lookup"], prefix) | reversal_readouts(case, prefix) | update_sketch_readouts(case, labels) | {
         "embedding-shape-demo": f'{len(symbols)} × {case["embedding_illustration_width"]}',
         "shift-packet": {
             "input_ids": sequence[:-1],
@@ -399,13 +576,135 @@ def verify_archive(root, case, prompt_ids):
     generated = reference["generation"]["tokens"][:len(case["first_generated_ids"])]
     if reference["first_logits"] != case["first_logits"] or generated != case["first_generated_ids"]:
         raise ValueError("The logits or generated IDs differ from the saved replay")
+    source = report["source"]
+    identity = source["files"]["checkpoint"]
+    checkpoint = root / source["bundle"] / identity["path"]
+    if hashlib.sha256(checkpoint.read_bytes()).hexdigest() != identity["sha256"]:
+        raise ValueError(f"Text checkpoint differs from the archive: {checkpoint}")
+    return checkpoint
+
+
+def verify_lookup_checkpoint(root, case):
+    lookup = case["lookup"]
+    checkpoint = root / lookup["checkpoint"]
+    if hashlib.sha256(checkpoint.read_bytes()).hexdigest() != lookup["sha256"]:
+        raise ValueError(f"Lookup checkpoint differs from the archive: {checkpoint}")
+    return checkpoint
+
+
+def replay_text_sketch(case, checkpoint):
+    import torch
+    from text_training_core import make_model
+
+    saved = torch.load(checkpoint, map_location="cpu", weights_only=True)
+    if (saved["seed"], saved["update"], saved["config"]) != (case["seed"], case["update"], case["config"]):
+        raise ValueError("The matrix preview needs the archived seed, update, and model configuration")
+    model = make_model(saved["seed"], saved["config"])
+    model.load_state_dict(saved["model"])
+    model.eval()
+    matrix = case["matrix_preview"]
+    ids = matrix["input_ids"]
+    with torch.inference_mode():
+        scores = model(torch.tensor([ids]))[0]
+    torch.testing.assert_close(scores[-1], torch.tensor(case["first_logits"]), atol=1e-5, rtol=0)
+    torch.testing.assert_close(scores[:, matrix["score_ids"]], torch.tensor(matrix["scores"]), atol=1e-5, rtol=0)
+    torch.testing.assert_close(model.embedding.weight[ids, :3], torch.tensor(matrix["embedding"]), atol=1e-7, rtol=0)
+
+
+def replay_training_update(case, model, batch):
+    import torch
+    from torch.nn.functional import cross_entropy
+
+    update = case["update"]
+    coordinate = tuple(update["coordinate"])
+    labels = batch["labels"][0]
+    supervised = labels != case["ignore_index"]
+    optimizer = torch.optim.SGD(model.parameters(), lr=update["learning_rate"])
+    before = model(batch["input_ids"], batch["attention_mask"])[0, supervised]
+    cross_entropy(before, labels[supervised]).backward()
+    gradient = model.token_embedding.weight.grad[coordinate]
+    optimizer.step()
+    with torch.inference_mode():
+        after = model(batch["input_ids"], batch["attention_mask"])[0, supervised]
+    for actual, expected in (
+        (before, update["logits_before"]),
+        (after, update["logits_after"]),
+        (gradient, update["gradient"]),
+        (model.token_embedding.weight[coordinate], update["weight_after"]),
+    ):
+        torch.testing.assert_close(actual, torch.tensor(expected), atol=1e-6, rtol=1e-5)
+
+
+def replay_lookup(case, checkpoint):
+    import torch
+
+    from learning_core import VOCAB, collate_records, make_model
+
+    lookup = case["lookup"]
+    saved = torch.load(checkpoint, map_location="cpu", weights_only=True)
+    if (saved["seed"], saved["progress"]["step"], saved["model_config"]) != (lookup["seed"], lookup["step"], lookup["config"]):
+        raise ValueError("The seed, step, or configuration differs from the recorded lookup")
+    if dict(zip(VOCAB, range(len(VOCAB)))) != case["symbols"]:
+        raise ValueError("The model vocabulary differs from the recorded lookup")
+    model = make_model(seed=saved["seed"], **saved["model_config"])
+    model.load_state_dict(saved["model"])
+    model.eval()
+    prefix = reversal_prefix(case)
+    position = len(prefix) - 1
+    columns = case["embedding_illustration_width"]
+    hidden = []
+    projected, before_output = [], []
+    attention = model.blocks[0].attention
+
+    def capture(_module, _inputs, outputs):
+        hidden.append(outputs[0][0, position, :columns])
+
+    hooks = [block.register_forward_hook(capture) for block in model.blocks]
+    hooks.append(attention.qkv.register_forward_hook(lambda _m, _args, out: projected.append(out)))
+    hooks.append(attention.output.register_forward_pre_hook(lambda _m, args: before_output.append(args[0])))
+    try:
+        with torch.inference_mode():
+            scores = model(torch.tensor([prefix]))[0, position]
+    finally:
+        for hook in hooks:
+            hook.remove()
+    content = prefix[1:-1]
+    batch = collate_records([{"id": "lookup", "group_id": "lookup", "content": content, "target": content[::-1]}])
+    for key, expected in shifted_packet(case)["shift-packet"].items():
+        if batch[key][0].tolist() != expected:
+            raise ValueError(f"Replayed training input differs at {key}")
+    with torch.inference_mode():
+        training_scores = model(batch["input_ids"], batch["attention_mask"])[0, position]
+    torch.testing.assert_close(training_scores, scores, atol=1e-6, rtol=1e-5)
+
+    trace = lookup["attention"]
+    q, k, v = projected[0][0].view(len(prefix), 3, attention.heads, attention.head_width)[:, :, 0, :].unbind(1)
+    raw_rows = q[trace["queries"]] @ k.T / sqrt(attention.head_width)
+    visible = torch.arange(len(prefix))[None, :] <= torch.tensor(trace["queries"])[:, None]
+    weights = raw_rows.masked_fill(~visible, float("-inf")).softmax(dim=-1)
+    head_rows = before_output[0][0, trace["queries"], :attention.head_width]
+    torch.testing.assert_close(weights @ v, head_rows, atol=1e-6, rtol=1e-5)
+
+    for actual, expected in (
+        (model.token_embedding.weight, lookup["embedding_rows"]),
+        (model.position_encoding[position, :columns], lookup["position_row"]),
+        (torch.stack(hidden), lookup["block_rows"]),
+        (scores, lookup["first_logits"]),
+        (raw_rows, trace["scores"]),
+        (v[:, 0], trace["value_first"]),
+    ):
+        torch.testing.assert_close(actual, torch.tensor(expected), atol=1e-6, rtol=1e-5)
+    replay_training_update(case, model, batch)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dist", type=Path, help="check both editions against the calculated readouts")
-    parser.add_argument("--repo", type=Path, help="verify the tokenizer and generation snapshots against their archives")
+    parser.add_argument("--repo", type=Path, help="verify the tokenizer, generation snapshots, and reversal checkpoint against their archives")
+    parser.add_argument("--replay-lookup", action="store_true", help="rerun the matrix previews, attention, and training update using local PyTorch; requires --repo")
     args = parser.parse_args()
+    if args.replay_lookup and not args.repo:
+        parser.error("--replay-lookup requires --repo")
     inputs = json.loads(Path(__file__).with_name("inputs.json").read_text(encoding="utf-8"))
     results = (
         panpipe(inputs["pan"]) | async_rl(inputs["queue"]) | context_bookmark(inputs["bookmark"])
@@ -417,7 +716,15 @@ def main():
     if results != inputs["expected"]:
         raise ValueError(f"Expected {inputs['expected']}, got {results}")
     if args.repo:
-        verify_archive(args.repo, inputs["token"], results["token-prompt-ids"])
+        text_checkpoint = verify_archive(args.repo, inputs["token"], results["token-prompt-ids"])
+        checkpoint = verify_lookup_checkpoint(args.repo, inputs["shift"])
+        if args.replay_lookup:
+            sys.path.insert(0, str(args.repo.resolve() / "scripts"))
+            from learning_core import configure_cpu
+
+            configure_cpu(1)
+            replay_text_sketch(inputs["token"], text_checkpoint)
+            replay_lookup(inputs["shift"], checkpoint)
     if args.dist:
         verify_pages(args.dist, results)
         verify_pages(args.dist / "en", results)

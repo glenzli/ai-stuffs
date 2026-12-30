@@ -1,7 +1,7 @@
 <section class="page-intro book-chapter-intro">
       <div>
         <h1>模型怎样猜下一个符号？</h1>
-        <p class="lede">题目 <code>A B C</code> 后面跟着分隔记号 <code>SEP</code>。模型读到这里，就该猜答案的第一个符号。注意力让这个位置读取前面的符号，再经过一层层计算，输出头给词表里的每个候选打一个分。整排分数叫作 logits。</p>
+        <p class="lede">上一章看到这道反转题的第一次猜测，分最高的是 <code>BOS</code>。现在回到 <code>SEP</code> 那一行，拆开这次计算，看它怎样读到前面的字母，再怎样给包括 <code>C</code> 在内的八个候选打分。</p>
       </div>
     </section>
 
@@ -13,48 +13,68 @@
       </div>
 
       <div class="prose book-prose">
-        <p>只送一道题 <code>BOS A B C SEP</code>，输入就有一条序列、五个位置。图中 <code>B</code> 数的是一次送进来的序列，<code>T</code> 数的是每条序列里的位置，所以这次的 ID 形状是 <code>[1, 5]</code>。若一起送两道同样长的题，就变成 <code>[2, 5]</code>。查完向量表后，每个位置都有一行 <code>d</code> 个数。沿用首页每行 4 个数的画法，一道题就得到 <code>[1, 5, 4]</code>。</p>
-        <p>第二行是 <code>A</code>，它最多能读到开头和自身。第五行是 <code>SEP</code>，它能读到题目里所有符号，答案还没送进来。</p>
+        <p>把这份 <code>5 × 64</code> 的查表结果送给模型时，先在最前面留一维表示题目数。这里只有一道题，所以形状是 <code>[1, 5, 64]</code>，即一条输入、五个位置、每个位置 64 个数。<code>SEP</code> 这一行还是从输入表的 <code>E[2]</code> 取来的。</p>
+        <p>第一层开始之前，程序取出位置 4 的编码，把 64 个坐标逐个加到 SEP 那一行。比如第一列约从 <code>-0.0110</code> 加 <code>-0.7568</code> 变成 <code>-0.7678</code>。下表用同一份训练前权重，沿着这一行记录前四列。</p>
+      </div>
+
+      <div class="walk-frame">
+        <table class="walk-table walk-trace-table">
+          <caption>位置 4 的向量怎样变化</caption>
+          <thead><tr><th scope="col">从哪里取数</th><th scope="col">前 4 列</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">从词表取的 <code>E[2]</code></th><td>{{reversal:sepEmbedding}}</td></tr>
+            <tr><th scope="row">位置 4 的编码</th><td>{{reversal:sepPosition}}</td></tr>
+            <tr class="walk-focus"><th scope="row">相加后进入第一层</th><td>{{reversal:sepStart}}</td></tr>
+            <tr><th scope="row">第一层处理后</th><td>{{reversal:sepBlock1}}</td></tr>
+            <tr><th scope="row">第二层处理后</th><td>{{reversal:sepBlock2}}</td></tr>
+          </tbody>
+        </table>
       </div>
 
       <div class="arch-stack-diagram">
-        <div><span>INPUT</span><strong>token IDs</strong><code>[B, T]</code></div>
+        <div><strong>输入编号</strong><code>[1, 5]</code></div>
         <i aria-hidden="true">→</i>
-        <div><span>WEIGHTS</span><strong>Embedding E</strong><code>V × d</code></div>
+        <div><strong>查表取数</strong><code>[1, 5, 64]</code></div>
         <i aria-hidden="true">→</i>
-        <div class="is-main"><span>REPEAT × L</span><strong>Decoder Blocks</strong><code>Attention + MLP / MoE</code></div>
+        <div><strong>加位置编码</strong><code>[1, 5, 64]</code></div>
         <i aria-hidden="true">→</i>
-        <div><span>FINAL</span><strong>Final Norm</strong><code>[B, T, d]</code></div>
+        <div class="is-main"><strong>两层 Decoder</strong><code>[1, 5, 64]</code></div>
         <i aria-hidden="true">→</i>
-        <div><span>HEAD</span><strong>LM Head</strong><code>d × V</code></div>
+        <div><strong>最后归一化</strong><code>[1, 5, 64]</code></div>
         <i aria-hidden="true">→</i>
-        <div><span>OUTPUT</span><strong>logits</strong><code>[B, T, V]</code></div>
+        <div><strong>词表分数</strong><code>[1, 5, 8]</code></div>
       </div>
-      <p class="figure-caption">这里的 <code>V</code> 是词表项数。反转任务有 8 项，所以每个位置最后得到 8 个词表分数。<code>L</code> 是层数。两层时，第一层更新五行，再把这五行一起交给第二层。</p>
+      <p class="figure-caption">两层都更新五行，行数和宽度照旧。位置 1 的 A 只能看见 BOS 和自己，位置 4 的 SEP 则能读到整道题。这个规则叫因果掩码，每格只看自己和前面的格子。</p>
 
-      <div class="block-preview">
-        <div class="residual-line">residual stream / 残差主干</div>
-        <div class="block-side">
-          <span>01</span><strong>RMSNorm</strong><small>x 先归一化</small>
-        </div>
-        <div class="block-core">
-          <span>02</span><strong>Attention</strong><small>Q / K / V · heads · causal mask</small>
-        </div>
-        <div class="block-add">+ x</div>
-        <div class="block-side">
-          <span>03</span><strong>RMSNorm</strong><small>进入 MLP 前再归一化</small>
-        </div>
-        <div class="block-core">
-          <span>04</span><strong>MLP / MoE</strong><small>SwiGLU · 或 router + experts</small>
-        </div>
-        <div class="block-add">+ x₁</div>
-      </div>
-      <p class="figure-caption">这是一个常见的 pre-norm decoder block。真实模型可能加入 QK-Norm、共享专家、滑动窗口、稀疏注意力或额外路由，但 Q/K/V、残差、FFN/MoE 和归一化仍是主要构件。</p>
       <div class="prose book-prose">
+        <h3 id="sep-attention">SEP 怎样读前文？</h3>
         <p>跟着第五行进一层。一个注意力头用三套学出来的矩阵，把每一行分别投影为查询 Q、键 K 和值 V。计算这次 SEP 的输出时，只拿 SEP 的 Q 与各可见行的 K 做点积打分。把这排位置分数经过 softmax，得到读各位置的权重。再用权重乘这些位置的 V，并逐坐标相加。</p>
-        <p>先只看 A 和 C 两个可见位置。假设它们的权重分别是 2/3 和 1/3，值向量分别是 (3, 0) 和 (0, 3)。这个头从 A 读到 (2, 0)，从 C 读到 (0, 1)，相加得到 (2, 1)。完整计算会把这一排权重分给 SEP 能看到的五个位置。到了输出头，模型会另算一排词表分数，再用 softmax 把这排分数换成候选 token 的概率。</p>
-        <p>各头的结果经输出投影后加回原状态 x，得到图里的 x₁。MLP 逐位置读取 x₁，算出的变化再加回各自的 x₁。这样每一层仍有五行，只是每一行的内容更新了。堆叠这些层后，SEP 那行就带着此前各位置汇入的信息。</p>
-        <p>最后，输出头把每个位置的 <code>d</code> 个数换成词表大小的一排分数。结果的形状是 <code>[1, 5, V]</code>，表示一条输入、五个位置和每个位置的词表大小。这里的 V 是词表项数，前面 Q/K/V 里的 V 指注意力读取的值。要开始回答，只取 <code>SEP</code> 对应的第五排。训练时也用这一排分数和标签 <code>C</code> 算损失。</p>
+        <p>下面取同一份训练前权重的第一层、第一个头。这个头的 Q 和 K 每行有 16 个数，点积后除以 <code>√16 = 4</code>，得到图中的分数。把查询从 <code>A</code> 换成 <code>SEP</code>，看看两次各能读到哪些符号。</p>
+      </div>
+      {{process:attention}}
+      <div class="prose book-prose">
+        <p>想手算一遍，可以把例子缩到 A 和 C 两个位置。假设它们的权重分别是 2/3 和 1/3，值向量分别是 (3, 0) 和 (0, 3)。这个头从 A 读到 (2, 0)，从 C 读到 (0, 1)，相加得到 (2, 1)。在上面的实际回放里，权重分给了 SEP 能看到的五个位置。</p>
+        <p>各头的结果经输出投影后加回原状态 x，得到 x₁。MLP 逐行读取归一化后的 x₁，经过两个线性层，中间用 GELU，再把算出的变化加回各自的 x₁，得到这一层的输出 x₂。</p>
+      </div>
+      <figure class="block-preview">
+        <figcaption>一层里的两次残差更新</figcaption>
+        <div><code>x</code><span>LayerNorm → Attention → 加回 <code>x</code></span><code>x₁</code></div>
+        <div><code>x₁</code><span>LayerNorm → MLP → 加回 <code>x₁</code></span><code>x₂</code></div>
+      </figure>
+
+      <div class="prose book-prose">
+        <h3 id="sep-logits">SEP 后面接什么？</h3>
+        <p>经过最后一次归一化，位置 4 仍然有 64 个数。输出头为词表的每个候选保存一行 64 个权重。以 <code>C</code> 为例，先把位置 4 的第一列乘 C 的第一列权重，第二列也按同样办法相乘，直到第 64 列。把 64 个乘积加起来，就得到 C 的原始分数，叫作 logit。八个候选各做一次，便得到下表的八个分数。换成概率时，先给每个分数取指数，再用各自的指数除以八项之和。这个操作叫 softmax。</p>
+      </div>
+      <div class="walk-frame">
+        <table class="walk-table walk-scores">
+          <caption>训练前，SEP 位置的整排分数</caption>
+          <thead><tr><th scope="col">候选与 ID</th><th scope="col">Logit</th><th scope="col">概率</th></tr></thead>
+          <tbody>{{reversal:scoreRows}}</tbody>
+        </table>
+      </div>
+      <div class="prose book-prose">
+        <p>这次用原始的八个分数直接挑最高项，会挑到 <code>BOS</code>，ID 是 {{reversal:topId}}。题目真正要的是 <code>C</code>，ID 是 <code>6</code>。因此到训练章，我们仍看同一排分数，拿 C 的概率算这一格的损失。</p>
       </div>
     </section>
 
@@ -73,6 +93,5 @@
 </details>
 
     <section class="section">
-      <p>现在我们有了模型给每个候选的分数。如果 <code>C</code> 的分数太低，训练就要把这次猜测与正确答案放在一起算误差。接下来会看到误差怎样传回这些矩阵。</p>
       <details class="guide-reference"><summary>一个约 13 亿参数的配置</summary><p>取 d=2048、24 层、16 个查询头、8 个 KV 头、头维度 128、SwiGLU 中间维度 5632。训练显存还要计优化器状态，推理则要计 KV Cache。<a href="transformer-anatomy.html">权重与参数页</a>会展开这组数字的口径。</p></details>
     </section>

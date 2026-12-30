@@ -1,7 +1,7 @@
 <section class="page-intro book-chapter-intro">
       <div>
         <h1>模型怎样把答案写出来？</h1>
-        <p class="lede">把反转题 <code>BOS A B C SEP</code> 交给训练好的模型。题目已经完整给出，可以一起读完。它写下 <code>C</code> 后，才能根据这个新符号继续猜 <code>B</code>。服务端把第一次处理题目叫作 prefill，把后来逐 token 接着写叫作 decode。已经读过的位置会把 K 和 V 留在缓存里，供后面的计算使用。</p>
+        <p class="lede">现在用训练好的模型作答。把反转题 <code>BOS A B C SEP</code> 交给它，五格题目可以一起读完。它写下 <code>C</code> 后，才能根据这个新符号继续猜 <code>B</code>。服务端把第一次处理题目叫作 prefill，把后来逐 token 接着写叫作 decode。已经读过的位置会把 K 和 V 留在缓存里，供后面的计算使用。</p>
       </div>
     </section>
 
@@ -17,7 +17,7 @@
         <p>等下一次 forward 把刚选出的 <code>C</code> 读进去，模型才会为它逐层算 Q/K/V、读取历史 KV，并把它的 K/V 追加到第六个位置。然后根据这一位置的分数选出 <code>B</code>。题目里也有一个 <code>C</code>，但两处位置和可见的前文不同，各自的缓存内容也可能不同。</p>
         <p>为什么历史缓存留 K 和 V？第六格用自己的 Q 问前五格，先跟它们的 K 算权重，再读它们的 V。前五格各自的 Q 已经在 prefill 时完成了那一格的读取。因果掩码使后来写出的 C 不会改动那些旧位置的前向结果，所以相同模型、位置与前缀下，可以继续用当时留下的 K 和 V。</p>
         <p>接着用同样的方式选出 <code>A</code> 和 <code>EOS</code>。一旦选中 <code>EOS</code> 就停，结束符本身没再经过 forward。这条轨迹处理了八个位置，选出了三个内容符号和一个结束符。按客户端收到文字的时刻计，发出请求到收到 <code>C</code> 是首段等待时间（TTFT）。后面有 <code>C → B</code> 和 <code>B → A</code> 两段间隔（ITL）。这次每段对应一个新 token，两段平均就是每个后续 token 的时长（TPOT）。</p>
-        <p>反转任务一个内容 ID 就能显示一个字母。文字服务还要把 ID 还原成字节，有时几个 token 才拼出一个完整的字。服务端也可能把多个 token 放进同一条流式消息。读日志时要先确定时间戳来自引擎选中 ID，还是客户端收到可显示文字。<a href="decoding-algorithms.html#stream-finish">看同一条归档输出提早结束时，客户端何时能看到「目」</a></p>
+        <p>反转题的一个内容 ID 就能显示一个字母。中文生成时，还得把 ID 还原成字节，有时要等几个 token 才拼得出一个字。下面这条请求就遇到了这种情况。</p>
       </div>
 
       <div class="latency-strip">
@@ -25,6 +25,44 @@
         <div><span>ITL / TPOT</span><strong>两段出字间隔及其平均值</strong></div>
         <div><span>到最后一字的时长</span><strong>TTFT 加上两段出字间隔</strong></div>
       </div>
+    </section>
+
+    <section class="section" aria-labelledby="first-text-tokens">
+      <div class="section-heading"><h2 id="first-text-tokens">从「模型训练」到屏幕上的第一个字</h2></div>
+      <div class="prose book-prose">
+        <p>换成归档的中文小模型，给它输入「模型训练」。接着挑编号的过程和反转题一样。沿着这条请求走两轮，就能看到编号选出来以后，屏幕为什么还要等一会儿才出现「目」。</p>
+      </div>
+      {{sketch:requestPath}}
+      <h3>「型」的三个字节去了哪儿？</h3>
+      <div class="prose book-prose">
+        <p>四个字用 UTF-8 编码，一共是 <code data-runtime-readout="token-byte-count">12</code> 个字节。分词器从单个字节起步，按归档的 BPE 规则反复合并相邻片段，最后留下三个编号 <code data-runtime-readout="token-content-ids">379, 380, 329</code>。</p>
+      </div>
+      {{sketch:byteBoundaries}}
+      <div class="prose book-prose">
+        <p>沿着蓝色的「型」向下看。第一个字节 <code>E5</code> 跟前面的「模」一起进了 379，剩下的 <code>9E 8B</code> 组成了 380。「训练」的六个字节则合成了 329。</p>
+        <p>程序再把开头标记 BOS 放在最前面，送给模型的完整输入就是 <code data-runtime-readout="token-prompt-ids">1, 379, 380, 329</code>。每个位置拿它的 ID 去查输入表，取一行 96 个数。比如 379 会取表里索引为 379 的整行。</p>
+      </div>
+      <h3 id="text-first-score">最后一格怎样选出下一个编号？</h3>
+      <div class="prose book-prose">
+        <p>查表那张展示每行的前三列。模型加上位置信息，再用上下文更新这四行，最后为每个位置产出 387 个候选分数。打分那张用最后一排得分最高的三个候选作列头，方便对照它们在四个位置各得到多少分。</p>
+      </div>
+      {{sketch:textMatrices}}
+      <div class="prose book-prose">
+        <p>生成时读取框出来的位置 3，因为它能看到整个输入。用这一排全部 387 个原始分数（logits）做 softmax。先减去同一个最高分，再取指数，最后各除以整排指数之和。概率加起来是 1。</p>
+        <p>本次最高分是编号 <code data-runtime-readout="token-greedy-id">287</code>，用整排分数换算，概率约为 <code data-runtime-readout="token-greedy-prob">12.93%</code>。贪心解码总选最高分的编号，即使它只占总概率的一小部分。随机采样则按设定的候选分布来抽。</p>
+        <p>这次 CPU 回放每轮都把已经读到的前缀重新送入模型。第一次选出的 287 接在原来的四个编号后，第二次的输入便有五格。</p>
+      </div>
+      {{sketch:textFeedback}}
+      <h3>选出一个 token，有时还写不出一个字</h3>
+      <div class="prose book-prose">
+        <p>编号 287 对应 <code data-runtime-readout="token-first-bytes">E7 9B</code>。这两个字节只够写下「目」的开头，流式解码器先留着它们。第二次前向选出 177，它对应的 <code data-runtime-readout="token-second-bytes">AE</code> 正好补齐，屏幕这时才出现「目」。再下一枚 token 332 自己就能解码成「标」。</p>
+      </div>
+      {{process:bytes}}
+      <div class="prose book-prose">
+        <p>按这条轨迹逐个解码，第一次前向已经选出了 ID，到第二次才有完整的「目」可发。实际服务还可能把几个 token 放进同一条消息。读时延日志时，要分清时间戳来自引擎选出 ID，还是客户端收到可显示文字。</p>
+        <p class="source-note">读数来自本仓库归档中 seed 11、更新 800 次的中文小模型。同一个 tokenizer，单 CPU 线程、FP32、不屏蔽词表的贪心生成。词表的编号和示例结果随该模型工件而定。<a href="#serving-replay">原始生成回放与首步分数</a></p>
+      </div>
+      <div class="reading-links"><a href="data-tokenizer.html#text-byte-merges">看这三个片段具体怎样并出来</a><a href="decoding-algorithms.html#stream-finish">看同一条归档输出提早结束时，客户端何时能看到「目」</a><a href="reproducibility-lab.html#runtime-cases-check">离线复算分词、打分与字节拼接</a></div>
     </section>
 
     <section class="section" aria-labelledby="sim-title">
@@ -170,6 +208,37 @@
       <div class="reading-links"><a href="model-evaluation.html#release-decision">看质量与时延怎样一起过线</a><a href="learning-run.html#lr-report">回看长题上的生成</a></div>
     </section>
 
+    <section class="section compact" aria-labelledby="serving-replay">
+      <div class="section-heading"><h2 id="serving-replay">同一个模型，答案从哪一步变了？</h2></div>
+      <div class="prose book-prose">
+        <p>假设训练验收时问过「模型训练」，接到服务里，同一句话却得到了另一段输出。我们用<a href="text-training-project.html#tp-delivery">中文小模型的归档权重</a>在本地回放这件事。用户输入、checkpoint 和 tokenizer 都一样，只让请求模板在末尾多写一个换行（LF）。</p>
+        <p>两次实际送进模型的 ID 在第 <code data-serving-replay="input-difference">5</code> 个位置分开。原输入到这里已经结束，带换行的输入还有一个 <code>13</code>。再看第 <code data-serving-replay="output-difference">1</code> 个新 token，单是这一步，词表里得分最高的 ID 就换了。</p>
+      </div>
+      <div class="modern-page" style="max-width: 46rem">
+        <div class="compare-wrap" role="region" aria-label="原请求与末尾追加换行的推理记录" tabindex="0">
+          <table style="min-width: 0; table-layout: fixed; overflow-wrap: anywhere">
+            <thead><tr><th scope="col">回放读数</th><th scope="col">原模板</th><th scope="col">末尾多一个 LF</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">输入 ID（含 BOS）</th><td><code data-serving-replay="reference-ids">1, 379, 380, 329</code></td><td><code data-serving-replay="newline-ids">1, 379, 380, 329, 13</code></td></tr>
+              <tr><th scope="row">首个生成 ID</th><td><code data-serving-replay="reference-top">287</code></td><td><code data-serving-replay="newline-top">233</code></td></tr>
+              <tr><th scope="row">首步最高 logit</th><td><code data-serving-replay="reference-logit">7.558124</code></td><td><code data-serving-replay="newline-logit">6.291388</code></td></tr>
+              <tr><th scope="row">首步前两名分差</th><td><code data-serving-replay="reference-margin">0.749161</code></td><td><code data-serving-replay="newline-margin">0.702780</code></td></tr>
+              <tr><th scope="row">输出开头八个字符</th><td><code lang="zh-CN" data-no-translate data-serving-replay="reference-text">目标答的检环原。</code></td><td><code lang="zh-CN" data-no-translate data-serving-replay="newline-text">查复、数据、测、</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="prose book-prose">
+        <p>这是 seed 11 完成 800 次更新后的 checkpoint，用单线程 CPU、FP32 和不屏蔽词表的贪心解码。两次都生成了上限 48 个 token，未生成 EOS。原模板的输出和训练归档逐 token 一致。排查这类回归时，先比服务最终送进模型的 ID。只要输入已经不同，就先查模板和分词。输入一致时，再拿同一前缀下的首步 logits 接着查缓存、精度或解码设置。</p>
+        <details class="guide-reference">
+          <summary>如果输入 ID 一致，多少数值误差会换掉第一名？</summary>
+          <p>在同一前缀下，若每个 logit 的绝对误差最多为 ε，最高分最多掉 ε，其余分数最多涨 ε。原先前两名的分差严格大于 2ε，这一步的贪心选择就会保留。比如只有 <code>1.000</code> 和 <code>0.990</code> 两个分数，误差上界取 <code>0.006</code>，原分差 <code data-serving-replay="toy-gap">0.010</code> 小于两倍上界 <code data-serving-replay="toy-bound">0.012</code>。如果前者降到 <code data-serving-replay="toy-new-high">0.994</code>，后者涨到 <code data-serving-replay="toy-new-low">0.996</code>，第一名就换了。这个界只管同一前缀上的一次选择，上面的换行则改变了前缀本身。</p>
+        </details>
+        <p>报告保留了首步完整词表分数和两组输出 ID。将报告和脚本下载到同一目录，运行 <code>python3 check.py</code> 就能复算表格。仓库里的<a href="reproducibility-lab.html#offline-checks">离线验收命令</a>还能校对原始权重、分词器和两个语言版本的页面。</p>
+      </div>
+      <div class="reading-links"><a href="assets/evidence/serving-replay/report.json" download>下载回放报告</a><a href="assets/evidence/serving-replay/check.py" download>下载核验脚本</a></div>
+    </section>
+
 <details class="guide-resources">
   <summary>连续批处理与缓存细节</summary>
     <div class="modern-page"><div class="reading-links"><a href="position-cache.html#cache-equivalence">缓存前后 logits 是否一致</a><a href="position-cache.html#padding-real">完整模型的左右填充与下一位置 logits</a><a href="decoding-algorithms.html">下一 token 怎样被选出来</a><a href="attention-kernels.html">分块 Attention 的归一化账本</a><a href="attention-kernels.html#lod-attention">LoD 怎样用摘要读 KV</a></div></div>
@@ -260,38 +329,4 @@
       </div>
       <div class="reading-links"><a href="reproducibility-lab.html#recent-structures-check">离线复算这两组读取</a><a href="architecture-variants.html#qsa-indexer">另一种索引怎样学会选块</a></div>
     </section></div>
-</details>
-
-<details class="guide-resources">
-  <summary>回放一次真实请求</summary>
-    <section class="section compact" aria-labelledby="serving-replay">
-      <div class="section-heading"><h2 id="serving-replay">同一个模型，答案从哪一步变了？</h2></div>
-      <div class="prose book-prose">
-        <p>假设训练验收时问过「模型训练」，接到服务里，同一句话却得到了另一段输出。我们用<a href="text-training-project.html#tp-delivery">中文小模型的归档权重</a>在本地回放这件事。用户输入、checkpoint 和 tokenizer 都一样，只让请求模板在末尾多写一个换行（LF）。</p>
-        <p>两次实际送进模型的 ID 在第 <code data-serving-replay="input-difference">5</code> 个位置分开。原输入到这里已经结束，带换行的输入还有一个 <code>13</code>。再看第 <code data-serving-replay="output-difference">1</code> 个新 token，单是这一步，词表里得分最高的 ID 就换了。</p>
-      </div>
-      <div class="modern-page" style="max-width: 46rem">
-        <div class="compare-wrap" role="region" aria-label="原请求与末尾追加换行的推理记录" tabindex="0">
-          <table style="min-width: 0; table-layout: fixed; overflow-wrap: anywhere">
-            <thead><tr><th scope="col">回放读数</th><th scope="col">原模板</th><th scope="col">末尾多一个 LF</th></tr></thead>
-            <tbody>
-              <tr><th scope="row">输入 ID（含 BOS）</th><td><code data-serving-replay="reference-ids">1, 379, 380, 329</code></td><td><code data-serving-replay="newline-ids">1, 379, 380, 329, 13</code></td></tr>
-              <tr><th scope="row">首个生成 ID</th><td><code data-serving-replay="reference-top">287</code></td><td><code data-serving-replay="newline-top">233</code></td></tr>
-              <tr><th scope="row">首步最高 logit</th><td><code data-serving-replay="reference-logit">7.558124</code></td><td><code data-serving-replay="newline-logit">6.291388</code></td></tr>
-              <tr><th scope="row">首步前两名分差</th><td><code data-serving-replay="reference-margin">0.749161</code></td><td><code data-serving-replay="newline-margin">0.702780</code></td></tr>
-              <tr><th scope="row">输出开头八个字符</th><td><code lang="zh-CN" data-no-translate data-serving-replay="reference-text">目标答的检环原。</code></td><td><code lang="zh-CN" data-no-translate data-serving-replay="newline-text">查复、数据、测、</code></td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <div class="prose book-prose">
-        <p>这是 seed 11 完成 800 次更新后的 checkpoint，用单线程 CPU、FP32 和不屏蔽词表的贪心解码。两次都生成了上限 48 个 token，未生成 EOS。原模板的输出和训练归档逐 token 一致。排查这类回归时，先比服务最终送进模型的 ID。只要输入已经不同，就先查模板和分词。输入一致时，再拿同一前缀下的首步 logits 接着查缓存、精度或解码设置。</p>
-        <details class="guide-reference">
-          <summary>如果输入 ID 一致，多少数值误差会换掉第一名？</summary>
-          <p>在同一前缀下，若每个 logit 的绝对误差最多为 ε，最高分最多掉 ε，其余分数最多涨 ε。原先前两名的分差严格大于 2ε，这一步的贪心选择就会保留。比如只有 <code>1.000</code> 和 <code>0.990</code> 两个分数，误差上界取 <code>0.006</code>，原分差 <code data-serving-replay="toy-gap">0.010</code> 小于两倍上界 <code data-serving-replay="toy-bound">0.012</code>。如果前者降到 <code data-serving-replay="toy-new-high">0.994</code>，后者涨到 <code data-serving-replay="toy-new-low">0.996</code>，第一名就换了。这个界只管同一前缀上的一次选择，上面的换行则改变了前缀本身。</p>
-        </details>
-        <p>报告保留了首步完整词表分数和两组输出 ID。将报告和脚本下载到同一目录，运行 <code>python3 check.py</code> 就能复算表格。仓库里的<a href="reproducibility-lab.html#offline-checks">离线验收命令</a>还能校对原始权重、分词器和两个语言版本的页面。</p>
-      </div>
-      <div class="reading-links"><a href="assets/evidence/serving-replay/report.json" download>下载回放报告</a><a href="assets/evidence/serving-replay/check.py" download>下载核验脚本</a></div>
-    </section>
 </details>

@@ -100,7 +100,8 @@ test("model evaluation starts with a release decision before the general tools",
 
 test("the reading examples come before the tools that extend them", () => {
   const chapters = [
-    ["index.html", ["hero-model-title", "pipeline-title", "anchor-title", "first-text-tokens"]],
+    ["index.html", ["hero-model-title", "pipeline-title", "anchor-title"]],
+    ["inference-engine.html", ["phase-title", "first-text-tokens", "byte-stream-steps", "sim-title", "serving-replay"]],
     ["data-tokenizer.html", ["tokenizer-title", "text-byte-merges", "token-prefix-reuse", "bpe-learning", "pipeline-title"]],
     ["training.html", ["packet-title", "gradient-title", "route-title", "signal-title"]],
     ["engineering.html", ["budget-title", "memory-title", "parallel-title", "cockpit-title"]],
@@ -111,6 +112,45 @@ test("the reading examples come before the tools that extend them", () => {
       const [main] = walk(built.get(prefix + file), node => node.tagName === "main");
       const relevant = walk(main, node => anchors.includes(attrs(node).id));
       assert.deepEqual(relevant.map(node => attrs(node).id), anchors, prefix + file);
+    }
+  }
+});
+
+test("the input chapter shows the first reversal guess before handing off to the forward pass", () => {
+  const expected = [
+    "home-sep-input", "home-sep-positioned", "home-sep-context",
+    "home-guess-logit", "home-target-logit", "home-guess-token",
+    "transformer-lab.html#arch-map-title",
+  ];
+  for (const prefix of ["", "en/"]) {
+    const [main] = walk(built.get(prefix + "index.html"), node => node.tagName === "main");
+    for (const id of ["pipeline-detail", "first-text-tokens", "byte-stream-steps"]) {
+      assert.equal(byId(main, id), undefined, prefix + id);
+    }
+    const route = node => attrs(node)["data-runtime-readout"] ?? attrs(node).href;
+    assert.deepEqual(walk(main, node => expected.includes(route(node))).map(route), expected, prefix + "first guess");
+    const [relocated] = walk(main, node => "data-moved-text-replay" in attrs(node));
+    assert.equal(attrs(relocated).href, "inference-engine.html#first-text-tokens");
+    assert.ok("hidden" in attrs(relocated));
+  }
+});
+
+test("the main worked examples are visible without opening a disclosure", () => {
+  const examples = [
+    ["index.html", "data-lookup-board", ""],
+    ["index.html", "data-runtime-readout", "home-guess-token"],
+    ["inference-engine.html", "id", "first-text-tokens"],
+    ["transformer-lab.html", "id", "sep-attention"],
+    ["training.html", "data-runtime-readout", "shift-packet"],
+    ["inference-engine.html", "id", "serving-replay"],
+    ["model-evaluation.html", "data-release-case", "regression"],
+  ];
+  for (const [file, attribute, value] of examples) {
+    for (const prefix of ["", "en/"]) {
+      const [node] = walk(built.get(prefix + file), item => attrs(item)[attribute] === value);
+      const name = `${prefix}${file} ${attribute}=${value}`;
+      assert.ok(node, name);
+      assert.ok(!hasAncestor(node, item => item.tagName === "details" && !("open" in attrs(item))), name);
     }
   }
 });

@@ -8,6 +8,9 @@ import { wikiGroups, pageLabel, icon } from "../src/wiki.mjs";
 import { renderMath } from "./render-math.mjs";
 import katex from "katex";
 import { renderLearningPath, renderChapterReferences, renderLearningBranches, renderReadingContext, renderLearningContinuation } from "./render-learning.mjs";
+import { renderReversalWalkthrough } from "./render-reversal-walkthrough.mjs";
+import { renderProcessDemos } from "./render-process-demos.mjs";
+import { renderProcessSketches } from "./render-process-sketches.mjs";
 import { verifyExperimentSources, copyExperimentSources, renderExperimentSources, learningRunSummaries } from "./experiment-sources.mjs";
 import { renderExperimentNavigator } from "./render-experiment-navigator.mjs";
 import { renderFinetuningAttribution } from "./render-finetuning-attribution.mjs";
@@ -36,6 +39,7 @@ const featureExports = {
   "experiment-check": "initExperimentCheck",
   "practice-reports": "initPracticeReports",
   "home": "initHome",
+  "process-demos": "initProcessDemos",
   "representation": "initRepresentation",
   "representation-deep": "initRepresentationDeep",
   "training": "initTraining",
@@ -129,10 +133,16 @@ const escapeHtml = (value) => String(value)
 const read = (file) => readFile(path.join(root, file), "utf8");
 const hash = (content) => createHash("sha256").update(content).digest("hex").slice(0, 10);
 const baseUrl = process.env.SITE_URL || site.url;
-const [englishCopy, englishMessages] = await Promise.all([
+const [englishCopy, englishMessages, runtimeCases] = await Promise.all([
   read("src/locales/en/readings.json").then(JSON.parse),
   read("src/locales/en/interface.json").then(JSON.parse),
+  read("docs/evidence/2026-12-runtime-cases/inputs.json").then(JSON.parse),
 ]);
+const examples = {
+  reversal: renderReversalWalkthrough(runtimeCases.shift),
+  process: renderProcessDemos(runtimeCases),
+  sketch: renderProcessSketches(runtimeCases),
+};
 const localizedPages = [];
 const englishPages = [];
 
@@ -255,6 +265,10 @@ let equationCount = 0;
 for (const page of pages) {
   const math = renderedContent.get(page.slug);
   const content = math.html
+    .replaceAll(/\{\{(reversal|process|sketch):(\w+)\}\}/g, (_, group, name) => {
+      if (!Object.hasOwn(examples[group], name)) throw new Error(`Unknown ${group} example ${name} in ${page.file}`);
+      return examples[group][name];
+    })
     .replaceAll("{{readingContents}}", renderLearningPath())
     .replaceAll("{{chapterReferences}}", renderChapterReferences())
     .replaceAll("{{learningBranches}}", renderLearningBranches())

@@ -1,86 +1,45 @@
 import { $, $$ } from "../core.js";
 
+const relocatedReplayFragments = new Set([
+  "#first-text-tokens",
+  "#text-token-boundaries",
+  "#text-model-matrices",
+  "#text-first-score",
+  "#byte-stream-steps",
+]);
+
 export function initHome() {
-  const pipelineSteps = [
-    {
-      kicker: "原始材料",
-      title: "先标出题目的边界",
-      body: "反转题已经约定 A、B、C 各是一个符号。任务在开头加 BOS，在题末加 SEP，给下一步准备五个位置。",
-      input: "A B C",
-      action: "加上边界标记",
-      next: "token 片段",
-    },
-    {
-      kicker: "离散索引",
-      title: "每个片段查一个编号",
-      body: "片段划好后逐个查词表。BOS 查到 1，A 查到 4，五个片段依次得到 1、4、5、6、2，占五个输入位置。把 B 条各有 T 个位置的输入排成一批，形状就是 [B, T]。",
-      input: "token 列表",
-      action: "查词表映射",
-      next: "形状 [B, T]",
-    },
-    {
-      kicker: "查表与上下文",
-      title: "每个 ID 取出一行可训练参数",
-      body: "E[4] 从输入表里取出 A 对应的一行。每行 d 个数，B 条各 T 个位置就得到 [B, T, d]。进了上下文层以后，位置和前文会改变每一格的表示。",
-      input: "整数 ID",
-      action: "gather + context",
-      next: "浮点张量",
-    },
-    {
-      kicker: "形成预测",
-      title: "每个位置都能预测下一格",
-      body: "语言模型把当前位置的隐藏状态投到词表，为每个候选编号给出一个 logit。生成时用最后一格挑出新编号，训练时则把有目标的那几格分别拿来计损失。",
-      input: "隐藏状态 h",
-      action: "线性投影",
-      next: "词表分数",
-    },
-    {
-      kicker: "负反馈",
-      title: "看模型给标准答案多少概率",
-      body: "SEP 这一格的正确答案是 C。模型给 C 的概率越小，这一格的交叉熵越大。训练把需要计分的各格损失取平均。",
-      input: "预测 + 目标",
-      action: "cross entropy",
-      next: "标量 loss",
-    },
-    {
-      kicker: "参数更新",
-      title: "自动微分沿原路返回梯度",
-      body: "反向传播沿计算图求各可训练参数的梯度，优化器据此更新。lookup 分支只访问部分 E 行；完整词表输出通常有稠密梯度，权重绑定后也会加回 E。",
-      input: "loss + 计算图",
-      action: "autograd + optimizer",
-      next: "新的参数",
-    },
-  ];
-  
-  const pipelineButtons = $$("[data-pipeline-step]");
-  if (pipelineButtons.length) {
-    const fields = {
-      index: $("[data-pipeline-index]"),
-      kicker: $("[data-pipeline-kicker]"),
-      title: $("[data-pipeline-title]"),
-      body: $("[data-pipeline-body]"),
-      input: $("[data-pipeline-input]"),
-      action: $("[data-pipeline-action]"),
-      next: $("[data-pipeline-next]"),
-    };
-    pipelineButtons.forEach((button) => {
-      button.addEventListener("click", () => {
-        const step = Number(button.dataset.pipelineStep);
-        const data = pipelineSteps[step];
-        pipelineButtons.forEach((item) => {
-          item.setAttribute("aria-selected", String(item === button));
-        });
-        fields.index.textContent = String(step + 1).padStart(2, "0");
-        fields.kicker.textContent = data.kicker;
-        fields.title.textContent = data.title;
-        fields.body.textContent = data.body;
-        fields.input.textContent = data.input;
-        fields.action.textContent = data.action;
-        fields.next.textContent = data.next;
+  const replayLink = $("[data-moved-text-replay]");
+  const openRelocatedReplay = () => {
+    const { hash, search } = window.location;
+    if (!replayLink || !relocatedReplayFragments.has(hash)) return false;
+    const target = new URL(replayLink.href);
+    target.search = search;
+    target.hash = hash;
+    window.location.replace(target.href);
+    return true;
+  };
+  if (openRelocatedReplay()) return;
+  window.addEventListener("hashchange", openRelocatedReplay);
+
+  const lookup = $("[data-lookup-board]");
+  if (lookup) {
+    const choices = $$("[data-lookup-index]", lookup);
+    const tableRows = $$("[data-lookup-table-row]", lookup);
+    const inputRows = $$("[data-lookup-input-row]", lookup);
+    const path = $("[data-lookup-path]", lookup);
+    for (const choice of choices) {
+      choice.addEventListener("click", () => {
+        const id = choice.dataset.lookupId;
+        const position = choice.dataset.lookupIndex;
+        for (const button of choices) button.setAttribute("aria-pressed", String(button === choice));
+        for (const row of tableRows) row.toggleAttribute("data-lookup-selected", row.dataset.lookupTableRow === id);
+        for (const row of inputRows) row.toggleAttribute("data-lookup-selected", row.dataset.lookupInputRow === position);
+        path.textContent = `E[${id}] → X[${position}]`;
       });
-    });
+    }
   }
-  
+
   const scaleData = {
     token: {
       kicker: "静态查表表示",

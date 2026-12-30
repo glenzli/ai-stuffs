@@ -1,129 +1,101 @@
 <section class="home-hero">
       <div class="hero-copy">
         <h1>模型先读到什么？</h1>
-        <p class="hero-lede">把 <code>A B C</code> 倒着写，答案就是 <code>C B A</code>。要把这道题交给小模型，程序先把 A、B、C 换成词表里的编号 4、5、6。模型用这些编号去查一张表，每个编号取一行数。下面先看它怎样读到题目里的 A。</p>
-        <div class="hero-actions">
-          <a class="text-link" href="learning-run.html#lr-report">直接看训练前后的回答 <span aria-hidden="true">↗</span></a>
-        </div>
+        <p class="hero-lede">把 <code>A B C</code> 倒着写，答案是 <code>C B A</code>。把这道题交给模型，看看它先读到什么、第一次会猜哪个符号。</p>
       </div>
 
-      <div class="hero-model" aria-labelledby="hero-model-title">
-        <div class="model-header">
-          <div>
-            <h2 id="hero-model-title">A 在表里的那一行</h2>
-          </div>
+      <section class="lookup-lesson" aria-labelledby="hero-model-title">
+        <h2 id="hero-model-title">五个编号，五行数</h2>
+
+        <div class="prose book-prose">
+          <p>程序先排出 <code>BOS A B C SEP</code>。<code>BOS</code> 标记输入开头，在这个词表里是 <code>1</code>。<code>SEP</code> 把题目和接下来要写的答案隔开，编号是 <code>2</code>。中间的 A、B、C 各占一格，编号依次是 4、5、6。按读题顺序把五个编号排起来，得到 {{reversal:prefix}}。</p>
+          <p>接下来用每格的 ID 查同一张输入嵌入表 <code>E</code>。比如最后一格是 <code>SEP</code>，ID 为 <code>2</code>，所以取表里的 <code>E[2]</code>。输入的位置从 0 开始数，取出来的这行摆在输入矩阵 <code>X</code> 的位置 <code>4</code>，也就是 <code>X[4]</code>。</p>
         </div>
 
-        <div class="sentence-strip" aria-label="反转任务的内容符号编码，不含控制符号">
-          <span class="sentence-label">内容符号</span>
-          <span class="token-chip">A</span>
-          <span class="token-chip">B</span>
-          <span class="token-chip">C</span>
-          <span class="token-arrow" aria-hidden="true">→</span>
-          <span class="token-id">[4, 5, 6]</span>
-        </div>
-
-        <div class="lookup-board">
-          <div class="lookup-caption">
-            <span>Embedding 表 E · 查表示意</span>
-            <code>V × d</code>
+        <figure class="lookup-board" data-lookup-board>
+          <div class="lookup-panel">
+            <div class="lookup-controls">
+              <div class="lookup-toolbar">
+                <p class="lookup-instruction">点任意一个输入位置，两个表会框出同一行数字。</p>
+                <code class="lookup-path" data-lookup-path aria-live="polite">{{reversal:selectedLookup}}</code>
+              </div>
+              <div class="lookup-choices" role="group" aria-label="选择输入位置">
+                {{reversal:choices}}
+              </div>
+            </div>
+            <div class="lookup-tables">
+              <div class="lookup-pane">
+                <table class="walk-table lookup-table">
+                  <caption><span class="lookup-caption"><span>嵌入表 <code>E</code></span> {{reversal:tableShape}}</span></caption>
+                  <thead><tr>
+                    <th scope="col">符号与 ID</th>
+                    <th scope="col" aria-label="前 4 列"><span class="walk-vector lookup-columns" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span></span></th>
+                  </tr></thead>
+                  <tbody>{{reversal:lookupRows}}</tbody>
+                </table>
+              </div>
+              <div class="lookup-pane">
+                <table class="walk-table lookup-table">
+                  <caption><span class="lookup-caption"><span>输入矩阵 <code>X</code></span> {{reversal:inputShape}}</span></caption>
+                  <thead><tr>
+                    <th scope="col">位置与符号</th>
+                    <th scope="col" aria-label="前 4 列"><span class="walk-vector lookup-columns" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span></span></th>
+                  </tr></thead>
+                  <tbody>{{reversal:inputRows}}</tbody>
+                </table>
+              </div>
+            </div>
           </div>
-          <div class="matrix" aria-label="Embedding 查表示意：从大矩阵中取出 token 对应的一行">
-            <div class="matrix-row is-muted"><span>token 0</span><i>0.02</i><i>-0.11</i><i>0.07</i><i>0.13</i></div>
-            <div class="matrix-row is-active"><span>token 4 · A</span><i>0.34</i><i>-0.28</i><i>0.81</i><i>0.05</i><em>取这一行</em></div>
-            <div class="matrix-row is-muted"><span>token 5 · B</span><i>-0.08</i><i>0.19</i><i>0.03</i><i>-0.22</i></div>
-            <div class="matrix-row is-muted"><span>…</span><i>…</i><i>…</i><i>…</i><i>…</i></div>
-          </div>
-        </div>
-        <p class="figure-caption">图里的 E 是整张表。<code>V × d</code> 表示词表有 V 项，每项用一行 d 个数来表示。这个反转词表有 8 项，图中每行画 4 个数，示意表的形状就是 <code data-runtime-readout="embedding-shape-demo">8 × 4</code>。A 的编号是 4，<code>E[4]</code> 就取编号为 4 的那一行，作为这个位置的输入向量 x。这一行叫输入嵌入（embedding），训练会更新它。</p>
-
-        <div class="model-equation" aria-label="Embedding 查表公式">
-          <span>离散输入</span>
-          <code>x = E[token_id]</code>
-          <span>连续向量</span>
-        </div>
-      </div>
+          <figcaption class="lookup-note">
+            <p>图中只展示训练前权重的前四列，嵌入表的预览是 {{reversal:previewShape}}。实际查表每行取 64 个数。题目用不到补齐标记 <code>PAD</code>、结束标记 <code>EOS</code> 和字母 <code>D</code>，所以这三行留在嵌入表里。</p>
+          </figcaption>
+        </figure>
+      </section>
     </section>
 
-    <section class="section home-pipeline" aria-labelledby="pipeline-title">
+    <section class="section" aria-labelledby="pipeline-title">
       <div class="section-heading">
         <div>
-          <h2 id="pipeline-title">一次猜测怎样变成一次更新？</h2>
+          <h2 id="pipeline-title">SEP 这一行怎样变了？</h2>
         </div>
       </div>
 
       <div class="prose book-prose">
-        <p>把刚才那三个字母交给模型时，程序还要告诉它从哪开始、哪里可以接答案。它在题目前加开头标记 <code>BOS</code>，在题末加分隔标记 <code>SEP</code>，完整输入就成了 <code>1, 4, 5, 6, 2</code>。这个实验把 A、B、C、D 各当作一个符号，空格只用于把题目写给人看。</p>
-        <p>等模型读到 <code>SEP</code>，我们只看这个位置的一排分数。假如它给 <code>B</code> 的分数最高，按最高分生成就会先写下 <code>B</code>。训练时，<code>C</code> 才是这一格的目标。模型给它的概率越低，损失越大。反向传播会算出改动各个权重时，损失会往哪个方向变。下面的图可以逐段看这些中间结果，<a href="learning-run.html#lr-task">实验样本</a>里也能核对每一格的监督位置。</p>
+        <p>接着只跟最后一行 <code>X[4]</code>，它是分隔符 <code>SEP</code> 对应的那一行。模型先给这行加上位置 4 的编码。五行数一起通过两层计算，最后一行可以通过注意力读取前面的 <code>BOS A B C</code>。位置还是 4，行里存的数已经变了。</p>
       </div>
-
-      <div class="pipeline-controls" role="tablist" aria-label="训练流水线步骤">
-        <button type="button" role="tab" aria-selected="true" aria-controls="pipeline-detail" data-pipeline-step="0">
-          <span>01</span> 文本
-        </button>
-        <button type="button" role="tab" aria-selected="false" aria-controls="pipeline-detail" data-pipeline-step="1">
-          <span>02</span> Token ID
-        </button>
-        <button type="button" role="tab" aria-selected="false" aria-controls="pipeline-detail" data-pipeline-step="2">
-          <span>03</span> 查表与上下文
-        </button>
-        <button type="button" role="tab" aria-selected="false" aria-controls="pipeline-detail" data-pipeline-step="3">
-          <span>04</span> 下一格打分
-        </button>
-        <button type="button" role="tab" aria-selected="false" aria-controls="pipeline-detail" data-pipeline-step="4">
-          <span>05</span> 损失
-        </button>
-        <button type="button" role="tab" aria-selected="false" aria-controls="pipeline-detail" data-pipeline-step="5">
-          <span>06</span> 反传
-        </button>
+      <div class="walk-frame">
+        <table class="walk-table walk-trace-table">
+          <caption>位置 4 的前四个数</caption>
+          <thead><tr><th scope="col">从哪一步取数</th><th scope="col">前 4 列</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">刚查到的 <code>X[4]</code></th><td>{{reversal:homeSepInput}}</td></tr>
+            <tr><th scope="row">加上位置编码后</th><td>{{reversal:homeSepPositioned}}</td></tr>
+            <tr class="walk-focus"><th scope="row">经过两层计算后</th><td>{{reversal:homeSepContext}}</td></tr>
+          </tbody>
+        </table>
       </div>
-
-      <div class="pipeline-stage" id="pipeline-detail" role="tabpanel" aria-live="polite">
-        <div class="pipeline-index" data-pipeline-index>01</div>
-        <div class="pipeline-copy">
-          <p class="micro-label" data-pipeline-kicker>原始材料</p>
-          <h3 data-pipeline-title>先标出题目的边界</h3>
-          <p data-pipeline-body>
-            反转题已经约定 A、B、C 各是一个符号。任务在开头加 BOS，在题末加 SEP，给下一步准备五个位置。
-          </p>
-        </div>
-        <div class="pipeline-meta">
-          <div><span>本步输入</span><code data-pipeline-input>A B C</code></div>
-          <div><span>关键动作</span><strong data-pipeline-action>加上边界标记</strong></div>
-          <div><span>得到</span><strong data-pipeline-next>token 片段</strong></div>
-        </div>
+      <div class="prose book-prose">
+        <h3 id="anchor-title">第一次猜了什么？</h3>
+        <p>位置 4 用来猜 <code>SEP</code> 后面的第一个符号。模型对这一行再做一次归一化，然后用整行的 64 个数给词表里的八个符号各打一个原始分，叫 logit。这次直接挑分最高的一项。</p>
       </div>
+      <div class="walk-frame">
+        <table class="walk-table walk-scores">
+          <caption>分最高的项与正确的开头</caption>
+          <thead><tr><th scope="col">候选与 ID</th><th scope="col">原始分数</th></tr></thead>
+          <tbody>{{reversal:homeScoreRows}}</tbody>
+        </table>
+      </div>
+      <div class="prose book-prose">
+        <p>用训练前的权重跑这一遍，模型先猜了 {{reversal:homeGuessToken}}。开头标记也在词表里，所以同样有分。把题目倒着写，答案这时应该从 <code>C</code> 开始。</p>
+        <p class="home-next">前面几个字母怎样影响了 <code>SEP</code> 那一行，进而改变了分数？<a href="transformer-lab.html#arch-map-title">拆开这一次打分 <span aria-hidden="true">→</span></a></p>
+      </div>
+      <details class="guide-reference">
+        <summary>查看权重来源和完整数字</summary>
+        <p>上面的数取自反转实验随机种子为 11 的训练前权重。复算文件保存了整张表的 64 列。<a href="assets/evidence/2026-12-runtime-cases/inputs.json" download>下载固定输入</a> · <a href="learning-run.html#lr-report">训练前后的完整记录</a></p>
+      </details>
     </section>
 
-    <section class="section anchor-section" aria-labelledby="anchor-title">
-      <div class="section-heading">
-        <h2 id="anchor-title">模型在哪里给 C 打分？</h2>
-      </div>
-      <p>查表给了每个位置一行起始数字。到下一章，我们就跟着答案前的 <code>SEP</code> 往里走，看它怎样读到前三个字母，最后为 <code>C</code> 打分。</p>
-    </section>
-
-<details class="guide-resources">
-  <summary>看真实输入怎样分词、生成并显示</summary>
-    <div class="modern-page"><section class="section" aria-labelledby="first-text-tokens">
-      <div class="section-heading"><h2 id="first-text-tokens">从「模型训练」到屏幕上的第一个字</h2></div>
-      <div class="prose book-prose">
-        <p>先看「模型训练」在程序里的样子。用 UTF-8 保存，四个字共占 <code data-runtime-readout="token-byte-count">12</code> 个字节。分词器先划定片段边界，再对每片查一个词表编号。模型接收的是这些编号排成的序列。用本仓库中文小模型的分词器，12 个字节切出三片，依次对应 <code data-runtime-readout="token-content-ids">379, 380, 329</code>。其中「训练」整个是一片，「型」的字节则落在前两片里。</p>
-        <p>请求组装时再加一个开头标记 BOS，完整输入就成了 <code data-runtime-readout="token-prompt-ids">1, 379, 380, 329</code>，共四个位置。每个编号在词表里对应一个片段，在模型的输入表里对应一行向量。编号 379 取索引为 379 的行，编号大小没有语义。这个小模型的每行有 96 个数，四个位置各取一行，再和位置信息一起进入上下文层。上下文层会让同一片段在不同位置、不同前文中得到不同的表示。</p>
-      </div>
-      <h3>最后一格怎样选出下一个编号？</h3>
-      <div class="prose book-prose">
-        <p>这次模型为四个输入位置各给出一排候选分数。每排都有 387 项，对应整个词表。生成时取最后一排，因为最后一个输入位置才能看到整段前文。这样的原始分数叫 logit。转成概率时，每项先减掉同一个最高分，再取指数，最后除以整排指数之和。这就是 softmax，得到的概率加起来正好是 1。</p>
-        <p>本次最高分是编号 <code data-runtime-readout="token-greedy-id">287</code>，用整排分数换算，概率约为 <code data-runtime-readout="token-greedy-prob">12.93%</code>。贪心解码总选最高分的编号，即使它只占总概率的一小部分。随机采样则按设定的候选分布来抽。</p>
-      </div>
-      <h3>选出一个 token，有时还写不出一个字</h3>
-      <div class="prose book-prose">
-        <p>编号 287 在这张词表里对应 <code data-runtime-readout="token-first-bytes">E7 9B</code>。这两个字节只够写下「目」的开头。若把这条轨迹流式显示，解码器会先留着这两个字节。模型把 287 接回前缀，再算一次，接着选出 177。177 对应的 <code data-runtime-readout="token-second-bytes">AE</code> 正好补齐，拼起来才解码成「目」。接下来的 332 自己就能解码成「标」。这也是为什么逐 token 生成与逐字显示会有不同的节奏。</p>
-        <p>这次回放里有两个字母题用不到的细节。输入分词可以切到一个字的内部，输出时也要等字节凑齐才显示。想核对输入端的每次合并，可以继续看分词器怎样拆开「型」。</p>
-        <p class="source-note">读数来自本仓库归档中 seed 11、更新 800 次的中文小模型。同一个 tokenizer，单 CPU 线程、FP32、不屏蔽词表的贪心生成。词表的编号和示例结果随该模型工件而定。<a href="inference-engine.html#serving-replay">原始生成回放与首步分数</a></p>
-      </div>
-      <div class="reading-links"><a href="data-tokenizer.html#tokenizer-title">看同一个词怎样切出不同片段</a><a href="data-tokenizer.html#text-byte-merges">看这三个片段具体怎样并出来</a><a href="reproducibility-lab.html#runtime-cases-check">离线复算分词、打分与字节拼接</a></div>
-    </section></div>
-</details>
+<a href="inference-engine.html#first-text-tokens" data-moved-text-replay hidden>从「模型训练」到屏幕上的第一个字</a>
 
 <details class="guide-resources">
   <summary>想细看向量与相关概念</summary>

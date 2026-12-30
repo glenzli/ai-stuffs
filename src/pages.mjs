@@ -93,7 +93,7 @@ export const pages = [
     "slug": "index",
     "file": "index.html",
     "title": "模型先读到什么？ · 模型工程 Wiki",
-    "description": "给模型三个符号，看看它怎样表示输入、猜下一个符号，以及怎样根据答案更新权重。",
+    "description": "沿着一道反转题，看输入怎样从符号变成编号和向量，再看到模型第一次猜了什么。",
     "bodyPage": "home",
     "styles": [
       "home"
@@ -103,7 +103,7 @@ export const pages = [
     ],
     "footer": [
       "模型先读到什么？",
-      "输入、预测与训练信号"
+      "输入编号与嵌入矩阵"
     ]
   },
   {
@@ -113,10 +113,12 @@ export const pages = [
     "description": "prefill、decode、KV Cache、GQA、连续批处理与推理瓶颈。",
     "bodyPage": "inference",
     "styles": [
-      "inference"
+      "inference",
+      "process-demos"
     ],
     "features": [
-      "inference-engine"
+      "inference-engine",
+      "process-demos"
     ],
     "footer": [
       "推理引擎与 KV Cache",
@@ -368,10 +370,12 @@ export const pages = [
     "description": "拆开 Embedding 训练：输入张量、正负样本、损失、梯度与参数更新。",
     "bodyPage": "training",
     "styles": [
-      "training"
+      "training",
+      "process-demos"
     ],
     "features": [
-      "training"
+      "training",
+      "process-demos"
     ],
     "footer": [
       "02 / 训练回路",
@@ -419,9 +423,10 @@ export const pages = [
     "description": "Transformer 结构演化、权重解剖与推理工程入口。",
     "bodyPage": "transformer",
     "styles": [
-      "architecture"
+      "architecture",
+      "process-demos"
     ],
-    "features": [],
+    "features": ["process-demos"],
     "footer": [
       "Transformer 架构解剖",
       "结构看张量，规模看参数，性能看访问模式。"
