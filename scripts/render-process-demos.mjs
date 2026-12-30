@@ -21,8 +21,7 @@ function renderPlayer({ id, title, steps, diagram = "" }) {
         ${steps.map(({ label }, i) => `<button type="button" data-process-step="${i}" aria-pressed="${i === 0}">${label}</button>`).join("")}
       </div>
       <output class="process-status" aria-live="polite" data-process-status></output>
-      <div class="process-stage">
-        ${diagram}
+      <div class="process-stage">${diagram}
         ${steps.map(({ body }, i) => `<div class="process-frame" data-process-frame="${i}"${i === 0 ? "" : " hidden"}>${body}</div>`).join("")}
       </div>
     </figure>`;
@@ -99,10 +98,10 @@ function renderLabels(caseData, { names, prefix, input, labels }) {
     </li>`).join("");
   const targets = sequence.slice(1).map((id, index) => {
     const masked = labels[index] === caseData.ignore_index;
+    const ignored = masked ? `\n        ${readout(`shift-ignored-${index}`, labels[index])}` : "";
     return `
       <li${index === firstAnswer ? " data-shift-focus" : ""}${masked ? " data-shift-context" : ""}>
-        ${readout(`shift-target-${index}`, names[id])}
-        ${masked ? readout(`shift-ignored-${index}`, labels[index]) : ""}
+        ${readout(`shift-target-${index}`, names[id])}${ignored}
       </li>`;
   }).join("");
   const diagram = `

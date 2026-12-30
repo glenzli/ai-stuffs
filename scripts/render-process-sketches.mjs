@@ -139,6 +139,8 @@ function trainingUpdate(caseData) {
   const mean = values => values.reduce((sum, loss) => sum + loss, 0) / values.length;
   const delta = `${change >= 0 ? "+" : ""}${change.toFixed(8)}`;
   const coordinate = readout("update-sketch-coordinate", `E[${row}, ${column}]`);
+  const lossRows = supervised.map(({ position, label }, index) => `
+              <div><dt><code>${position} · ${names[label]}</code></dt><dd>${readout(`update-sketch-loss-${position}`, fixed(before[index]))}</dd></div>`).join("");
   return `
     <figure class="process-sketch" id="weight-update-sketch">
       <figcaption>同一道反转题，走一次参数更新</figcaption>
@@ -152,9 +154,7 @@ function trainingUpdate(caseData) {
         <div class="sketch-update-values">
           <div>
             <p class="sketch-minor-title">更新前，四格各算一次交叉熵</p>
-            <dl class="sketch-loss-lane">
-              ${supervised.map(({ position, label }, index) => `
-                <div><dt><code>${position} · ${names[label]}</code></dt><dd>${readout(`update-sketch-loss-${position}`, fixed(before[index]))}</dd></div>`).join("")}
+            <dl class="sketch-loss-lane">${lossRows}
             </dl>
           </div>
           <div>

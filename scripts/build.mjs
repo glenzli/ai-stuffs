@@ -267,7 +267,7 @@ for (const page of pages) {
   const content = math.html
     .replaceAll(/\{\{(reversal|process|sketch):(\w+)\}\}/g, (_, group, name) => {
       if (!Object.hasOwn(examples[group], name)) throw new Error(`Unknown ${group} example ${name} in ${page.file}`);
-      return examples[group][name];
+      return examples[group][name].trim();
     })
     .replaceAll("{{readingContents}}", renderLearningPath())
     .replaceAll("{{chapterReferences}}", renderChapterReferences())
